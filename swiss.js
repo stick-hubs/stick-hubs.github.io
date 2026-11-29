@@ -168,6 +168,94 @@
     return null;
   }
 
+
+  // ------------------------------------------------------------ Fandom wikis
+  // Fandom has thousands of fan wikis. Swiss finds the right wiki from the words you type
+  // (a list of popular wikis, or a guess like "sonic" -> sonic.fandom.com) and searches it.
+  var FANDOMS = [
+    ['pokemon pikachu pokémon', 'pokemon', 'Pokémon Wiki'], ['roblox', 'roblox', 'Roblox Wiki'], ['sonic', 'sonic', 'Sonic Wiki'],
+    ['harry potter hogwarts hermione dumbledore', 'harrypotter', 'Harry Potter Wiki'], ['star wars jedi sith yoda skywalker', 'starwars', 'Wookieepedia (Star Wars)'],
+    ['marvel avengers spider-man spiderman iron man thor hulk', 'marvel', 'Marvel Wiki'], ['dc batman superman wonder woman', 'dc', 'DC Wiki'],
+    ['naruto', 'naruto', 'Narutopedia'], ['one piece luffy', 'onepiece', 'One Piece Wiki'], ['dragon ball goku', 'dragonball', 'Dragon Ball Wiki'],
+    ['genshin', 'genshin-impact', 'Genshin Impact Wiki'], ['fortnite', 'fortnite', 'Fortnite Wiki'], ['zelda hyrule link', 'zelda', 'Zelda Wiki'],
+    ['terraria', 'terraria', 'Terraria Wiki'], ['adventure time finn jake', 'adventuretime', 'Adventure Time Wiki'], ['spongebob squarepants', 'spongebob', 'SpongeBob Wiki'],
+    ['disney frozen elsa moana', 'disney', 'Disney Wiki'], ['pixar toy story', 'pixar', 'Pixar Wiki'], ['lego', 'lego', 'LEGO Wiki'], ['transformers optimus', 'tfwiki', 'Transformers Wiki'],
+    ['ben 10 ben10', 'ben10', 'Ben 10 Wiki'], ['bluey', 'blueypedia', 'Bluey Wiki'], ['plants vs zombies pvz', 'plantsvszombies', 'Plants vs. Zombies Wiki'],
+    ['undertale sans', 'undertale', 'Undertale Wiki'], ['fnaf five nights freddy', 'freddy-fazbears-pizza', 'Five Nights at Freddy\'s Wiki'],
+    ['kirby', 'kirby', 'Kirby Wiki'], ['mario luigi bowser', 'mario', 'Super Mario Wiki (Fandom)'], ['animal crossing', 'animalcrossing', 'Animal Crossing Wiki'],
+    ['among us', 'among-us', 'Among Us Wiki'], ['angry birds', 'angrybirds', 'Angry Birds Wiki'], ['subway surfers', 'subwaysurf', 'Subway Surfers Wiki'],
+    ['brawl stars', 'brawlstars', 'Brawl Stars Wiki'], ['clash royale', 'clashroyale', 'Clash Royale Wiki'], ['clash of clans', 'clashofclans', 'Clash of Clans Wiki'],
+    ['geometry dash', 'geometry-dash', 'Geometry Dash Wiki'], ['cookie run', 'cookierun', 'Cookie Run Wiki'], ['stardew', 'stardewvalleywiki', 'Stardew Valley Wiki'],
+    ['avatar aang korra', 'avatar', 'Avatar Wiki'], ['gravity falls', 'gravityfalls', 'Gravity Falls Wiki'], ['phineas ferb', 'phineasandferb', 'Phineas and Ferb Wiki'],
+    ['jojo', 'jojo', 'JoJo Wiki'], ['demon slayer tanjiro', 'kimetsu-no-yaiba', 'Demon Slayer Wiki'], ['my hero academia deku', 'bokunoheroacademia', 'My Hero Academia Wiki'],
+    ['doraemon', 'doraemon', 'Doraemon Wiki'], ['upin ipin', 'upinipin', 'Upin & Ipin Wiki'], ['boboiboy', 'boboiboy', 'BoBoiBoy Wiki'],
+    ['lord of the rings hobbit tolkien gandalf', 'lotr', 'Lord of the Rings Wiki'], ['doctor who tardis', 'tardis', 'Doctor Who Wiki'], ['star trek', 'memory-alpha', 'Memory Alpha (Star Trek)'],
+    ['jurassic dinosaur', 'jurassicpark', 'Jurassic Park Wiki'], ['godzilla', 'godzilla', 'Godzilla Wiki'], ['hollow knight', 'hollowknight', 'Hollow Knight Wiki'],
+    ['skylanders', 'skylanders', 'Skylanders Wiki'], ['scratch', 'scratch-wiki', 'Scratch Wiki'], ['warrior cats warriors', 'warriors', 'Warriors Wiki'],
+    ['percy jackson', 'riordan', 'Riordan Wiki'], ['wings of fire', 'wingsoffire', 'Wings of Fire Wiki'], ['hunger games', 'thehungergames', 'Hunger Games Wiki']
+  ];
+  // Wikis Swiss never shows, because they're for grown-ups.
+  var FANDOM_BLOCK = /^(gta|grandtheftauto|residentevil|mortalkombat|callofduty|doom|theboys|gameofthrones|dead-?by-?daylight|silenthill|outlast|thewalkingdead|walkingdead|cyberpunk|witcher|fallout|elderscrolls|hentai|nsfw)/i;
+
+  function jsonp(url) {
+    return new Promise(function (ok, fail) {
+      var name = '__swiss' + Math.random().toString(36).slice(2), s = document.createElement('script'), done = false;
+      var end = function () { done = true; delete window[name]; s.remove(); };
+      window[name] = function (d) { if (!done) { end(); ok(d); } };
+      s.onerror = function () { if (!done) { end(); fail(new Error('jsonp')); } };
+      setTimeout(function () { if (!done) { end(); fail(new Error('timeout')); } }, 7000);
+      s.src = url + '&callback=' + name;
+      document.head.appendChild(s);
+    });
+  }
+  // Fandom's own search on one wiki: try normal CORS first, then JSONP.
+  function fandomApi(sub, params) {
+    var url = 'https://' + sub + '.fandom.com/api.php?format=json&' + params;
+    return getJson(url + '&origin=*').then(function (d) { if (!d || !d.query) throw new Error('empty'); return d; })
+      .catch(function () { return jsonp(url); });
+  }
+  function pickWikis(q) {
+    var t = ' ' + q.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, ' ') + ' ', out = [], seen = {};
+    FANDOMS.forEach(function (f) {
+      if (out.length >= 2) return;
+      if (f[0].split(' ').some(function (k) { return k.length > 1 && t.indexOf(' ' + k + ' ') >= 0; }) && !seen[f[1]]) { seen[f[1]] = 1; out.push({ sub: f[1], name: f[2] }); }
+    });
+    if (!out.length) {
+      // a guess: the first word, or the first two words joined ("gravity falls" -> gravityfalls)
+      var words = t.trim().split(/\s+/).filter(function (w) { return w.length >= 4 && !STOP.test(w); });
+      if (words[0] && words[1]) out.push({ sub: words[0] + words[1], name: '' });
+      if (words[0]) out.push({ sub: words[0], name: '' });
+    }
+    return out.filter(function (w) { return /^[a-z0-9-]{2,40}$/.test(w.sub) && !FANDOM_BLOCK.test(w.sub); }).slice(0, 2);
+  }
+  function renderFandom(q) {
+    var box = $('sw-fandom'), wikis = pickWikis(q);
+    if (!wikis.length) { box.hidden = true; return; }
+    var found = 0, pending = wikis.length, html = [];
+    wikis.forEach(function (w, wi) {
+      fandomApi(w.sub, 'action=query&meta=siteinfo&siprop=general&list=search&srlimit=5&srprop=snippet&srsearch=' + encodeURIComponent(q))
+        .then(function (d) {
+          var hits = (d && d.query && d.query.search) || [];
+          var name = w.name || (d.query.general && d.query.general.sitename) || (w.sub + ' wiki');
+          if (!hits.length) return;
+          var items = hits.filter(function (h) { BAD.lastIndex = 0; return !BAD.test(h.title + ' ' + strip(h.snippet || '')); }).map(function (h) {
+            var url = 'https://' + w.sub + '.fandom.com/wiki/' + encodeURIComponent(h.title.replace(/ /g, '_'));
+            return '<li><a href="' + url + '" target="_blank" rel="noopener">' + esc(h.title) + '</a><span class="sw-url">' + esc(name) + ' · ' + w.sub + '.fandom.com</span><p>' + esc(strip(h.snippet || '')) + '…</p></li>';
+          });
+          if (!items.length) return;
+          found++;
+          html[wi] = items.join('');
+        })
+        .catch(function () { /* that wiki doesn't exist or didn't answer */ })
+        .then(function () {
+          if (--pending) return;
+          if (!found) { box.hidden = true; return; }
+          $('sw-fandom-list').innerHTML = html.filter(Boolean).join('');
+        });
+    });
+  }
+  var BAD = /\b(sex|sexy|nude|naked|porn|gore|kill(ing|ed)? (yourself|himself|herself)|suicide|drugs?|fuck|shit)\b/i;
+
   // ------------------------------------------------------------ results page
   function webResults(q, page) {
     return server().then(function (base) {
@@ -192,7 +280,8 @@
       more.hidden = !d.more;
       more.onclick = function () { more.hidden = true; renderWeb(q, page + 1); };
     }).catch(function () {
-      ul.innerHTML = '<li class="sw-wait">Swiss’s web index is warming up. Check back soon!</li>';
+      $('sw-websec').hidden = true; // SwissBot isn't switched on yet: just hide this part
+      var sug = document.querySelector('.sw-suggest'); if (sug) sug.hidden = true;
     });
   }
 
@@ -243,13 +332,14 @@
         return '<li><a href="' + p[1] + '">' + esc(p[0]) + '</a><span class="sw-url">stick-hubs.github.io/' + p[1] + '</span><p>' + esc(p[2]) + '</p></li>';
       }).join('') + '</ol>';
     }
-    html += '<h2>From the web</h2><ol class="sw-list" id="sw-webres"><li class="sw-wait">Searching…</li></ol><button type="button" class="btn sw-morebtn" id="sw-more" hidden>More results</button>' +
+    html += '<div id="sw-fandom"><h2>From Fandom wikis</h2><ol class="sw-list" id="sw-fandom-list"><li class="sw-wait">Searching…</li></ol></div>';
+    html += '<div id="sw-websec"><h2>From the web</h2><ol class="sw-list" id="sw-webres"><li class="sw-wait">Searching…</li></ol><button type="button" class="btn sw-morebtn" id="sw-more" hidden>More results</button></div>' +
       '<h2>From Wikipedia</h2><ol class="sw-list" id="sw-wiki"><li class="sw-wait">Searching…</li></ol>' + suggestForm();
     if (calc(q.trim()) !== null) html = '<div id="sw-answer"></div>';
     el.innerHTML = html;
     var a = answer(q);
     if (a) a.then(function (h) { if (h) $('sw-answer').innerHTML = h; }).catch(function () {});
-    if ($('sw-webres')) { renderWeb(q, 0); renderWiki(q); wireSuggest(); }
+    if ($('sw-webres')) { renderFandom(q); renderWeb(q, 0); renderWiki(q); wireSuggest(); }
     el.addEventListener('click', function (e) {
       var b = e.target.closest('.sw-say'); if (b) new Audio(b.getAttribute('data-audio')).play().catch(function () {});
     });
