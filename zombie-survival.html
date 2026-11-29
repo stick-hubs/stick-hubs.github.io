@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Zombie Survival 2009 · Stick Hubs</title>
+<meta name="description" content="Zombie Survival 2009: a stickman zombie shooter. Survive waves, beat 5 bosses, and team up online with up to 10 friends. Free on Stick Hubs.">
+<link rel="canonical" href="https://stick-hubs.github.io/zombie-survival.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Zombie Survival 2009 · Stick Hubs">
+<meta property="og:description" content="Survive waves of zombies and beat 5 bosses, alone or online with up to 10 friends.">
+<meta property="og:url" content="https://stick-hubs.github.io/zombie-survival.html">
+<meta property="og:image" content="https://stick-hubs.github.io/games/zombie2009.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; font-family: "Nunito", system-ui, sans-serif; color: #eee; -webkit-user-select: none; user-select: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+#menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto;
+  background: radial-gradient(ellipse at 50% 120%, rgba(110, 20, 10, .55), transparent 60%), radial-gradient(ellipse at 50% 0%, rgba(40, 60, 90, .5), transparent 70%), rgba(5, 7, 13, .82); }
+/* 2009 Flash game menu: grungy panel, chunky outlined text, glossy buttons */
+.panel { width: min(720px, 100%); background: linear-gradient(180deg, #2a2620, #17140f); border: 4px solid #0a0a0a; border-radius: 14px;
+  box-shadow: 0 0 0 3px #5a4a2a inset, 0 14px 40px rgba(0, 0, 0, .7); padding: 22px 26px; text-align: center; position: relative; }
+.panel::before { content: ""; position: absolute; inset: 8px; border: 2px dashed rgba(255, 220, 120, .12); border-radius: 8px; pointer-events: none; }
+h1, h2, h3 { font-family: "Lilita One", "Arial Black", sans-serif; font-weight: 400; margin: 0 0 8px; letter-spacing: 1px;
+  -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 0 4px 0 #000; }
+h1 { font-size: clamp(44px, 9vw, 84px); line-height: .95; color: #8be04a; transform: rotate(-2deg); }
+h1 span { color: #e8423c; }
+h2 { font-size: 34px; color: #ffe14a; }
+h3 { font-size: 20px; color: #f0c070; margin-top: 16px; }
+.tag { color: #d9cfb8; font-size: 17px; margin: 4px 0 14px; }
+.small { font-size: 13px; color: #a8a090; }
+a { color: #ffd26a; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+button { font: 400 18px "Lilita One", "Arial Black", sans-serif; letter-spacing: .5px; color: #fff; cursor: pointer; padding: 9px 18px; border-radius: 10px;
+  border: 3px solid #000; background: linear-gradient(180deg, #7a6a4a 0%, #5a4a2e 50%, #4a3c24 51%, #6a5a3a 100%); text-shadow: 0 2px 0 #000;
+  box-shadow: 0 4px 0 #000, inset 0 1px 0 rgba(255, 255, 255, .3); }
+button:hover { filter: brightness(1.15); }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+button.big { font-size: 24px; padding: 12px 26px; background: linear-gradient(180deg, #9be05a 0%, #5ab02a 50%, #3f9a1a 51%, #6ac83a 100%); }
+button small { display: block; font-size: 12px; opacity: .85; }
+button:disabled { opacity: .5; cursor: default; }
+input { font: 700 17px "Nunito", sans-serif; padding: 8px 12px; border-radius: 8px; border: 3px solid #000; background: #f2ead8; color: #222; }
+.namebox { display: block; margin: 10px 0; font-weight: 800; color: #d9cfb8; }
+.namebox input { margin-left: 8px; width: 180px; }
+.howto { margin-top: 18px; font-size: 14px; color: #cfc6b0; background: rgba(0, 0, 0, .35); border-radius: 8px; padding: 10px 14px; line-height: 1.6; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+.level { text-align: left; font-family: "Nunito", sans-serif; padding: 14px; min-height: 96px; background: linear-gradient(160deg, var(--a), var(--b)); }
+.level b { display: block; font: 400 21px "Lilita One", sans-serif; }
+.level span { font-size: 13px; color: #e8e0cc; } .level i { display: block; font-size: 12px; color: #9be05a; font-style: normal; margin-top: 4px; }
+.level.locked { filter: grayscale(1) brightness(.6); }
+.join { display: flex; gap: 8px; justify-content: center; margin-top: 12px; } .join input { width: 140px; text-align: center; letter-spacing: 3px; }
+.servers { width: 100%; border-collapse: collapse; font-size: 14px; } .servers td { padding: 8px; border-bottom: 1px solid rgba(255, 255, 255, .08); text-align: left; }
+.servers .empty { text-align: center; color: #a8a090; } .servers button { font-size: 14px; padding: 5px 12px; }
+.lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; } @media (max-width: 560px) { .lobby { grid-template-columns: 1fr; } }
+.plist { list-style: none; padding: 0; margin: 0; } .plist li { padding: 6px 10px; margin-bottom: 4px; background: rgba(0, 0, 0, .35); border-radius: 6px; font-weight: 800; }
+.code { font: 400 26px "Lilita One", sans-serif; color: #8be04a; letter-spacing: 3px; }
+.score { margin: 8px auto; border-collapse: collapse; } .score td { padding: 4px 14px; font-weight: 800; }
+/* touch buttons */
+#touch { position: fixed; inset: auto 0 0 0; height: 0; pointer-events: none; }
+#touch button { position: fixed; pointer-events: auto; width: 74px; height: 74px; border-radius: 50%; font-size: 26px; padding: 0; opacity: .75; touch-action: none; }
+#touch button.on { opacity: 1; filter: brightness(1.3); }
+#t-left { left: calc(16px + env(safe-area-inset-left)); bottom: 22px; } #t-right { left: calc(104px + env(safe-area-inset-left)); bottom: 22px; }
+#t-jump { right: calc(110px + env(safe-area-inset-right)); bottom: 22px; } #t-fire { right: calc(18px + env(safe-area-inset-right)); bottom: 70px; width: 86px !important; height: 86px !important; background: linear-gradient(180deg, #ff7a5a, #c2302a); font-size: 20px !important; }
+#t-gun { right: calc(118px + env(safe-area-inset-right)); bottom: 108px; width: 54px !important; height: 54px !important; font-size: 20px !important; }
+#t-reload { right: calc(26px + env(safe-area-inset-right)); bottom: 168px; width: 54px !important; height: 54px !important; font-size: 18px !important; }
+#exit { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font-size: 13px; padding: 4px 12px; opacity: .6; z-index: 2; }
+</style>
+<script src="account.js" defer></script>
+</head>
+<body>
+<canvas id="game" aria-label="Zombie Survival 2009"></canvas>
+<div id="touch" hidden>
+  <button id="t-left" aria-label="Move left">◀</button><button id="t-right" aria-label="Move right">▶</button>
+  <button id="t-jump" aria-label="Jump">⤒</button><button id="t-fire" aria-label="Fire">FIRE</button>
+  <button id="t-gun" aria-label="Change gun">🔁</button><button id="t-reload" aria-label="Reload">R</button>
+</div>
+<div id="menu"></div>
+<script src="smartlearning/net.js"></script>
+<script src="zombie/data.js"></script>
+<script src="zombie/game.js"></script>
+<script src="zombie/app.js"></script>
+</body>
+</html>
