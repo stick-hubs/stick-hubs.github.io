@@ -580,7 +580,7 @@
         case 'Await': case 'Use': return true;
         case 'Call':
           var c = node.callee, h = false;
-          if (c.k === 'Name' && (c.name === 'wait' || c.name === 'ask' || (fns[c.name] && fns[c.name].async))) h = true;
+          if (c.k === 'Name' && (c.name === 'wait' || c.name === 'ask' || (fns[c.name] && fns[c.name].async) || (self.opts.globals && self.opts.globals[c.name] && self.opts.globals[c.name].waits))) h = true;
           if (c.k === 'Member' && methods[c.name] && methods[c.name].async) h = true;
           return walk(node.callee, fnInfo) | walk(node.args.map(function (a) { return a.value; }), fnInfo) || h;
       }
@@ -611,7 +611,7 @@
     var self = this, g = new Scope(null, 'global');
     g.fn = { ret: null, async: true, top: true };
     Object.keys(GLOBALS).forEach(function (n) { g.vars[n] = { type: GLOBALS[n], isConst: true, builtin: true, js: GLOBAL_JS[n] || n }; });
-    (this.opts.globals ? Object.keys(this.opts.globals) : []).forEach(function (n) { g.vars[n] = { type: self.opts.globals[n], isConst: true, builtin: true, js: '__rt.api.' + n }; });
+    (this.opts.globals ? Object.keys(this.opts.globals) : []).forEach(function (n) { var gt = self.opts.globals[n]; g.vars[n] = { type: gt, isConst: true, builtin: true, js: '__rt.api.' + n, async: !!(gt && gt.waits) }; });
     // classes and functions can be used before the line that makes them
     ast.body.forEach(function (s) {
       if (s.k === 'Class') {
@@ -823,7 +823,10 @@
     }
   };
 
-  Compiler.prototype.findAsyncLocal = function (f) { return /"k":"(Await|Use)"|"name":"(wait|ask)"/.test(JSON.stringify(f.body, function (k, v) { return k === 'tok' || k === 'ntok' ? undefined : (v && (v.k === 'Lambda' || v.k === 'On')) ? undefined : v; })); };
+  Compiler.prototype.findAsyncLocal = function (f) {
+    var waiting = ['wait', 'ask'].concat(Object.keys(this.opts.globals || {}).filter(function (n) { return this.opts.globals[n] && this.opts.globals[n].waits; }, this));
+    return new RegExp('"k":"(Await|Use)"|"name":"(' + waiting.join('|') + ')"').test(JSON.stringify(f.body, function (k, v) { return k === 'tok' || k === 'ntok' ? undefined : (v && (v.k === 'Lambda' || v.k === 'On')) ? undefined : v; }));
+  };
   Compiler.prototype.loopGuard = function (scope, ind) { this.emit(ind + (scope.fn && scope.fn.async ? 'await __rt.tick();' : '__rt.guard();')); };
 
   Compiler.prototype.defaultValue = function (t) {
