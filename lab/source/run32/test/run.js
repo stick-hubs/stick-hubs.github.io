@@ -1,0 +1,77 @@
+const Run32 = require('../runtime.js');
+let pass = 0, fail = 0;
+async function out(src, opts = {}) {
+  const lines = [];
+  let err = null;
+  const r = Run32.run(src, { print: s => lines.push(s), onError: e => { err = e; }, ...opts });
+  if (!r.ok) return { compile: r.errors.map(e => `${e.line}:${e.col} ${e.message}${e.hint ? ' | ' + e.hint : ''}`), warnings: r.warnings };
+  await r.done;
+  await new Promise(ok => setTimeout(ok, opts.wait || 20));
+  if (r.rt) r.rt.stop();
+  return { lines, err, warnings: r.warnings.map(w => w.line + ': ' + w.message) };
+}
+async function expect(name, src, want, opts) {
+  const r = await out(src, opts);
+  let ok;
+  if (typeof want === 'function') ok = want(r);
+  else ok = r.lines && JSON.stringify(r.lines) === JSON.stringify(want);
+  if (ok) pass++; else { fail++; console.log('FAIL', name, JSON.stringify(r, null, 1).slice(0, 900)); }
+}
+const compileErr = (re) => r => r.compile && r.compile.some(m => re.test(m));
+(async () => {
+  await expect('hello', 'print("Hello, Stick Hubs!")', ['Hello, Stick Hubs!']);
+  await expect('vars + interp', 'let name = "Akami"\nlet score: int = 10\nscore += 5\nprint("Hi {name}, score {score}!")', ['Hi Akami, score 15!']);
+  await expect('braces', 'print("{{not}} code")', ['{not} code']);
+  await expect('type error', 'let hp: int = 100\nhp = "lots"', compileErr(/Can't put str into int/));
+  await expect('str + num', 'let n = 3\nprint("n = " + n)', compileErr(/Can't add text and int/));
+  await expect('== strict', 'print(5 == 5)\nprint([1,2] == [1,2])', ['true', 'true']);
+  await expect('str vs int warn', 'let a = "5"\nprint(a == 5)', r => r.warnings && r.warnings.some(w => /never equal/.test(w)));
+  await expect('const', 'const MAX = 3\nMAX = 4', compileErr(/can't be changed because it's a const/));
+  await expect('undeclared', 'let score = 1\nprint(scroe)', compileErr(/"scroe" hasn't been made yet \| Did you mean "score"/));
+  await expect('fn', 'fn add(a: int, b: int) -> int {\n  return a + b\n}\nprint(add(2, 3))', ['5']);
+  await expect('fn arg type', 'fn add(a: int, b: int) -> int { return a + b }\nprint(add(2, "3"))', compileErr(/Value 2 of add\(\) should be int/));
+  await expect('fn arg count', 'fn add(a: int, b: int) -> int { return a + b }\nprint(add(2))', compileErr(/takes 2 values, but got 1/));
+  await expect('return type', 'fn f() -> int { return 1.5 }', compileErr(/gives back int, but this is float/));
+  await expect('ranges', 'let s = 0\nfor i in 0..5 { s += i }\nprint(s)\nfor i in 1..=3 { print(i) }', ['10', '1', '2', '3']);
+  await expect('for list', 'let names = ["a", "b"]\nfor n in names { print(n.upper()) }\nfor i, n in names { print("{i}:{n}") }', ['A', 'B', '0:a', '1:b']);
+  await expect('while', 'let n = 3\nwhile n > 0 {\n  print(n)\n  n -= 1\n}', ['3', '2', '1']);
+  await expect('if else', 'let x = 7\nif x > 10 { print("big") } else if x > 5 { print("mid") } else { print("small") }', ['mid']);
+  await expect('if needs bool', 'let x = 7\nif x { print(1) }', compileErr(/if needs true or false, but this is int/));
+  await expect('match', 'fn word(n: int) -> str {\n  return match n {\n    1 => "one"\n    2 | 3 => "few"\n    4..10 => "some"\n    _ => "many"\n  }\n}\nprint(word(1))\nprint(word(3))\nprint(word(7))\nprint(word(99))', ['one', 'few', 'some', 'many']);
+  await expect('class', 'class Hero {\n  name: str\n  hp: int = 100\n  fn new(name: str) { self.name = name }\n  fn hurt(n: int) { self.hp -= n }\n}\nlet h = Hero("Akami")\nh.hurt(30)\nprint("{h.name} has {h.hp}")\nprint(h)', ['Akami has 70', 'Hero(name: "Akami", hp: 70)']);
+  await expect('class typo', 'class Hero { hp: int = 1 }\nlet h = Hero()\nprint(h.hpp)', compileErr(/Hero has no field or method called "hpp" \| Did you mean "hp"/));
+  await expect('inherit', 'class A { fn hi() -> str { return "A" } }\nclass B extends A { fn hi() -> str { return "B" } }\nlet x: A = B()\nprint(x.hi())', ['B']);
+  await expect('lambda map', 'let nums = [1, 2, 3]\nlet doubled = nums.map(x => x * 2)\nprint(doubled)\nprint(nums.filter(n => n > 1).sum())', ['[2, 4, 6]', '5']);
+  await expect('list type', 'let nums = [1, 2]\nnums.push("x")', compileErr(/holds int, but this is str/));
+  await expect('index oob', 'let a = [1, 2]\nprint(a[5])', r => r.err && /no item 5/.test(r.err.message) && r.err.line === 2);
+  await expect('optional', 'let name: str? = null\nprint(name ?? "nobody")\nprint(name.upper())', compileErr(/might be null/));
+  await expect('optional ok', 'let name: str? = null\nprint(name ?? "nobody")\nname = "zed"\nif name != null { print(name) }', ['nobody', 'zed']);
+  await expect('wait in fn', 'fn slow() {\n  wait(0.01)\n  print("done")\n}\nslow()\nprint("after")', ['done', 'after']);
+  await expect('wait chain', 'fn a() { wait(0.01) }\nfn b() { a()\n print("b") }\nb()\nprint("end")', ['b', 'end']);
+  await expect('async in map', 'fn slow(x: int) -> int { wait(0.01)\n return x }\nlet a = [1].map(x => slow(x))', compileErr(/This waits, so it can't be used here/));
+  await expect('try', 'try {\n  throw "oops"\n} catch e {\n  print("caught {e.message}")\n}', ['caught oops']);
+  await expect('int()', 'print(int("42") + 1)\nprint(int(3.9))\nprint(round(2.5))', ['43', '3', '3']);
+  await expect('float to int', 'let x: int = 10 / 2', compileErr(/"x" is int, but this value is float \| Use round/));
+  await expect('mod', 'print(-1 % 3)', ['2']);
+  await expect('objects', 'let p = {name: "Bo", age: 9}\nprint(p.name)\nprint(p)', ['Bo', '{"name":"Bo","age":9}']);
+  await expect('chain lines', 'let s = [3, 1, 2]\n  .sort()\n  .reverse()\nprint(s)', ['[3, 2, 1]']);
+  await expect('events', 'on message("hi") { print("got {data}") }\nprint("ready")', r => r.lines && r.lines[0] === 'ready');
+  await expect('every', 'let n = 0\nevery 0.02 { n += 1 }\nafter 0.07 { print(n >= 2) }', ['true'], { wait: 120 });
+  await expect('runaway loop', 'fn f() { while true { } }\nf()', r => r.err && /never stops/.test(r.err.message), { wait: 4500 });
+  await expect('unknown event', 'on strat { }', compileErr(/Did you mean "on start"/));
+  await expect('keyword name', 'let class = 1', compileErr(/"class" is a Run32 keyword/));
+  await expect('unclosed', 'fn f() {\n print(1)', compileErr(/never closed/));
+  await expect('unreachable', 'fn f() -> int {\n return 1\n print(2)\n}', r => r.warnings && r.warnings.some(w => /never runs/.test(w)));
+  await expect('extern js', 'extern Math\nprint(Math.max(1, 9))', ['9']);
+  await expect('number type msg', 'let a: number = 1', compileErr(/int \(whole numbers\) or float/));
+  await expect('ternary', 'let x = 3\nprint(x > 2 ? "yes" : "no")', ['yes']);
+  await expect('typeOf', 'print(typeOf(1))\nprint(typeOf(1.5))\nprint(typeOf([1]))\nprint(typeOf("a"))', ['int', 'float', 'list', 'str']);
+  await expect('recursion', 'fn fib(n: int) -> int { return n < 2 ? n : fib(n - 1) + fib(n - 2) }\nprint(fib(20))', ['6765']);
+  await expect('named args', 'fn hi(o: any) { print(o.name) }\nhi(name: "Zed")', ['Zed']);
+  await expect('self top', 'print(self)', compileErr(/self.*only works inside a class/));
+  await expect('mixed list', 'let a = [1, 2.5]\nlet b: float = a[0]\nprint(b)', ['1']);
+  await expect('narrow', 'let n: str? = null\nn = "a"\nif n != null and n.length > 0 { print(n.upper()) }\nlet m: int? = 5\nprint(m != null ? m + 1 : 0)', ['A', '6']);
+  await expect('max int', 'let a: int = max(1, 5)\nprint(a)', ['5']);
+  console.log(`${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

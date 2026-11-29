@@ -1,0 +1,19 @@
+// Run32 checks types before your code runs.
+let hp: int = 100        // whole number
+let speed: float = 2.5   // decimal
+let hero: str = "Akami"  // text
+let alive: bool = true
+
+// Try this and see the red underline:
+// hp = "full"
+
+let pet: str? = null     // ? means "might be null"
+print(pet ?? "no pet yet")
+pet = "cat"
+if pet != null {
+  print("{hero} has a {pet.upper()}")
+}
+
+// No more JavaScript surprises: "5" == 5 is never true
+print("5" == "5")
+print(int("5") == 5)

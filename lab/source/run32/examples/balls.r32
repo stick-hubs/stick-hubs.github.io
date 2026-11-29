@@ -1,0 +1,26 @@
+// Bouncing balls. Click to add more!
+stage.background = "#20232a"
+let colors = ["#e8423c", "#3c8de8", "#3cc45a", "#f0b429", "#a35ee0"]
+let balls = []
+
+fn addBall(x: float, y: float) {
+  let b = Sprite("circle", x, y)
+  b.color = colors.random() ?? "#fff"
+  b.size = randint(40, 90)
+  b.point(randint(0, 359))
+  balls.push(b)
+}
+
+for i in 0..5 { addBall(0, 0) }
+
+on frame {
+  for b in balls {
+    b.move(4)
+    b.bounce()
+  }
+}
+
+on click {
+  addBall(x, y)
+  beep(300 + balls.length * 40, 0.05)
+}

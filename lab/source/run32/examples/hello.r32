@@ -1,0 +1,15 @@
+// Welcome to Run32! Press Run (or Ctrl+Enter).
+let name = "Stick Hubs"
+print("Hello, {name}!")
+
+let score: int = 0
+for i in 1..=5 {
+  score += i * 10
+}
+print("Your score is {score}")
+
+if score > 100 {
+  print("Amazing!")
+} else {
+  print("Keep going!")
+}

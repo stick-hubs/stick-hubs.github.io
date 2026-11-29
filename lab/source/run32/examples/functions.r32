@@ -1,0 +1,22 @@
+fn area(w: float, h: float) -> float {
+  return w * h
+}
+
+fn grade(score: int) -> str {
+  return match score {
+    90..=100 => "A"
+    80..90 => "B"
+    70..80 => "C"
+    _ => "Keep practising"
+  }
+}
+
+print(area(3, 4.5))
+for s in [95, 83, 71, 40] {
+  print("{s}: {grade(s)}")
+}
+
+// short functions
+let double = (x: int) => x * 2
+print([1, 2, 3].map(double))
+print([5, 12, 8, 30].filter(n => n > 10))

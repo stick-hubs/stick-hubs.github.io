@@ -1,0 +1,36 @@
+class Hero {
+  name: str
+  hp: int = 100
+  items: str[] = []
+
+  fn new(name: str) {
+    self.name = name
+  }
+
+  fn hurt(amount: int) {
+    self.hp = max(0, self.hp - amount)
+    if self.hp == 0 {
+      print("{self.name} is out!")
+    }
+  }
+
+  fn pickUp(item: str) {
+    self.items.push(item)
+  }
+}
+
+class Wizard extends Hero {
+  mana: int = 50
+  fn cast() -> str {
+    self.mana -= 10
+    return "{self.name} casts a spell! ({self.mana} mana left)"
+  }
+}
+
+let a = Hero("Akami")
+a.pickUp("sword")
+a.hurt(30)
+print(a)
+
+let w = Wizard("Sinta")
+print(w.cast())

@@ -1,0 +1,17 @@
+// Drawing with the pen: hold the mouse and move.
+stage.background = "#fffdf5"
+let last = {x: 0, y: 0}
+let hue = 0
+Text("Hold the mouse to draw. Press C to clear.", 0, 160, 16)
+
+on frame {
+  if mouse.down {
+    hue = (hue + 3) % 360
+    stage.line(last.x, last.y, mouse.x, mouse.y, "hsl({hue}, 80%, 50%)", 6)
+  }
+  last = {x: mouse.x, y: mouse.y}
+}
+
+on key("c") {
+  stage.clearPen()
+}

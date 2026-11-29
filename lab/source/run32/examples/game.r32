@@ -1,0 +1,31 @@
+// Catch the stars! Arrows to move, space to jump.
+stage.background = "#bfe3ff"
+let player = Stickman(0, -150, "#e8423c")
+let star = Sprite("⭐", randint(-200, 200), 160)
+let score = 0
+let label = Text("Score: 0", 0, 150)
+
+on frame {
+  if key("left") { player.x -= 4 }
+  if key("right") { player.x += 4 }
+  player.keepOnStage()
+
+  star.y -= 3
+  star.turn(4)
+  if player.touching(star) {
+    score += 1
+    beep(880, 0.1)
+    reset()
+  } else if star.y < -180 {
+    reset()
+  }
+  label.text = "Score: {score}"
+}
+
+on key("space") {
+  player.jump(11)
+}
+
+fn reset() {
+  star.goto(randint(-200, 200), 180)
+}
