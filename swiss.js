@@ -256,6 +256,113 @@
   }
   var BAD = /\b(sex|sexy|nude|naked|porn|gore|kill(ing|ed)? (yourself|himself|herself)|suicide|drugs?|fuck|shit)\b/i;
 
+
+  // ------------------------------------------------------------ well-known websites
+  // Searching a website's name (like "google" or "roblox") puts the real website first,
+  // even before SwissBot has read it. [words people type, address, name, what it is]
+  var SITES = [
+    ['google', 'https://www.google.com', 'Google', 'Search the web, Maps, Gmail and more.'],
+    ['youtube yt', 'https://www.youtube.com', 'YouTube', 'Watch and share videos.'],
+    ['youtube kids', 'https://www.youtubekids.com', 'YouTube Kids', 'Videos made for kids.'],
+    ['gmail', 'https://mail.google.com', 'Gmail', 'Google\'s email.'],
+    ['google maps maps', 'https://maps.google.com', 'Google Maps', 'Maps and directions.'],
+    ['google translate translate', 'https://translate.google.com', 'Google Translate', 'Translate words and pages.'],
+    ['google drive drive', 'https://drive.google.com', 'Google Drive', 'Save files online.'],
+    ['google docs docs', 'https://docs.google.com', 'Google Docs', 'Write documents online.'],
+    ['google classroom classroom', 'https://classroom.google.com', 'Google Classroom', 'Classes and homework.'],
+    ['bing', 'https://www.bing.com', 'Bing', 'Microsoft\'s search engine.'],
+    ['duckduckgo ddg', 'https://duckduckgo.com', 'DuckDuckGo', 'A private search engine.'],
+    ['yahoo', 'https://www.yahoo.com', 'Yahoo', 'News, mail and search.'],
+    ['wikipedia wiki', 'https://www.wikipedia.org', 'Wikipedia', 'The free encyclopedia.'],
+    ['fandom', 'https://www.fandom.com', 'Fandom', 'Fan wikis for games, shows and movies.'],
+    ['roblox', 'https://www.roblox.com', 'Roblox', 'Play and make games with friends.'],
+    ['minecraft', 'https://www.minecraft.net', 'Minecraft', 'The official Minecraft website.'],
+    ['scratch', 'https://scratch.mit.edu', 'Scratch', 'Make games and stories with blocks.'],
+    ['turbowarp', 'https://turbowarp.org', 'TurboWarp', 'A faster Scratch.'],
+    ['code.org code org hour of code', 'https://code.org', 'Code.org', 'Learn to code.'],
+    ['khan academy khan', 'https://www.khanacademy.org', 'Khan Academy', 'Free lessons for every subject.'],
+    ['duolingo', 'https://www.duolingo.com', 'Duolingo', 'Learn languages.'],
+    ['github', 'https://github.com', 'GitHub', 'Where people keep and share code. Stick Hubs lives here.'],
+    ['cloudflare', 'https://www.cloudflare.com', 'Cloudflare', 'The company that runs the Stick Hubs server.'],
+    ['itch itch.io', 'https://itch.io', 'itch.io', 'Indie games.'],
+    ['steam', 'https://store.steampowered.com', 'Steam', 'PC games store.'],
+    ['epic games epic fortnite', 'https://www.epicgames.com', 'Epic Games', 'Fortnite and the Epic Games Store.'],
+    ['fortnite', 'https://www.fortnite.com', 'Fortnite', 'The official Fortnite website.'],
+    ['nintendo switch', 'https://www.nintendo.com', 'Nintendo', 'Mario, Zelda, Pokémon and the Switch.'],
+    ['playstation ps5 ps4 sony', 'https://www.playstation.com', 'PlayStation', 'Sony\'s game consoles.'],
+    ['xbox', 'https://www.xbox.com', 'Xbox', 'Microsoft\'s game consoles.'],
+    ['pokemon pokémon', 'https://www.pokemon.com', 'Pokémon', 'The official Pokémon website.'],
+    ['poki', 'https://poki.com', 'Poki', 'Free online games.'],
+    ['coolmath cool math games', 'https://www.coolmathgames.com', 'Coolmath Games', 'Free puzzle and logic games.'],
+    ['crazygames crazy games', 'https://www.crazygames.com', 'CrazyGames', 'Free online games.'],
+    ['geometry dash', 'https://www.robtopgames.com', 'RobTop Games', 'Makers of Geometry Dash.'],
+    ['among us', 'https://www.innersloth.com', 'Innersloth', 'Makers of Among Us.'],
+    ['microsoft', 'https://www.microsoft.com', 'Microsoft', 'Windows, Office and Xbox.'],
+    ['windows', 'https://www.microsoft.com/windows', 'Windows', 'Microsoft Windows.'],
+    ['office microsoft 365 word excel powerpoint', 'https://www.office.com', 'Microsoft 365', 'Word, Excel and PowerPoint online.'],
+    ['outlook hotmail', 'https://outlook.live.com', 'Outlook', 'Microsoft email.'],
+    ['apple iphone ipad mac', 'https://www.apple.com', 'Apple', 'iPhone, iPad and Mac.'],
+    ['samsung', 'https://www.samsung.com', 'Samsung', 'Phones, tablets and TVs.'],
+    ['android', 'https://www.android.com', 'Android', 'Google\'s phone system.'],
+    ['chrome google chrome', 'https://www.google.com/chrome', 'Google Chrome', 'Google\'s web browser.'],
+    ['firefox mozilla', 'https://www.mozilla.org/firefox', 'Firefox', 'A free web browser.'],
+    ['amazon', 'https://www.amazon.com', 'Amazon', 'Online shopping.'],
+    ['netflix', 'https://www.netflix.com', 'Netflix', 'Movies and shows.'],
+    ['disney disney+ disney plus', 'https://www.disneyplus.com', 'Disney+', 'Disney, Pixar, Marvel and Star Wars.'],
+    ['spotify', 'https://www.spotify.com', 'Spotify', 'Music and podcasts.'],
+    ['twitch', 'https://www.twitch.tv', 'Twitch', 'Live streams.'],
+    ['discord', 'https://discord.com', 'Discord', 'Chat with friends and groups.'],
+    ['canva', 'https://www.canva.com', 'Canva', 'Make posters and designs.'],
+    ['claude anthropic', 'https://claude.ai', 'Claude', 'An AI helper by Anthropic.'],
+    ['chatgpt openai', 'https://chatgpt.com', 'ChatGPT', 'An AI helper by OpenAI.'],
+    ['nasa', 'https://www.nasa.gov', 'NASA', 'Space, rockets and planets.'],
+    ['national geographic nat geo', 'https://www.nationalgeographic.com', 'National Geographic', 'Animals, nature and the world.'],
+    ['nat geo kids', 'https://kids.nationalgeographic.com', 'Nat Geo Kids', 'Animals and science for kids.'],
+    ['bbc', 'https://www.bbc.com', 'BBC', 'News from the UK and the world.'],
+    ['bbc bitesize bitesize', 'https://www.bbc.co.uk/bitesize', 'BBC Bitesize', 'Help with schoolwork.'],
+    ['cnn', 'https://www.cnn.com', 'CNN', 'News.'],
+    ['weather', 'https://weather.com', 'The Weather Channel', 'Weather forecasts.'],
+    ['speedtest speed test', 'https://www.speedtest.net', 'Speedtest', 'Check your internet speed.'],
+    ['archive internet archive wayback', 'https://archive.org', 'Internet Archive', 'Old websites, books and more.'],
+    ['openstreetmap osm', 'https://www.openstreetmap.org', 'OpenStreetMap', 'A free map of the world.'],
+    ['kompas', 'https://www.kompas.com', 'Kompas', 'Berita Indonesia.'],
+    ['detik', 'https://www.detik.com', 'detik.com', 'Berita Indonesia.'],
+    ['tokopedia', 'https://www.tokopedia.com', 'Tokopedia', 'Belanja online.'],
+    ['shopee', 'https://shopee.co.id', 'Shopee', 'Belanja online.'],
+    ['gojek', 'https://www.gojek.com', 'Gojek', 'Rides, food and more.'],
+    ['ruangguru', 'https://www.ruangguru.com', 'Ruangguru', 'Belajar online.'],
+    ['stick hubs stickhubs', 'https://stick-hubs.github.io', 'Stick Hubs', 'Games, BluePixel, Swiss and more.']
+  ];
+  var ADULT_SITE = /(porn|xxx|sex|casino|bet|gambl|onlyfans|xvideo|xnxx|hentai|nsfw|slot)/i;
+  function siteMatches(q) {
+    var t = q.toLowerCase().trim().replace(/\s+/g, ' ').replace(/\b(website|web site|site|official|home ?page|login|log in|sign in)\b/g, '').replace(/^www\./, '').replace(/\.(com|org|net|io|gov|co\.id|co\.uk|tv)$/, '').trim();
+    if (!t) return [];
+    var exact = [], part = [];
+    SITES.forEach(function (x) {
+      var names = x[0].split(/\s+/), full = x[2].toLowerCase(), host = hostOf(x[1]).replace(/\.(com|org|net|io|gov|co\.id|co\.uk|tv)$/, '');
+      if (t === full || t === host || x[0] === t || (names.indexOf(t) >= 0 && t.length > 2) || (' ' + x[0] + ' ').indexOf(' ' + t + ' ') >= 0) exact.push(x);
+      else if (t.length > 3 && (full.indexOf(t) === 0 || t.indexOf(full) === 0)) part.push(x);
+    });
+    return exact.concat(part).slice(0, 3);
+  }
+  // a typed address like "nasa.gov" or "https://example.com/page"
+  function typedAddress(q) {
+    var t = q.trim();
+    if (/\s/.test(t) || !/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(t)) return null;
+    var url = /^https?:\/\//i.test(t) ? t : 'https://' + t;
+    return ADULT_SITE.test(url) ? null : url;
+  }
+  function icon(url) { return 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(hostOf(url)); }
+  function sitesHtml(q) {
+    var list = siteMatches(q), typed = typedAddress(q), out = '';
+    if (typed && !list.some(function (x) { return hostOf(x[1]) === hostOf(typed); })) list.unshift([0, typed, hostOf(typed), 'Go to this website.']);
+    if (!list.length) return '';
+    return '<div class="sw-sites">' + list.map(function (x, i) {
+      return '<a class="sw-site' + (i ? '' : ' sw-site-top') + '" href="' + esc(x[1]) + '" target="_blank" rel="noopener"><img src="' + esc(icon(x[1])) + '" alt="" width="32" height="32"><span><b>' + esc(x[2]) + '</b>' +
+        '<span class="sw-url">' + esc(x[1].replace(/^https?:\/\//, '')) + '</span><span class="sw-sdesc">' + esc(x[3]) + '</span></span><span class="sw-go">Open ›</span></a>';
+    }).join('') + '</div>';
+  }
+
   // ------------------------------------------------------------ results page
   function webResults(q, page) {
     return server().then(function (base) {
@@ -326,7 +433,7 @@
 
   function results(el, q) {
     if (!q) { el.innerHTML = ''; return; }
-    var site = searchSite(q), html = '<div id="sw-answer"></div>';
+    var site = searchSite(q), html = sitesHtml(q) + '<div id="sw-answer"></div>';
     if (site.length) {
       html += '<h2>On Stick Hubs</h2><ol class="sw-list">' + site.map(function (p) {
         return '<li><a href="' + p[1] + '">' + esc(p[0]) + '</a><span class="sw-url">stick-hubs.github.io/' + p[1] + '</span><p>' + esc(p[2]) + '</p></li>';
@@ -335,7 +442,7 @@
     html += '<div id="sw-fandom"><h2>From Fandom wikis</h2><ol class="sw-list" id="sw-fandom-list"><li class="sw-wait">Searching…</li></ol></div>';
     html += '<div id="sw-websec"><h2>From the web</h2><ol class="sw-list" id="sw-webres"><li class="sw-wait">Searching…</li></ol><button type="button" class="btn sw-morebtn" id="sw-more" hidden>More results</button></div>' +
       '<h2>From Wikipedia</h2><ol class="sw-list" id="sw-wiki"><li class="sw-wait">Searching…</li></ol>' + suggestForm();
-    if (calc(q.trim()) !== null) html = '<div id="sw-answer"></div>';
+    if (calc(q.trim()) !== null && !typedAddress(q)) html = '<div id="sw-answer"></div>';
     el.innerHTML = html;
     var a = answer(q);
     if (a) a.then(function (h) { if (h) $('sw-answer').innerHTML = h; }).catch(function () {});
@@ -351,5 +458,5 @@
     }).catch(function () {});
   }
 
-  window.Swiss = { box: box, results: results, stats: stats, server: server, calc: calc };
+  window.Swiss = { box: box, results: results, stats: stats, server: server, calc: calc, siteMatches: siteMatches, typedAddress: typedAddress };
 })();
