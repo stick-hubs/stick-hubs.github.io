@@ -1,6 +1,6 @@
 // Stick Hubs server: a Cloudflare Worker that runs
-//   1. Stick Lab Duo (talks to Claude Opus 5.5), at POST /chat
-//   2. the Game Hub, where people publish Stick Lab projects, at /hub/...
+//   1. BluePixel Duo (talks to Claude Opus 5.5), at POST /chat
+//   2. the Game Hub, where people publish BluePixel projects, at /hub/...
 //
 // Secrets (set with `npx wrangler secret put NAME` or in the Cloudflare dashboard):
 //   ANTHROPIC_API_KEY  your Anthropic API key (never put it in the website's code)
@@ -32,7 +32,7 @@ const HIDE_AFTER_REPORTS = 3;
 
 const ALLOWED_ORIGINS = [
     'https://stick-hubs.github.io',
-    'https://app.stick-lab.local', // the Stick Lab desktop app
+    'https://app.stick-lab.local', // the BluePixel desktop app
     'http://localhost:8765'
 ];
 
@@ -145,7 +145,7 @@ const handleChat = async (request, env, cors) => {
         }
         return json(502, {error: message}, cors);
     }
-    // Pass the stream of words straight through to Stick Lab.
+    // Pass the stream of words straight through to BluePixel.
     return new Response(upstream.body, {
         status: 200,
         headers: {
@@ -233,7 +233,7 @@ const handlePublish = async (request, env, cors) => {
     if (!file || typeof file.arrayBuffer !== 'function') return json(400, {error: 'The project file is missing.'}, cors);
     if (file.size > MAX_FILE) return json(413, {error: 'Projects can be up to 10 MB. Try making the pictures or sounds smaller.'}, cors);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!isSlFile(bytes)) return json(400, {error: 'Only Stick Lab .sl projects can be published.'}, cors);
+    if (!isSlFile(bytes)) return json(400, {error: 'Only BluePixel projects (.sl2) can be published.'}, cors);
     let thumbBytes = null;
     let thumbType = null;
     if (thumb && typeof thumb.arrayBuffer === 'function' && thumb.size > 0) {
@@ -373,7 +373,7 @@ const MAX_AVATAR = 300 * 1024;
 const MAX_BANNER = 600 * 1024;
 const ACCENTS = ['#2a6ab8', '#2f9a2a', '#e53935', '#fb8c00', '#8e24aa', '#00897b', '#f6b93b', '#455a64'];
 const BANNERS = ['sky', 'sunset', 'night', 'forest', 'lava', 'ocean'];
-const FAVORITES = ['', 'Stick Legions II', 'Battle Chess', 'Sort It!', 'Age of War Mobile', 'Stick Lab'];
+const FAVORITES = ['', 'Stick Legions II', 'Battle Chess', 'Sort It!', 'Age of War Mobile', 'BluePixel'];
 
 const siteUrl = env => (env.SITE_URL || 'https://stick-hubs.github.io').replace(/\/$/, '');
 
@@ -1750,9 +1750,9 @@ export default {
         }
         if (request.method !== 'POST') return json(404, {error: 'Not found'}, cors);
 
-        // Everything that changes something only works from Stick Lab and the Stick Hubs website.
+        // Everything that changes something only works from BluePixel and the Stick Hubs website.
         if (!ALLOWED_ORIGINS.includes(origin)) {
-            return json(403, {error: 'This only works inside Stick Lab and on Stick Hubs.'}, cors);
+            return json(403, {error: 'This only works inside BluePixel and on Stick Hubs.'}, cors);
         }
         if (path === '/chat') return handleChat(request, env, cors);
         if (path === '/hub/publish') return handlePublish(request, env, cors);

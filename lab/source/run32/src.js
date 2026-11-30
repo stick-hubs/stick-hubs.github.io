@@ -1,4 +1,4 @@
-// Run32 code editor: CodeMirror 6 with Run32 colours, live error checking and auto-complete.
+// Latin Script code editor: CodeMirror 6 with Latin Script colours, live error checking and auto-complete.
 // Built with esbuild into one file: window.Run32Editor.create(parent, options)
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { EditorState, Compartment } from '@codemirror/state';

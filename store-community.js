@@ -106,7 +106,7 @@
   // ---------- owner tools: store.html?owner
   function owner(box) {
     var pass = ''; try { pass = JSON.parse(localStorage.getItem('stick-lab-duo-settings') || '{}').ownerPass || ''; } catch (e) { /* none */ }
-    if (!pass) { box.innerHTML = '<p>Owner tools need your owner pass. Add it in Stick Lab → Duo settings first.</p>'; return; }
+    if (!pass) { box.innerHTML = '<p>Owner tools need your owner pass. Add it in BluePixel → Duo settings first.</p>'; return; }
     function call(body) {
       SH.server().then(function (base) {
         return fetch(base + '/owner/store', { method: 'POST', headers: { 'content-type': 'application/json', 'x-duo-owner': pass }, body: JSON.stringify(body || {}) });

@@ -1,5 +1,5 @@
-/* Run32 in Stick Lab: runs each sprite's Run32 (or JavaScript) code on the Stick Lab / Scratch engine.
-   Works in the Stick Lab editor and in the game player.
+/* Latin Script in BluePixel: runs each sprite's Latin Script (or JavaScript) code on the BluePixel / Scratch engine.
+   Works in the BluePixel editor and in the game player.
      Run32Bridge.install(vm, {onLog(entry), onState(running)})
      Run32Bridge.getCode(target) / setCode(target, code, lang)
    Code is kept in a hidden comment on each sprite, so it is saved inside every project file (.sl2, .sl, .sb3). */
@@ -32,7 +32,7 @@
     if (!code) return;
     if (c) c.text = text;
     else {
-      // a minimised comment far away from the blocks; Stick Lab hides it in the blocks view
+      // a minimised comment far away from the blocks; BluePixel hides it in the blocks view
       target.createComment(COMMENT_ID, null, text, -100000, -100000, 200, 200, true);
     }
     if (target.runtime) target.runtime.emitProjectChanged && target.runtime.emitProjectChanged();
@@ -44,10 +44,10 @@
   function scratchKey(k) { k = String(k).toLowerCase(); return KEY_NAMES[k] || k; }
   function run32Key(k) { k = String(k).toLowerCase(); return k.replace(/ arrow$/, ''); }
 
-  // Stick Lab's own features (physics, ragdolls, effects, online, touch) are built as block functions; Run32 calls them directly.
+  // BluePixel's own features (physics, ragdolls, effects, online, touch) are built as block functions; Latin Script calls them directly.
   function prim(rt, target, op, args) {
     var f = rt._primitives && rt._primitives[op];
-    if (!f) throw new Error('This Stick Lab feature isn\'t available here (' + op + ')');
+    if (!f) throw new Error('This BluePixel feature isn\'t available here (' + op + ')');
     return f(args || {}, { target: target || rt.getEditingTarget && rt.getEditingTarget(), runtime: rt, stackFrame: {}, thread: null, ioQuery: function (d, f2, a) { return rt.ioDevices[d][f2].apply(rt.ioDevices[d], a || []); } });
   }
   function nameOf(o) { return o && o.__target ? o.__target.getName() : String(o); }
@@ -406,7 +406,7 @@
       var k = run32Key(key);
       self.fire('key', function (a) { return !a.length || String(a[0]).toLowerCase() === k || a[0] === 'any'; }, [k]);
     });
-    // clones made by blocks also run their sprite's Run32 code ("on cloned")
+    // clones made by blocks also run their sprite's Latin Script code ("on cloned")
     rt.on('targetWasCreated', function (clone, original) {
       if (!self.running || !original || !hasCode(original)) return;
       if (!self.programs.some(function (p) { return p.target === original; })) return;

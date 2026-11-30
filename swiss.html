@@ -155,11 +155,11 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   if (q) { document.title = q + ' · Swiss'; Swiss.results(document.getElementById('sw-results'), q); }
   else { f.q.focus(); Swiss.stats(document.getElementById('sw-stats')); }
 
-  // Owner tools: swiss.html?owner (uses the owner pass saved in Stick Lab Duo settings).
+  // Owner tools: swiss.html?owner (uses the owner pass saved in BluePixel Duo settings).
   if (!/[?&]owner\b/.test(location.search)) return;
   var pass = ''; try { pass = JSON.parse(localStorage.getItem('stick-lab-duo-settings') || '{}').ownerPass || ''; } catch (e) {}
   var box = document.getElementById('sw-owner'); box.hidden = false;
-  if (!pass) { box.innerHTML = '<p>Owner tools need your owner pass. Add it in Stick Lab → Duo settings first.</p>'; return; }
+  if (!pass) { box.innerHTML = '<p>Owner tools need your owner pass. Add it in BluePixel → Duo settings first.</p>'; return; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function call(body) {
     return Swiss.server().then(function (base) {

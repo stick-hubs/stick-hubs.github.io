@@ -112,19 +112,19 @@ window.SL_QUESTIONS = {
     ['How many degrees are in a full circle?', '360', '180', '90', '100']
   ]},
   stickhubs: {name: 'Stick Hubs', icon: '🕹️', q: [
-    ['What file type do Stick Lab projects use?', '.sl', '.sb3', '.exe', '.zip'],
-    ['What is the name of Stick Lab\'s AI helper?', 'Duo', 'Buddy', 'Max', 'Pixel'],
-    ['Which free Scratch tool is Stick Lab based on?', 'TurboWarp', 'Snap!', 'Blockly Games', 'Code.org'],
+    ['What file type do BluePixel projects use?', '.sl2', '.sb3', '.exe', '.zip'],
+    ['What is the name of BluePixel\'s AI helper?', 'Duo', 'Buddy', 'Max', 'Pixel'],
+    ['Which free Scratch tool is BluePixel based on?', 'TurboWarp', 'Snap!', 'Blockly Games', 'Code.org'],
     ['What is the Stick Hubs games page called?', 'Game Hub', 'Game Zone', 'Arcade', 'Play Center'],
     ['Which artist is the Stick Hubs picture book about?', 'Picasso', 'Van Gogh', 'Da Vinci', 'Monet'],
-    ['Which Stick Lab version added Physics blocks?', '1.4', '1.2', '1.3', '1.5'],
-    ['Which Stick Lab version added the Stickman battle pack?', '1.5', '1.3', '1.4', '1.1'],
+    ['Which BluePixel version added Physics blocks?', '1.4', '1.2', '1.3', '1.5'],
+    ['Which BluePixel version added the Stickman battle pack?', '1.5', '1.3', '1.4', '1.1'],
     ['What do you use to sign in to a Stick Hubs account?', 'GitHub', 'Google', 'Facebook', 'Roblox'],
     ['What is the Stick Hubs motto under the logo?', 'Powering imagination', 'Play more, learn more', 'Build the future', 'Games for all'],
-    ['Which button in Stick Lab puts your game on the Game Hub?', 'Publish', 'Share', 'Upload', 'Send'],
+    ['Which button in BluePixel puts your game on the Game Hub?', 'Publish', 'Share', 'Upload', 'Send'],
     ['In Stick Legions II, what do you destroy to win?', 'The enemy statue', 'The enemy castle', 'The enemy king', 'The enemy flag'],
-    ['Which Stick Lab block makes a sprite floppy like a rag doll?', 'Ragdoll', 'Physics', 'Bounce', 'Glide'],
-    ['What is the Stick Lab category for multiplayer blocks called?', 'Online', 'Network', 'Friends', 'Cloud'],
+    ['Which BluePixel block makes a sprite floppy like a rag doll?', 'Ragdoll', 'Physics', 'Bounce', 'Glide'],
+    ['What is the BluePixel category for multiplayer blocks called?', 'Online', 'Network', 'Friends', 'Cloud'],
     ['Which Stick Hubs game is based on the 1989 game Interactive Physics?', 'Stick Physics', 'Battle Chess', 'Age of War Mobile', 'Sort It']
   ]}
 };

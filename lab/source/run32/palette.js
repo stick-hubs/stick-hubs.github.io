@@ -107,7 +107,7 @@ const CATEGORIES = [
     ]},
     {id: 'variables', name: 'Variables', color: '#ff8c1a', items: [
         ['Make a variable here', 'let score = 0', 'var new'],
-        ['Stick Lab variable (shows on the stage)', 'vars.score = 0', 'global score variable'],
+        ['BluePixel variable (shows on the stage)', 'vars.score = 0', 'global score variable'],
         ['Change a variable by 1', 'vars.score += 1', 'add increase points'],
         ['A number that never changes', 'const SPEED = 5', 'constant'],
         ['Score that goes up when you touch', 'on frame {\n  if self.touching(sprite("Coin")) {\n    vars.score += 1\n  }\n}\n', 'points coin collect']
@@ -118,7 +118,7 @@ const CATEGORIES = [
         ['Item number 1', 'items[0]', 'get first'],
         ['Length of a list', 'len(items)', 'count size'],
         ['For each item', 'for item in items {\n  print(item)\n}\n', 'loop each'],
-        ['Stick Lab list', 'lists.names', 'global list']
+        ['BluePixel list', 'lists.names', 'global list']
     ]},
     {id: 'functions', name: 'My Code', color: '#ff6680', items: [
         ['A function', 'fn double(n: int) -> int {\n  return n * 2\n}\n', 'my block define make'],

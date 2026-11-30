@@ -1,5 +1,5 @@
 // SmartLearning networking.
-// It uses the free TurboWarp cloud variable server (the same one Stick Legions II and Stick Lab
+// It uses the free TurboWarp cloud variable server (the same one Stick Legions II and BluePixel
 // use for online play). Everyone in the same "project" sees every change to a cloud variable,
 // so a game room is one project and the server list is another. Cloud variables can only hold
 // digits, so each message is JSON turned into UTF-8 bytes, 3 digits per byte.

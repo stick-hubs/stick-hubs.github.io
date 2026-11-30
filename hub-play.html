@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game Hub · Stick Hubs</title>
-<meta name="description" content="Play a game made in Stick Lab and published on the Stick Hubs Game Hub.">
+<meta name="description" content="Play a game made in BluePixel and published on the Stick Hubs Game Hub.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://stick-hubs.github.io/hub-play.html">
 <meta property="og:title" content="Game Hub · Stick Hubs">
-<meta property="og:description" content="Play a game made in Stick Lab and published on the Stick Hubs Game Hub.">
+<meta property="og:description" content="Play a game made in BluePixel and published on the Stick Hubs Game Hub.">
 <meta property="og:image" content="https://stick-hubs.github.io/og-image.jpg">
 <style>
 html, body { margin: 0; height: 100%; background: #0f1d33; color: #fff; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -23,7 +23,7 @@ iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 </style>
 </head>
 <body>
-<div class="bar"><a class="back" href="games.html#community">&larr; Game Hub</a><span class="title" id="title">Game Hub</span><button id="about-btn" hidden>About</button><span class="tip">Made in Stick Lab</span></div>
+<div class="bar"><a class="back" href="games.html#community">&larr; Game Hub</a><span class="title" id="title">Game Hub</span><button id="about-btn" hidden>About</button><span class="tip">Made in BluePixel</span></div>
 <iframe id="game" title="Game Hub" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
 
 <script>
@@ -57,7 +57,7 @@ window.hubReady.catch(function () {});
       panel.appendChild(by);
       if (p.description) panel.appendChild(el('p', null, p.description));
       var row = el('div', 'hub-row');
-      var open = el('a', 'hub-btn', 'Open in Stick Lab');
+      var open = el('a', 'hub-btn', 'Open in BluePixel');
       open.href = 'lab/?project_url=' + encodeURIComponent(hub.server + '/hub/file/' + p.id);
       row.appendChild(open);
       var report = el('button', 'hub-btn', 'Report');

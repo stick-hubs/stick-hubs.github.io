@@ -1,4 +1,4 @@
-// Stick Lab desktop app
+// BluePixel desktop app
 const {app, BrowserWindow, protocol, net, shell, Menu, dialog} = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -36,7 +36,7 @@ const createWindow = filePath => {
         height: 800,
         minWidth: 900,
         minHeight: 600,
-        title: filePath ? `${path.basename(filePath)} - Stick Lab` : 'Stick Lab',
+        title: filePath ? `${path.basename(filePath)} - BluePixel` : 'BluePixel',
         icon: path.join(__dirname, '..', 'build', 'icon.png'),
         backgroundColor: '#e5f0ff',
         show: false,
@@ -56,8 +56,8 @@ const createWindow = filePath => {
             defaultId: 1,
             cancelId: 1,
             noLink: true,
-            title: 'Stick Lab',
-            message: 'Close Stick Lab?',
+            title: 'BluePixel',
+            message: 'Close BluePixel?',
             detail: 'Your project has changes that are not saved. To keep them, click Cancel, then File > Save to your computer.'
         });
         if (choice === 0) event.preventDefault(); // preventDefault here means "let it close"
@@ -94,7 +94,7 @@ app.on('open-file', (event, filePath) => {
     openFiles([filePath]);
 });
 
-// Windows: opening a .sl file while Stick Lab is already running
+// Windows: opening a .sl file while BluePixel is already running
 app.on('second-instance', (event, argv) => {
     const files = collectFiles(argv.slice(1));
     if (files.length) {

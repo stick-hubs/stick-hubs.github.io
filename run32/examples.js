@@ -2,12 +2,12 @@ window.Run32Examples = [
 {
 "id": "hello",
 "name": "Hello",
-"code": "// Welcome to Run32! Press Run (or Ctrl+Enter).\nlet name = \"Stick Hubs\"\nprint(\"Hello, {name}!\")\n\nlet score: int = 0\nfor i in 1..=5 {\n  score += i * 10\n}\nprint(\"Your score is {score}\")\n\nif score > 100 {\n  print(\"Amazing!\")\n} else {\n  print(\"Keep going!\")\n}\n"
+"code": "// Welcome to Latin Script! Press Run (or Ctrl+Enter).\nlet name = \"Stick Hubs\"\nprint(\"Hello, {name}!\")\n\nlet score: int = 0\nfor i in 1..=5 {\n  score += i * 10\n}\nprint(\"Your score is {score}\")\n\nif score > 100 {\n  print(\"Amazing!\")\n} else {\n  print(\"Keep going!\")\n}\n"
 },
 {
 "id": "types",
 "name": "Types",
-"code": "// Run32 checks types before your code runs.\nlet hp: int = 100        // whole number\nlet speed: float = 2.5   // decimal\nlet hero: str = \"Akami\"  // text\nlet alive: bool = true\n\n// Try this and see the red underline:\n// hp = \"full\"\n\nlet pet: str? = null     // ? means \"might be null\"\nprint(pet ?? \"no pet yet\")\npet = \"cat\"\nif pet != null {\n  print(\"{hero} has a {pet.upper()}\")\n}\n\n// No more JavaScript surprises: \"5\" == 5 is never true\nprint(\"5\" == \"5\")\nprint(int(\"5\") == 5)\n"
+"code": "// Latin Script checks types before your code runs.\nlet hp: int = 100        // whole number\nlet speed: float = 2.5   // decimal\nlet hero: str = \"Akami\"  // text\nlet alive: bool = true\n\n// Try this and see the red underline:\n// hp = \"full\"\n\nlet pet: str? = null     // ? means \"might be null\"\nprint(pet ?? \"no pet yet\")\npet = \"cat\"\nif pet != null {\n  print(\"{hero} has a {pet.upper()}\")\n}\n\n// No more JavaScript surprises: \"5\" == 5 is never true\nprint(\"5\" == \"5\")\nprint(int(\"5\") == 5)\n"
 },
 {
 "id": "functions",

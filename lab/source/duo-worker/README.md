@@ -1,11 +1,11 @@
-# Stick Hubs server (Stick Lab Duo + Game Hub)
+# Stick Hubs server (BluePixel Duo + Game Hub)
 
 **Only want the Game Hub (free)?** Skip the ANTHROPIC_API_KEY secret. Publishing works without it, and Duo then uses
 each person's own Anthropic API key (set in Duo's settings). Keep `"duo": false` in `lab/duo-config.json`.
 
-This one Cloudflare Worker runs two things: Stick Lab Duo and the Game Hub, where people publish their Stick Lab projects.
+This one Cloudflare Worker runs two things: BluePixel Duo and the Game Hub, where people publish their BluePixel projects.
 
-Stick Lab Duo talks to Claude Opus 5.5 through this small Cloudflare Worker, so your Anthropic
+BluePixel Duo talks to Claude Opus 5.5 through this small Cloudflare Worker, so your Anthropic
 API key is never in the website's code. Each person gets DAILY_LIMIT free messages a day (default 10),
 everyone together gets GLOBAL_DAILY_LIMIT a day (default 200), and a device with your owner pass has no limit.
 
@@ -26,7 +26,7 @@ You need a free Cloudflare account and an Anthropic API key (console.anthropic.c
    It prints an address like `https://stick-hubs-server.YOURNAME.workers.dev`.
 5. Put that address in `lab/duo-config.json` on the website:
    `{ "serverUrl": "https://stick-hubs-server.YOURNAME.workers.dev" }`
-6. On your own device, open Stick Lab, click Duo, then the gear, and type your owner pass.
+6. On your own device, open BluePixel, click Duo, then the gear, and type your owner pass.
 
 Change `DAILY_LIMIT` (per person) or `GLOBAL_DAILY_LIMIT` (everyone together) in `wrangler.toml` and deploy again,
 or edit them in the Cloudflare dashboard under Settings -> Variables and Secrets.
@@ -39,10 +39,10 @@ The same address also runs the Game Hub, so step 5 above switches on both Duo an
 Nothing else to set up: the Game Hub page (games.html, "Community projects") and the play page (hub-play.html)
 read the same `lab/duo-config.json`.
 
-- People press **Publish** in Stick Lab. Each person can publish or update `PUBLISH_DAILY_LIMIT` times a day (default 5).
+- People press **Publish** in BluePixel. Each person can publish or update `PUBLISH_DAILY_LIMIT` times a day (default 5).
 - Projects can be up to 10 MB. Titles, nicknames and descriptions with blocked words are refused.
 - Anyone can press **Report** on a project. After 3 reports from different people it is hidden from the list.
-- The device that published a project can update it or remove it (Stick Lab keeps a secret edit key on that device).
+- The device that published a project can update it or remove it (BluePixel keeps a secret edit key on that device).
 - **You can remove any project:** with your owner pass saved in Duo settings on your device, open the project's play page,
   press About, then "Remove from the Game Hub".
 

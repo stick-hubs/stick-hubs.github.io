@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (g.description) inner.appendChild(el('p', 'hub-desc', g.description));
         var btns = el('div', 'btns');
         var play = el('a', 'btn play', 'Play'); play.href = 'hub-play.html?id=' + encodeURIComponent(g.id);
-        var open = el('a', 'btn ghost', 'Open in Stick Lab'); open.href = 'lab/?project_url=' + encodeURIComponent(server + '/hub/file/' + g.id);
+        var open = el('a', 'btn ghost', 'Open in BluePixel'); open.href = 'lab/?project_url=' + encodeURIComponent(server + '/hub/file/' + g.id);
         btns.appendChild(play); btns.appendChild(open); inner.appendChild(btns); card.appendChild(inner); grid.appendChild(card);
       });
       $('pf-none').hidden = (body.projects || []).length > 0;

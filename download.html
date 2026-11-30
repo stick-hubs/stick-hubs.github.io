@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Download Stick Lab · Stick Hubs</title>
-<meta name="description" content="Download Stick Lab for Windows and Mac.">
+<title>Download BluePixel · Stick Hubs</title>
+<meta name="description" content="Download BluePixel for Windows and Mac.">
 <link rel="icon" href="lab/favicon.ico">
 <link rel="stylesheet" href="classic.css">
 <style>
@@ -20,11 +20,11 @@ body { margin: 0; background: linear-gradient(180deg, #cfe3fa, #eef5fd 300px); f
 </style>
 </head>
 <body>
-<div class="box"><div class="top">Download Stick Lab 1.5.1</div><div class="in">
+<div class="box"><div class="top">Download BluePixel 1.5.1</div><div class="in">
   <p id="what">Getting ready...</p>
   <div class="bar"><div class="fill" id="fill"></div></div>
   <p class="small" id="status"></p>
-  <div class="btns"><a class="btn play" id="save" hidden>Save again</a> <a class="btn ghost" href="stick-lab.html">Back to Stick Lab</a></div>
+  <div class="btns"><a class="btn play" id="save" hidden>Save again</a> <a class="btn ghost" href="bluepixel.html">Back to BluePixel</a></div>
   <p class="small" id="help" hidden></p>
 </div></div>
 <script>
@@ -32,12 +32,12 @@ body { margin: 0; background: linear-gradient(180deg, #cfe3fa, #eef5fd 300px); f
   var NAMES = {'windows': 'Windows', 'mac-arm64': 'Mac (Apple chip)', 'mac-x64': 'Mac (Intel)'};
   var HELP = {
     'windows': 'Open <b>Stick_Lab-windows.exe</b> from your Downloads. No install needed. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.',
-    'mac-arm64': 'Open the zip in your Downloads, drag <b>Stick Lab</b> to Applications, then right-click it and choose <b>Open</b> the first time.',
-    'mac-x64': 'Open the zip in your Downloads, drag <b>Stick Lab</b> to Applications, then right-click it and choose <b>Open</b> the first time.'
+    'mac-arm64': 'Open the zip in your Downloads, drag <b>BluePixel</b> to Applications, then right-click it and choose <b>Open</b> the first time.',
+    'mac-x64': 'Open the zip in your Downloads, drag <b>BluePixel</b> to Applications, then right-click it and choose <b>Open</b> the first time.'
   };
   var params = new URLSearchParams(location.search);
   var isSN = params.get('app') === 'swiftnet';
-  var APP = isSN ? 'SwiftNet' : 'Stick Lab';
+  var APP = isSN ? 'SwiftNet' : 'BluePixel';
   var base = isSN ? 'downloads/swiftnet-1.0/' : 'downloads/stick-lab-1.5/';
   var key = params.get('file');
   if (isSN) {

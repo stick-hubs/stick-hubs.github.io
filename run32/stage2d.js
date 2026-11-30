@@ -1,5 +1,5 @@
-/* Run32 2D: sprites, stickmen, keys, mouse, sound and a stage, for the Run playground.
-   Coordinates are like Stick Lab and Scratch: (0, 0) is the middle, x goes right (-240..240), y goes up (-180..180). */
+/* Latin Script 2D: sprites, stickmen, keys, mouse, sound and a stage, for the Run playground.
+   Coordinates are like BluePixel and Scratch: (0, 0) is the middle, x goes right (-240..240), y goes up (-180..180). */
 (function (root) {
   'use strict';
   var W = 480, H = 360;
@@ -128,7 +128,7 @@
     this.sprites = []; this.texts = []; this.keys = {}; this.background = '#ffffff'; this.pen = [];
   };
 
-  // ---------------------------------------------------------------- the API Run32 code can use
+  // ---------------------------------------------------------------- the API Latin Script code can use
   Stage2D.prototype.api = function () {
     var stage = this;
     function make(costume, x, y) { var s = new Sprite(stage, costume, x, y); stage.sprites.push(s); return s; }
@@ -165,7 +165,7 @@
     };
     return api;
   };
-  // types so the Run32 checker knows these names
+  // types so the Latin Script checker knows these names
   Stage2D.globals = {
     Sprite: { fn: 'rest', ret: 'any' }, Stickman: { fn: 'rest', ret: 'any' }, Text: { fn: 'rest', ret: 'any' }, key: { fn: ['str'], ret: 'bool' },
     mouse: 'any', stage: 'any', beep: { fn: 'rest', ret: 'void' }, sound: { fn: ['str'], ret: 'any' }, send: { fn: 'rest', ret: 'void' }, timer: { fn: [], ret: 'float' }

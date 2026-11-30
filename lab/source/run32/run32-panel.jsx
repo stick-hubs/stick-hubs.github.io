@@ -1,5 +1,5 @@
-// Stick Lab 2.0: the Code area. Each sprite has Run32 (or JavaScript) code instead of blocks.
-// Old projects' blocks can still be seen (read-only) and turned into Run32.
+// BluePixel 2.0: the Code area. Each sprite has Latin Script (or JavaScript) code instead of blocks.
+// Old projects' blocks can still be seen (read-only) and turned into Latin Script.
 import React from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
@@ -13,8 +13,8 @@ import styles from './run32-panel.css';
 const DOCS = 'https://stick-hubs.github.io/run-docs.html';
 
 const placeholderFor = (name, isStage) => (isStage ?
-    `// Code for the Stage, in Run32.\n// Example:\n//   on start {\n//     self.backdrop = "backdrop1"\n//   }` :
-    `// Code for ${name}, in Run32. Press the green flag to run it.\n// Example:\n//   on start {\n//     self.say("Hello!", 2)\n//   }\n//   on key("right") {\n//     self.move(10)\n//   }`);
+    `// Code for the Stage, in Latin Script.\n// Example:\n//   on start {\n//     self.backdrop = "backdrop1"\n//   }` :
+    `// Code for ${name}, in Latin Script. Press the green flag to run it.\n// Example:\n//   on start {\n//     self.say("Hello!", 2)\n//   }\n//   on key("right") {\n//     self.move(10)\n//   }`);
 
 const SNIPPETS = [
     ['When the green flag is clicked', 'on start {\n  \n}\n'],
@@ -117,12 +117,12 @@ class Run32Panel extends React.Component {
         this.flush();
         this.editor.destroy();
     }
-    // Stick Lab 2.0 edits code, not blocks: old blocks can be looked at but not changed.
+    // BluePixel 2.0 edits code, not blocks: old blocks can be looked at but not changed.
     applyReadOnly () {
         if (!document.getElementById('sl2-readonly-blocks')) {
             const st = document.createElement('style');
             st.id = 'sl2-readonly-blocks';
-            // no block palette in Stick Lab 2.0: blocks are only shown for old projects
+            // no block palette in BluePixel 2.0: blocks are only shown for old projects
             st.textContent = '.blocklyFlyout, .blocklyFlyoutScrollbar, .blocklyToolboxDiv, .blocklyZoom { display: none !important; }';
             document.head.appendChild(st);
         }
@@ -156,7 +156,7 @@ class Run32Panel extends React.Component {
             mode: 'code',
             showSnippets: false,
             notice: blocks && !code.trim() ?
-                {kind: 'info', text: `${t.getName()} has old blocks. They still run. You can look at them or turn them into Run32.`} : null
+                {kind: 'info', text: `${t.getName()} has old blocks. They still run. You can look at them or turn them into Latin Script.`} : null
         });
     }
     handleChange (value) {
@@ -224,7 +224,7 @@ class Run32Panel extends React.Component {
                 return;
             }
             const old = Run32Bridge.getCode(t);
-            const header = `// Turned into Run32 from blocks by Stick Lab 2.0`;
+            const header = `// Turned into Latin Script from blocks by BluePixel 2.0`;
             const code = (old.code.trim() ? `${old.code.trim()}\n\n` : '') + `${header}\n${res.code}\n`;
             Run32Bridge.setCode(t, code, 'run32');
             res.converted.forEach(id => deleteScript(t, id));
@@ -246,9 +246,9 @@ class Run32Panel extends React.Component {
             hasBlocks: hasBlocks(t),
             notice: done || kept ? {
                 kind: kept ? 'warn' : 'ok',
-                text: `${done} script${done === 1 ? '' : 's'} turned into Run32.` +
-                    (kept ? ` ${kept} script${kept === 1 ? '' : 's'} stayed as blocks because Run32 can't do ${names} yet. They still run.` : '')
-            } : {kind: 'info', text: 'There were no blocks to turn into Run32.'}
+                text: `${done} script${done === 1 ? '' : 's'} turned into Latin Script.` +
+                    (kept ? ` ${kept} script${kept === 1 ? '' : 's'} stayed as blocks because Latin Script can't do ${names} yet. They still run.` : '')
+            } : {kind: 'info', text: 'There were no blocks to turn into Latin Script.'}
         });
     }
     gotoEntry (e) {
@@ -266,7 +266,7 @@ class Run32Panel extends React.Component {
                         <button
                             className={styles.primary}
                             onClick={this.handleConvert}
-                        >{'Turn into Run32'}</button>
+                        >{'Turn into Latin Script'}</button>
                         <button onClick={this.handleShowCode}>{'Back to code'}</button>
                     </div>
                 ) : null}
@@ -276,7 +276,7 @@ class Run32Panel extends React.Component {
                 >
                     <div className={styles.toolbar}>
                         <span className={styles.title}>
-                            <span className={styles.logo}>{'R32'}</span>
+                            <span className={styles.logo}>{'LS'}</span>
                             {targetName}
                         </span>
                         <select
@@ -285,7 +285,7 @@ class Run32Panel extends React.Component {
                             value={lang}
                             onChange={this.handleLang}
                         >
-                            <option value="run32">{'Run32'}</option>
+                            <option value="run32">{'Latin Script'}</option>
                             <option value="js">{'JavaScript'}</option>
                         </select>
                         <button
@@ -309,7 +309,7 @@ class Run32Panel extends React.Component {
                             href={DOCS}
                             rel="noopener noreferrer"
                             target="_blank"
-                        >{'Learn Run32'}</a>
+                        >{'Learn Latin Script'}</a>
                     </div>
                     <div className={styles.body}>
                         {this.state.showMenu && lang !== 'js' ? (
@@ -328,7 +328,7 @@ class Run32Panel extends React.Component {
                                             <button
                                                 className={styles.primary}
                                                 onClick={this.handleConvert}
-                                            >{'Turn into Run32'}</button>
+                                            >{'Turn into Latin Script'}</button>
                                         </React.Fragment>
                                     ) : null}
                                     <button

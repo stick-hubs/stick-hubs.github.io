@@ -1,8 +1,8 @@
 {
   "name": "stick-lab",
-  "productName": "Stick Lab",
+  "productName": "BluePixel",
   "version": "1.5.1",
-  "description": "Stick Lab - make games with blocks. By Stick Hubs, based on TurboWarp.",
+  "description": "BluePixel - make games with blocks. By Stick Hubs, based on TurboWarp.",
   "author": "Stick Hubs",
   "license": "GPL-3.0",
   "homepage": "https://stick-hubs.github.io/stick-lab.html",
@@ -12,7 +12,7 @@
   },
   "build": {
     "appId": "io.github.stick-hubs.sticklab",
-    "productName": "Stick Lab",
+    "productName": "BluePixel",
     "copyright": "Stick Hubs. Based on TurboWarp (GPL-3.0).",
     "directories": {
       "output": "dist",
@@ -28,8 +28,8 @@
     "fileAssociations": [
       {
         "ext": "sl",
-        "name": "Stick Lab Project",
-        "description": "Stick Lab Project",
+        "name": "BluePixel Project",
+        "description": "BluePixel Project",
         "mimeType": "application/x-stick-lab",
         "role": "Editor",
         "icon": "icon"
@@ -65,7 +65,7 @@
       "oneClick": true,
       "perMachine": false,
       "artifactName": "stick_lab.exe",
-      "shortcutName": "Stick Lab",
+      "shortcutName": "BluePixel",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,

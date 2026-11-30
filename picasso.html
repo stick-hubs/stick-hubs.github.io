@@ -284,8 +284,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
       scaffolding.appendTo(appElement);
 
       const vm = scaffolding.vm;
-      // Stick Lab 2.0: run the Run32 / JavaScript code saved in .sl2 projects
-      try { if (window.Run32Bridge) Run32Bridge.install(vm, {onLog: e => console.log('[Run32]', e && (e.text || e.message || e))}); } catch (e) { console.warn('Run32 could not start', e); }
+      // BluePixel 2.0: run the Latin Script / JavaScript code saved in .sl2 projects
+      try { if (window.Run32Bridge) Run32Bridge.install(vm, {onLog: e => console.log('[Latin Script]', e && (e.text || e.message || e))}); } catch (e) { console.warn('Latin Script could not start', e); }
       window.scaffolding = scaffolding;
       window.vm = scaffolding.vm;
       window.Scratch = {
@@ -480,7 +480,7 @@ scaffolding.addCloudProviderOverride("☁ Save2", providers["local"] || null);
         'Tip: choose English or Bahasa Indonesia on the first page',
         'Tip: the fullscreen button makes the pages bigger',
         'Picasso was born in Málaga, Spain, in 1881',
-        'Made in Stick Lab'
+        'Made in BluePixel'
       ], ti = Math.floor(Math.random() * tips.length);
       tip.textContent = tips[ti];
       var tt = setInterval(function () {
@@ -3047,7 +3047,7 @@ var qrcode = function() {
           }
         });
         return () => (async () => {
-        // The book is loaded from its .sl2 file (made in Stick Lab).
+        // The book is loaded from its .sl2 file (made in BluePixel).
         const res = await fetch('books/Picasso.sl2');
         if (!res.ok) throw new Error('Could not download the game (' + res.status + ')');
         const total = +res.headers.get('content-length') || 0;
@@ -3069,7 +3069,7 @@ var qrcode = function() {
         for (const c of chunks) { out.set(c, at); at += c.length; }
         return out;
       })().then(data => {
-        // .sl2 and .sl (Stick Lab) files: "STICKLAB", a version byte (2 or 1), then the project scrambled with a 16-byte key.
+        // .sl2 and .sl (BluePixel) files: "STICKLAB", a version byte (2 or 1), then the project scrambled with a 16-byte key.
         const MAGIC = [83, 84, 73, 67, 75, 76, 65, 66];
         if (data.length > 9 && MAGIC.every((b, i) => data[i] === b)) {
           const KEY = [0x5a, 0x17, 0xc3, 0x2e, 0x91, 0x4b, 0xe8, 0x06, 0x7d, 0xb2, 0x39, 0xf4, 0x60, 0x0d, 0xa5, 0x8c];

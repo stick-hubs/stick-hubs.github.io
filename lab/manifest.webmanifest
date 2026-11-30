@@ -1,6 +1,6 @@
 {
-  "short_name": "Stick Lab",
-  "name": "Stick Lab",
+  "short_name": "BluePixel",
+  "name": "BluePixel",
   "description": "Make games with blocks. By Stick Hubs, based on TurboWarp.",
   "icons": [
     {"src": "images/192.png", "type": "image/png", "sizes": "192x192"},
