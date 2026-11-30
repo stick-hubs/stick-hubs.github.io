@@ -83,7 +83,7 @@
       try { localStorage.setItem(KEY, t); } catch (e) { /* private mode */ }
       root.classList.add('theme-anim');
       apply(t); paint();
-      if (t === 'dark') startScanning();
+      if (t === 'dark') { startScanning(); if (window.SH && SH.claimBadge) SH.claimBadge('dark-side'); }
       setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
     });
     var lang = side.querySelector('.sm-lang');

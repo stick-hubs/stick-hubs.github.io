@@ -155,6 +155,13 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .chat-note { font-size: 11px; color: #777; padding: 0 10px 8px; background: var(--c-soft); }
 .safety { margin-top: 14px; border: 1px solid #e3c27a; background: #fff8e1; border-radius: 3px; padding: 8px 12px; font-size: 12px; color: #5a4a1a; }
 .back-btn { display: none; }
+.gicon { width: 30px; height: 30px; flex: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font: bold 15px var(--display); color: #fff; background: linear-gradient(180deg, #ffb84d, #e07b00); border: 1px solid #b86400; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); vertical-align: middle; }
+.msg .who { display: block; font-size: 11px; color: #1d4f91; margin-bottom: 1px; }
+.gpanel { padding: 14px; overflow: auto; }
+.gpanel ul { list-style: none; margin: 6px 0 10px; padding: 0; }
+.gpanel li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eef2f7; }
+.gpanel img { width: 26px; height: 26px; border-radius: 4px; border: 1px solid #b6c6da; }
+.gpanel small { color: #777; }
 .chat-blank { flex: 1; display: flex; align-items: center; justify-content: center; color: #777; padding: 30px; text-align: center; }
 @media (max-width: 720px) {
   .fr-wrap { grid-template-columns: 1fr; }
@@ -179,7 +186,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
       <ul class="fr-list" id="list"></ul>
     </div>
     <div class="fr-box fr-right" id="chatbox">
-      <div class="chat-blank">Pick a friend to chat with.</div>
+      <div class="chat-blank">Pick a friend or a group to chat with.</div>
     </div>
   </div>
   <div class="safety" id="safety" hidden><b>Stay safe:</b> never share your real name, address, school, phone number or passwords, and never agree to meet someone you only know online.
@@ -194,7 +201,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = {data: null, open: null, last: 0, poll: null, me: null};
+  var state = {data: null, open: null, last: 0, poll: null, me: null, groups: [], group: null};
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function flash(t) { alert(t); }
   function post(path, body) { return SH.api(path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body || {})}); }
@@ -202,8 +209,8 @@ document.addEventListener('DOMContentLoaded', function () {
   function time(ms) { var d = new Date(ms); var today = new Date().toDateString() === d.toDateString(); return today ? d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString(); }
 
   function load() {
-    return SH.api('/friends').then(function (data) {
-      state.data = data;
+    return Promise.all([SH.api('/friends'), SH.api('/groups').catch(function () { return {groups: []}; })]).then(function (res) {
+      state.data = res[0]; state.groups = res[1].groups || [];
       renderList();
     }).catch(function (e) {
       if (/switched on|Not found/.test(e.message)) { $('app').hidden = true; $('safety').hidden = true; $('off').hidden = false; }
@@ -218,6 +225,11 @@ document.addEventListener('DOMContentLoaded', function () {
           '<button class="fr-mini ok" data-act="accept" data-login="' + esc(p.login) + '">Accept</button><button class="fr-mini" data-act="decline" data-login="' + esc(p.login) + '">&times;</button></li>';
       }).join('');
     }
+    html += '<li class="fr-sec">Group chats (' + state.groups.length + ')<button class="fr-mini ok" data-act="newgroup" type="button" style="float:right;margin-top:-2px">+ New group</button></li>';
+    html += state.groups.length ? state.groups.map(function (g) {
+      return '<li data-group="' + esc(g.id) + '"' + (state.group === g.id ? ' class="on"' : '') + '><span class="gicon">' + esc(g.name.charAt(0).toUpperCase()) + '</span><span class="nm">' + esc(g.name) +
+        '<small>' + g.members.length + ' people' + (g.last ? ' &middot; @' + esc(g.last.sender) + ': ' + esc(g.last.body.slice(0, 30)) : '') + '</small></span>' + (g.unread ? '<span class="fr-badge">' + g.unread + '</span>' : '') + '</li>';
+    }).join('') : '<li class="fr-empty">No groups yet. Make one with your friends!</li>';
     html += '<li class="fr-sec">Friends (' + d.friends.length + ')</li>';
     html += d.friends.length ? d.friends.map(function (p) {
       return '<li data-chat="' + esc(p.login) + '"' + (state.open === p.login ? ' class="on"' : '') + '>' + av(p) + '<span class="nm">' + esc(p.displayName) + '<small>@' + esc(p.login) + (p.online ? ' &middot; online' : '') + '</small></span>' +
@@ -239,11 +251,65 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function friend(login) { return (state.data.friends || []).filter(function (f) { return f.login.toLowerCase() === login.toLowerCase(); })[0]; }
 
+  function group(id) { return state.groups.filter(function (g) { return g.id === id; })[0]; }
+  function chatShell(head, placeholder) {
+    return '<div class="fr-head"><button class="fr-mini back-btn" data-act="back" type="button">&#9664;</button>' + head + '</div>' +
+      '<div class="chat-msgs" id="msgs"><div class="fr-empty">Loading...</div></div>' +
+      '<form class="chat-form" id="sendform"><input id="text" maxlength="200" placeholder="' + placeholder + '" autocomplete="off" aria-label="Message"><button class="btn play" style="font-size:14px;padding:5px 14px" type="submit">Send</button></form>' +
+      '<div class="chat-note">Messages are filtered. Hover over a message to report it.</div>';
+  }
+  function startPolling() {
+    fetchMessages(true);
+    clearInterval(state.poll);
+    state.poll = setInterval(function () { if (!document.hidden) fetchMessages(false); }, 4000);
+    var t = $('text'); if (t && window.innerWidth > 720) t.focus();
+  }
+  function openGroup(id) {
+    var g = group(id);
+    if (!g) return;
+    state.open = null; state.group = g.id; state.last = 0;
+    history.replaceState(null, '', '?group=' + g.id);
+    $('app').classList.add('chatting');
+    var mine = g.owner === state.me;
+    $('chatbox').innerHTML = chatShell('<span class="gicon" style="width:22px;height:22px;font-size:12px">' + esc(g.name.charAt(0).toUpperCase()) + '</span> ' + esc(g.name) +
+      '<span style="font-weight:normal;font-size:11px">&nbsp;' + g.members.length + ' people</span><span class="grow"></span>' +
+      '<button class="fr-mini" data-act="members" type="button">People</button>' + (mine ? '<button class="fr-mini" data-act="rename" type="button">Rename</button>' : '') +
+      '<button class="fr-mini" data-act="leave" type="button">Leave</button>', 'Message ' + esc(g.name) + '...');
+    renderList();
+    startPolling();
+  }
+  function showMembers() {
+    var g = group(state.group); if (!g) return;
+    var mine = g.owner === state.me, inIt = g.members.map(function (m) { return m.login.toLowerCase(); });
+    var addable = state.data.friends.filter(function (f) { return inIt.indexOf(f.login.toLowerCase()) < 0; });
+    $('msgs').innerHTML = '<div class="gpanel"><b>People in ' + esc(g.name) + '</b><ul>' + g.members.map(function (m) {
+      var who = m.login.toLowerCase();
+      return '<li>' + av(m) + ' ' + esc(m.displayName) + ' <small>@' + esc(m.login) + (who === g.owner ? ' &middot; made the group' : '') + '</small>' +
+        (mine && who !== state.me ? ' <button class="fr-mini" data-act="gremove" data-login="' + esc(m.login) + '" type="button">Remove</button>' : '') + '</li>';
+    }).join('') + '</ul>' + (addable.length ? '<p><b>Add a friend:</b></p><ul>' + addable.map(function (f) {
+      return '<li>' + av(f) + ' ' + esc(f.displayName) + ' <button class="fr-mini ok" data-act="gadd" data-login="' + esc(f.login) + '" type="button">Add</button></li>';
+    }).join('') + '</ul>' : '') + '<p><button class="fr-mini" data-act="backtochat" type="button">&#9664; Back to the chat</button></p></div>';
+    state.last = 0; clearInterval(state.poll);
+  }
+  function newGroup() {
+    state.open = null; state.group = null; clearInterval(state.poll);
+    $('app').classList.add('chatting');
+    var fr = state.data.friends;
+    $('chatbox').innerHTML = '<div class="fr-head"><button class="fr-mini back-btn" data-act="back" type="button">&#9664;</button>New group chat</div>' +
+      '<form class="gpanel" id="groupform"><label><b>Group name</b><br><input id="gname" maxlength="40" placeholder="Like: Stick squad" required style="width:100%;max-width:320px;padding:6px 8px;margin-top:4px"></label>' +
+      '<p><b>Who&rsquo;s in it?</b> (up to 19 friends)</p>' + (fr.length ? '<ul>' + fr.map(function (f) {
+        return '<li><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" name="gm" value="' + esc(f.login) + '">' + av(f) + ' ' + esc(f.displayName) + ' <small>@' + esc(f.login) + '</small></label></li>';
+      }).join('') + '</ul>' : '<p class="fr-empty">Add some friends first, then make a group with them.</p>') +
+      '<p><button class="btn play" type="submit">Make the group</button></p></form>';
+    var n = $('gname'); if (n) n.focus();
+  }
+
   function openChat(login) {
     var f = friend(login);
     if (!f) return;
+    state.group = null;
     state.open = f.login; state.last = 0;
-    history.replaceState(null, '', '#' + f.login);
+    history.replaceState(null, '', '?chat=' + encodeURIComponent(f.login));
     $('app').classList.add('chatting');
     $('chatbox').innerHTML = '<div class="fr-head"><button class="fr-mini back-btn" data-act="back" type="button">&#9664;</button>' + av(f).replace('<img', '<img style="width:22px;height:22px;border-radius:3px;border:1px solid rgba(255,255,255,.6)"') + ' ' + esc(f.displayName) +
       '<span id="online" style="font-weight:normal;font-size:11px"></span><span class="grow"></span><a class="fr-mini" href="profile.html?u=' + encodeURIComponent(f.login) + '" style="text-decoration:none">Profile</a>' +
@@ -252,10 +318,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<form class="chat-form" id="sendform"><input id="text" maxlength="200" placeholder="Say something nice..." autocomplete="off" aria-label="Message"><button class="btn play" style="font-size:14px;padding:5px 14px" type="submit">Send</button></form>' +
       '<div class="chat-note">Messages are filtered. Hover over a message to report it.</div>';
     renderList();
-    fetchMessages(true);
-    clearInterval(state.poll);
-    state.poll = setInterval(function () { if (!document.hidden) fetchMessages(false); }, 4000);
-    var t = $('text'); if (t && window.innerWidth > 720) t.focus();
+    startPolling();
   }
 
   function addMessages(list, scroll) {
@@ -270,13 +333,27 @@ document.addEventListener('DOMContentLoaded', function () {
       var mine = m.sender === state.me;
       var el = document.createElement('div');
       el.className = 'msg' + (mine ? ' me' : '');
-      el.innerHTML = esc(m.body) + '<time>' + time(m.created) + '</time>' + (mine ? '' : '<button class="rep" data-act="report" data-id="' + m.id + '" type="button">Report</button>');
+      var who = '';
+      if (state.group && !mine) {
+        var g = group(state.group), mm = g && g.members.filter(function (x) { return x.login.toLowerCase() === m.sender; })[0];
+        who = '<b class="who">' + esc(mm ? mm.displayName : '@' + m.sender) + '</b>';
+      }
+      el.innerHTML = who + esc(m.body) + '<time>' + time(m.created) + '</time>' + (mine ? '' : '<button class="rep" data-act="report" data-id="' + m.id + '" type="button">Report</button>');
       box.appendChild(el);
     });
     if (scroll || atBottom) box.scrollTop = box.scrollHeight;
   }
 
   function fetchMessages(first) {
+    if (state.group) {
+      var gid = state.group;
+      SH.api('/groups/' + gid + '/messages' + (state.last ? '?after=' + state.last : '')).then(function (r) {
+        if (state.group !== gid || !$('msgs') || $('msgs').querySelector('.gpanel')) return;
+        addMessages(r.messages, first);
+        var g = group(gid); if (g && g.unread) { g.unread = 0; renderList(); }
+      }).catch(function (e) { if (first && $('msgs')) $('msgs').innerHTML = '<div class="fr-empty">' + esc(e.message) + '</div>'; });
+      return;
+    }
     var login = state.open;
     if (!login) return;
     SH.api('/chat/with/' + encodeURIComponent(login) + (state.last ? '?after=' + state.last : '')).then(function (r) {
@@ -294,11 +371,29 @@ document.addEventListener('DOMContentLoaded', function () {
     var row = e.target.closest('[data-chat]');
     if (b) {
       var act = b.getAttribute('data-act'), login = b.getAttribute('data-login');
-      if (act === 'back') { state.open = null; clearInterval(state.poll); $('app').classList.remove('chatting'); history.replaceState(null, '', location.pathname); $('chatbox').innerHTML = '<div class="chat-blank">Pick a friend to chat with.</div>'; load(); return; }
+      if (act === 'newgroup') { newGroup(); return; }
+      if (act === 'members') { showMembers(); return; }
+      if (act === 'backtochat') { openGroup(state.group); return; }
+      if (act === 'gadd' || act === 'gremove') {
+        post('/groups/' + (act === 'gadd' ? 'add' : 'remove'), {gid: state.group, login: login}).then(load).then(showMembers, function (er) { flash(er.message); });
+        return;
+      }
+      if (act === 'rename') {
+        var nn = prompt('New name for the group:', (group(state.group) || {}).name || '');
+        if (!nn) return;
+        post('/groups/rename', {gid: state.group, name: nn}).then(load).then(function () { openGroup(state.group); }, function (er) { flash(er.message); });
+        return;
+      }
+      if (act === 'leave') {
+        if (!confirm('Leave this group? You won\'t get its messages any more.')) return;
+        post('/groups/leave', {gid: state.group}).then(function () { state.group = null; clearInterval(state.poll); $('app').classList.remove('chatting'); history.replaceState(null, '', location.pathname); $('chatbox').innerHTML = '<div class="chat-blank">Pick a friend or a group to chat with.</div>'; load(); }, function (er) { flash(er.message); });
+        return;
+      }
+      if (act === 'back') { state.open = null; state.group = null; clearInterval(state.poll); $('app').classList.remove('chatting'); history.replaceState(null, '', location.pathname); $('chatbox').innerHTML = '<div class="chat-blank">Pick a friend to chat with.</div>'; load(); return; }
       if (act === 'report') {
         var why = prompt('Why are you reporting this message? (The owner of Stick Hubs will see it.)', '');
         if (why === null) return;
-        post('/chat/report', {id: +b.getAttribute('data-id'), reason: why}).then(function () { flash('Thanks. The message was reported. You can also block this person.'); }, function (er) { flash(er.message); });
+        (state.group ? post('/groups/report', {gid: state.group, id: +b.getAttribute('data-id'), reason: why}) : post('/chat/report', {id: +b.getAttribute('data-id'), reason: why})).then(function () { flash('Thanks. The message was reported. You can also block this person.'); }, function (er) { flash(er.message); });
         return;
       }
       if ((act === 'remove' && !confirm('Unfriend @' + login + '?')) || (act === 'block' && !confirm('Block @' + login + '? They won\'t be able to add you or message you.'))) return;
@@ -309,6 +404,8 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     if (row) openChat(row.getAttribute('data-chat'));
+    var grow = e.target.closest('[data-group]');
+    if (grow) openGroup(grow.getAttribute('data-group'));
   });
 
   document.addEventListener('submit', function (e) {
@@ -321,11 +418,15 @@ document.addEventListener('DOMContentLoaded', function () {
         flash(r.status === 'friends' ? 'You and @' + name + ' are now friends!' : 'Friend request sent to @' + name + '.');
         load();
       }, function (er) { flash(er.message); });
+    } else if (e.target.id === 'groupform') {
+      var picked = Array.prototype.map.call(document.querySelectorAll('input[name=gm]:checked'), function (x) { return x.value; });
+      if (!picked.length) { flash('Pick at least one friend.'); return; }
+      post('/groups/create', {name: $('gname').value, members: picked}).then(function (r) { return load().then(function () { openGroup(r.id); }); }, function (er) { flash(er.message); });
     } else if (e.target.id === 'sendform') {
       var input = $('text'), text = input.value.trim();
-      if (!text || !state.open) return;
+      if (!text || (!state.open && !state.group)) return;
       input.value = '';
-      post('/chat/send', {to: state.open, text: text}).then(function (r) {
+      (state.group ? post('/groups/send', {gid: state.group, text: text}) : post('/chat/send', {to: state.open, text: text})).then(function (r) {
         addMessages([r.message], true);
       }, function (er) { input.value = text; flash(er.message); });
     }
@@ -338,10 +439,12 @@ document.addEventListener('DOMContentLoaded', function () {
     state.me = p.login.toLowerCase();
     $('app').hidden = false; $('safety').hidden = false;
     load().then(function () {
-      var want = decodeURIComponent(location.hash.slice(1));
-      if (want && state.data && friend(want)) openChat(want);
+      var q = new URLSearchParams(location.search);
+      var want = q.get('chat') || decodeURIComponent(location.hash.slice(1));
+      if (q.get('group') && group(q.get('group'))) openGroup(q.get('group'));
+      else if (want && state.data && friend(want)) openChat(want);
     });
-    setInterval(function () { if (!document.hidden && !state.open) load(); }, 30000);
+    setInterval(function () { if (!document.hidden && !state.open && !state.group) load(); }, 30000);
   }).catch(function () { $('signedout').hidden = false; });
 });
 </script>

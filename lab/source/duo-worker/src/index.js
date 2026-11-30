@@ -748,6 +748,7 @@ const handleFriendAction = async (request, env, cors, action) => {
         if (row && row.status === 'friends') return json(200, {ok: true, status: 'friends'}, cors);
         if (row && row.asker !== me) { // they already asked me: just accept
             await d.prepare('UPDATE friends SET status = \'friends\' WHERE a = ? AND b = ?').bind(a, b).run();
+            await friendsMade(env, d, me, other);
             return json(200, {ok: true, status: 'friends'}, cors);
         }
         if (row) return json(200, {ok: true, status: 'sent'}, cors);
@@ -756,11 +757,13 @@ const handleFriendAction = async (request, env, cors, action) => {
         const sentToday = await d.prepare('SELECT COUNT(*) AS n FROM friends WHERE asker = ? AND created > ?').bind(me, now - 86400000).first();
         if (sentToday.n >= REQUESTS_DAILY) return json(429, {error: 'You\'ve sent a lot of friend requests today. Try again tomorrow.'}, cors);
         await d.prepare('INSERT INTO friends (a, b, status, asker, created) VALUES (?, ?, \'pending\', ?, ?)').bind(a, b, me, now).run();
+        await notify(env, other, `freq:${me}`, `@${me} wants to be your friend`, 'friends.html', true);
         return json(200, {ok: true, status: 'sent'}, cors);
     }
     if (action === 'accept') {
         if (!row || row.asker === me) return json(404, {error: 'That friend request isn\'t there any more.'}, cors);
         await d.prepare('UPDATE friends SET status = \'friends\' WHERE a = ? AND b = ?').bind(a, b).run();
+        await friendsMade(env, d, me, other);
         return json(200, {ok: true, status: 'friends'}, cors);
     }
     if (action === 'decline' || action === 'remove') {
@@ -779,6 +782,17 @@ const handleFriendAction = async (request, env, cors, action) => {
         return json(200, {ok: true}, cors);
     }
     return json(404, {error: 'Not found'}, cors);
+};
+
+// two people just became friends: tell the one who asked, and hand out badges
+const friendsMade = async (env, d, me, other) => {
+    await notify(env, other, `facc:${me}`, `@${me} accepted your friend request. Say hi!`, `friends.html?chat=${me}`);
+    for (const who of [me, other]) {
+        await award(env, who, 'first-friend');
+        const n = await d.prepare('SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND status = \'friends\'').bind(who, who).first();
+        if (n.n >= 5) await award(env, who, 'five-friends');
+    }
+    await d.prepare('UPDATE notes SET unread = 0 WHERE login = ? AND kind = ?').bind(me, `freq:${other}`).run().catch(() => null);
 };
 
 const areFriends = async (d, me, other) => {
@@ -800,6 +814,8 @@ const handleChatRead = async (request, env, cors, other, url) => {
         ((await d.prepare('SELECT id, sender, body, created FROM messages WHERE a = ? AND b = ? ORDER BY id DESC LIMIT 60').bind(a, b).all()).results || []).reverse();
     if ((rows || []).some(r => r.sender === other)) {
         await d.prepare('UPDATE messages SET unread = 0 WHERE a = ? AND b = ? AND sender = ? AND unread = 1').bind(a, b, other).run();
+        const sd = await socialDb(env);
+        if (sd) await sd.prepare('UPDATE notes SET unread = 0 WHERE login = ? AND kind = ? AND unread = 1').bind(me, `msg:${other}`).run();
     }
     await markSeen(d, me);
     const seen = await d.prepare('SELECT at FROM seen WHERE login = ?').bind(other).first();
@@ -830,6 +846,9 @@ const handleChatSend = async (request, env, cors) => {
     if (!text) return json(400, {error: 'Type a message first.'}, cors);
     const [a, b] = pair(me, other);
     const res = await d.prepare('INSERT INTO messages (a, b, sender, body, created) VALUES (?, ?, ?, ?, ?)').bind(a, b, me, text, now).run();
+    await notify(env, other, `msg:${me}`, `@${me} sent you a message`, `friends.html?chat=${me}`, true);
+    const sent = await d.prepare('SELECT COUNT(*) AS n FROM messages WHERE sender = ?').bind(me).first();
+    if (sent.n >= 100) await award(env, me, 'chatter');
     return json(200, {message: {id: res.meta.last_row_id, sender: me, body: text, created: now}, hidden}, cors);
 };
 
@@ -840,7 +859,13 @@ const handleUnread = async (request, env, cors) => {
     await markSeen(d, me);
     const msgs = await d.prepare('SELECT COUNT(*) AS n FROM messages WHERE (a = ? OR b = ?) AND sender != ? AND unread = 1').bind(me, me, me).first();
     const reqs = await d.prepare('SELECT COUNT(*) AS n FROM friends WHERE (a = ? OR b = ?) AND status = \'pending\' AND asker != ?').bind(me, me, me).first();
-    return json(200, {messages: msgs.n, requests: reqs.n}, cors);
+    let notes = 0, groups = 0;
+    const sd = await socialDb(env);
+    if (sd) {
+        notes = (await sd.prepare('SELECT COUNT(*) AS n FROM notes WHERE login = ? AND unread = 1').bind(me).first()).n;
+        groups = (await sd.prepare('SELECT COUNT(*) AS n FROM group_messages gm JOIN group_members m ON m.gid = gm.gid WHERE m.login = ? AND gm.id > m.last_read AND gm.sender != ?').bind(me, me).first()).n;
+    }
+    return json(200, {messages: msgs.n + groups, requests: reqs.n, notes}, cors);
 };
 
 const handleChatReport = async (request, env, cors) => {
@@ -1318,6 +1343,329 @@ const bump = async (d, key, limit) => {
     return true;
 };
 
+
+// ---------------------------------------------------------------- notifications, group chats, badges, leaderboards
+// All in the SH_DB database. Notifications are kept to the newest 100 per person.
+
+let socialReady = null;
+const socialDb = env => {
+    if (!env.SH_DB) return null;
+    if (!socialReady) {
+        socialReady = db(env).then(() => extraDb(env)).then(() => env.SH_DB.batch([
+            'CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, login TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, link TEXT, created INTEGER NOT NULL, unread INTEGER NOT NULL DEFAULT 1)',
+            'CREATE INDEX IF NOT EXISTS notes_login ON notes (login, id)',
+            'CREATE TABLE IF NOT EXISTS chat_groups (id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, created INTEGER NOT NULL)',
+            'CREATE TABLE IF NOT EXISTS group_members (gid TEXT NOT NULL, login TEXT NOT NULL, joined INTEGER NOT NULL, last_read INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (gid, login))',
+            'CREATE INDEX IF NOT EXISTS group_members_login ON group_members (login)',
+            'CREATE TABLE IF NOT EXISTS group_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, gid TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL)',
+            'CREATE INDEX IF NOT EXISTS group_messages_gid ON group_messages (gid, id)',
+            'CREATE TABLE IF NOT EXISTS badges (login TEXT NOT NULL, badge TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (login, badge))',
+            'CREATE TABLE IF NOT EXISTS scores (game TEXT NOT NULL, login TEXT NOT NULL, score INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (game, login))',
+            'CREATE INDEX IF NOT EXISTS scores_top ON scores (game, score)'
+        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
+            socialReady = null;
+            throw e;
+        });
+    }
+    return socialReady.then(() => env.SH_DB);
+};
+const needSocial = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return {error: json(401, {error: 'Sign in with GitHub first.'}, cors)};
+    const d = await socialDb(env);
+    if (!d) return {error: json(503, {error: 'This isn\'t switched on yet. The owner needs to add the SH_DB database.'}, cors)};
+    return {user, me: lc(user.login), d};
+};
+const readBody = async request => {
+    try { return (await request.json()) || {}; } catch (e) { return {}; }
+};
+
+// collapse: if there's already an unread note with this kind for this person, don't add another one
+const notify = async (env, login, kind, text, link, collapse) => {
+    try {
+        const d = await socialDb(env);
+        if (!d || !login) return;
+        if (collapse && await d.prepare('SELECT 1 FROM notes WHERE login = ? AND kind = ? AND unread = 1').bind(login, kind).first()) return;
+        await d.prepare('INSERT INTO notes (login, kind, text, link, created) VALUES (?, ?, ?, ?, ?)').bind(login, kind, String(text).slice(0, 200), link || null, Date.now()).run();
+        if (Math.random() < 0.1) {
+            await d.prepare('DELETE FROM notes WHERE login = ? AND id NOT IN (SELECT id FROM notes WHERE login = ? ORDER BY id DESC LIMIT 100)').bind(login, login).run();
+        }
+    } catch (e) {
+        console.log('notify', e.message);
+    }
+};
+
+const handleNotes = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const rows = (await c.d.prepare('SELECT id, kind, text, link, created, unread FROM notes WHERE login = ? ORDER BY id DESC LIMIT 40').bind(c.me).all()).results || [];
+    const unread = await c.d.prepare('SELECT COUNT(*) AS n FROM notes WHERE login = ? AND unread = 1').bind(c.me).first();
+    return json(200, {notes: rows, unread: unread.n}, cors);
+};
+const handleNotesRead = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    if (body.id) await c.d.prepare('UPDATE notes SET unread = 0 WHERE login = ? AND id = ?').bind(c.me, parseInt(body.id, 10) || 0).run();
+    else await c.d.prepare('UPDATE notes SET unread = 0 WHERE login = ? AND unread = 1').bind(c.me).run();
+    return json(200, {ok: true}, cors);
+};
+const handleNotesClear = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    await c.d.prepare('DELETE FROM notes WHERE login = ?').bind(c.me).run();
+    return json(200, {ok: true}, cors);
+};
+
+// ----- badges
+const BADGES = [
+    ['welcome', '👋', 'Welcome!', 'Signed in to Stick Hubs.'],
+    ['first-friend', '🤝', 'First friend', 'Made your first friend.'],
+    ['five-friends', '👥', 'Friend group', 'Have 5 friends.'],
+    ['chatter', '💬', 'Chatterbox', 'Sent 100 messages.'],
+    ['group-maker', '🎉', 'Party starter', 'Made a group chat.'],
+    ['app-maker', '🛍️', 'App maker', 'Got an app into the Web Store.'],
+    ['worksheet-1', '📝', 'First worksheet', 'Finished a WorkSheet++ worksheet.'],
+    ['streak-7', '🔥', 'On fire', 'A 7 day WorkSheet++ streak.'],
+    ['scholar', '🎓', 'Scholar', 'Earned 1,000 XP in WorkSheet++.'],
+    ['survivor', '🧟', 'Survivor', 'Survived all 5 nights in Zombie Survival 2009.'],
+    ['zombie-slayer', '💀', 'Zombie slayer', 'Beat 100 zombies in one game.'],
+    ['top-10', '🏆', 'Top 10', 'Got into the top 10 on a leaderboard.'],
+    ['champion', '👑', 'Champion', 'Number 1 on a leaderboard.'],
+    ['dark-side', '🌙', 'Night mode', 'Tried dark mode.'],
+    ['start-page', '🏠', 'Home sweet home', 'Visited the Stick Hubs start page.']
+];
+const BADGE_IDS = new Set(BADGES.map(b => b[0]));
+const CLAIMABLE = new Set(['welcome', 'dark-side', 'start-page']); // harmless ones the website can just ask for
+const award = async (env, login, badge) => {
+    try {
+        const d = await socialDb(env);
+        if (!d || !login || !BADGE_IDS.has(badge)) return false;
+        const res = await d.prepare('INSERT OR IGNORE INTO badges (login, badge, created) VALUES (?, ?, ?)').bind(login, badge, Date.now()).run();
+        if (!res.meta || !res.meta.changes) return false;
+        const b = BADGES.find(x => x[0] === badge);
+        await notify(env, login, 'badge', `${b[1]} You earned the "${b[2]}" badge: ${b[3]}`, `profile.html?u=${encodeURIComponent(login)}#badges`);
+        return true;
+    } catch (e) {
+        console.log('award', e.message);
+        return false;
+    }
+};
+const handleBadges = async (request, env, cors, url) => {
+    const d = await socialDb(env);
+    if (!d) return json(503, {error: 'Not switched on yet.'}, cors);
+    const who = lc(url.searchParams.get('u') || '');
+    const rows = /^[a-z0-9-]{1,39}$/.test(who) ? ((await d.prepare('SELECT badge, created FROM badges WHERE login = ?').bind(who).all()).results || []) : [];
+    const got = Object.fromEntries(rows.map(r => [r.badge, r.created]));
+    return json(200, {badges: BADGES.map(([id, emoji, name, about]) => ({id, emoji, name, about, earned: got[id] || 0}))}, cors);
+};
+const handleBadgeClaim = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    if (!CLAIMABLE.has(body.badge)) return json(400, {error: 'That badge has to be earned.'}, cors);
+    return json(200, {ok: true, new: await award(env, c.me, body.badge)}, cors);
+};
+
+// ----- group chats
+const GROUP_MAX = 20;
+const handleGroups = async (request, env, cors, base) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const groups = (await c.d.prepare('SELECT g.id, g.name, g.owner, m.last_read FROM group_members m JOIN chat_groups g ON g.id = m.gid WHERE m.login = ? LIMIT 50').bind(c.me).all()).results || [];
+    const out = [];
+    for (const g of groups) {
+        const members = ((await c.d.prepare('SELECT login FROM group_members WHERE gid = ? ORDER BY joined LIMIT 25').bind(g.id).all()).results || []).map(r => r.login);
+        const unread = await c.d.prepare('SELECT COUNT(*) AS n FROM group_messages WHERE gid = ? AND id > ? AND sender != ?').bind(g.id, g.last_read, c.me).first();
+        const last = await c.d.prepare('SELECT sender, body, created FROM group_messages WHERE gid = ? ORDER BY id DESC LIMIT 1').bind(g.id).first();
+        const cards = [];
+        for (const m of members) {
+            const u = await userByLogin(env, m);
+            cards.push(u ? friendCard(u, base) : {login: m, displayName: m});
+        }
+        out.push({id: g.id, name: g.name, owner: g.owner, members: cards, unread: unread.n, last: last || null});
+    }
+    out.sort((x, y) => ((y.last && y.last.created) || 0) - ((x.last && x.last.created) || 0));
+    return json(200, {groups: out}, cors);
+};
+const isMember = async (d, gid, login) => !!(await d.prepare('SELECT 1 FROM group_members WHERE gid = ? AND login = ?').bind(gid, login).first());
+const handleGroupCreate = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const {text: name} = filterMessage(cleanText(body.name, 40));
+    if (!name) return json(400, {error: 'Give your group a name.'}, cors);
+    const want = [...new Set((Array.isArray(body.members) ? body.members : []).map(lc).filter(x => /^[a-z0-9-]{1,39}$/.test(x) && x !== c.me))].slice(0, GROUP_MAX - 1);
+    if (!want.length) return json(400, {error: 'Pick at least one friend.'}, cors);
+    for (const m of want) {
+        if (!(await areFriends(c.d, c.me, m))) return json(403, {error: `@${m} isn't your friend yet.`}, cors);
+    }
+    const mine = await c.d.prepare('SELECT COUNT(*) AS n FROM chat_groups WHERE owner = ? AND created > ?').bind(c.me, Date.now() - 86400000).first();
+    if (mine.n >= 10) return json(429, {error: 'You\'ve made a lot of groups today. Try again tomorrow.'}, cors);
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join('') + Date.now().toString(36).slice(-4);
+    const now = Date.now();
+    await c.d.batch([
+        c.d.prepare('INSERT INTO chat_groups (id, name, owner, created) VALUES (?, ?, ?, ?)').bind(id, name, c.me, now),
+        ...[c.me, ...want].map((m, i) => c.d.prepare('INSERT INTO group_members (gid, login, joined) VALUES (?, ?, ?)').bind(id, m, now + i))
+    ]);
+    await Promise.all(want.map(m => notify(env, m, `group:${id}`, `@${c.me} added you to the group "${name}"`, `friends.html?group=${id}`)));
+    await award(env, c.me, 'group-maker');
+    return json(200, {ok: true, id}, cors);
+};
+const handleGroupMessages = async (request, env, cors, gid, url) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    if (!(await isMember(c.d, gid, c.me))) return json(403, {error: 'You\'re not in this group.'}, cors);
+    const after = Math.max(0, parseInt(url.searchParams.get('after') || '0', 10) || 0);
+    const rows = after ?
+        (await c.d.prepare('SELECT id, sender, body, created FROM group_messages WHERE gid = ? AND id > ? ORDER BY id LIMIT 100').bind(gid, after).all()).results || [] :
+        ((await c.d.prepare('SELECT id, sender, body, created FROM group_messages WHERE gid = ? ORDER BY id DESC LIMIT 60').bind(gid).all()).results || []).reverse();
+    if (rows.length) await c.d.prepare('UPDATE group_members SET last_read = ? WHERE gid = ? AND login = ? AND last_read < ?').bind(rows[rows.length - 1].id, gid, c.me, rows[rows.length - 1].id).run();
+    await c.d.prepare('UPDATE notes SET unread = 0 WHERE login = ? AND kind = ? AND unread = 1').bind(c.me, `gmsg:${gid}`).run();
+    await markSeen(c.d, c.me);
+    return json(200, {messages: rows}, cors);
+};
+const handleGroupSend = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const gid = String(body.gid || '');
+    const g = await c.d.prepare('SELECT name FROM chat_groups WHERE id = ?').bind(gid).first();
+    if (!g || !(await isMember(c.d, gid, c.me))) return json(403, {error: 'You\'re not in this group.'}, cors);
+    const now = Date.now();
+    const mute = await c.d.prepare('SELECT until FROM mutes WHERE login = ?').bind(c.me).first();
+    if (mute && mute.until > now) return json(403, {error: 'Your chat is paused until ' + new Date(mute.until).toISOString().slice(0, 10) + ' because of reports.'}, cors);
+    const last = await c.d.prepare('SELECT created FROM group_messages WHERE sender = ? ORDER BY id DESC LIMIT 1').bind(c.me).first();
+    if (last && now - last.created < MSG_GAP_MS) return json(429, {error: 'Slow down a little!'}, cors);
+    if (!(await bump(c.d, `gmsg:${today()}:${c.me}`, MSG_DAILY))) return json(429, {error: 'You\'ve sent a lot of messages today. Try again tomorrow.'}, cors);
+    const {text, hidden} = filterMessage(body.text || '');
+    if (!text) return json(400, {error: 'Type a message first.'}, cors);
+    const res = await c.d.prepare('INSERT INTO group_messages (gid, sender, body, created) VALUES (?, ?, ?, ?)').bind(gid, c.me, text, now).run();
+    const id = res.meta.last_row_id;
+    await c.d.prepare('UPDATE group_members SET last_read = ? WHERE gid = ? AND login = ?').bind(id, gid, c.me).run();
+    const others = ((await c.d.prepare('SELECT login FROM group_members WHERE gid = ? AND login != ?').bind(gid, c.me).all()).results || []).map(r => r.login);
+    await Promise.all(others.map(m => notify(env, m, `gmsg:${gid}`, `New messages in "${g.name}"`, `friends.html?group=${gid}`, true)));
+    return json(200, {message: {id, sender: c.me, body: text, created: now}, hidden}, cors);
+};
+const handleGroupAction = async (request, env, cors, action) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const gid = String(body.gid || '');
+    const g = await c.d.prepare('SELECT id, name, owner FROM chat_groups WHERE id = ?').bind(gid).first();
+    if (!g || !(await isMember(c.d, gid, c.me))) return json(403, {error: 'You\'re not in this group.'}, cors);
+    if (action === 'add') {
+        const who = lc(body.login).replace(/^@/, '');
+        if (!(await areFriends(c.d, c.me, who))) return json(403, {error: 'You can only add your friends.'}, cors);
+        const n = await c.d.prepare('SELECT COUNT(*) AS n FROM group_members WHERE gid = ?').bind(gid).first();
+        if (n.n >= GROUP_MAX) return json(400, {error: `Groups can have up to ${GROUP_MAX} people.`}, cors);
+        await c.d.prepare('INSERT OR IGNORE INTO group_members (gid, login, joined) VALUES (?, ?, ?)').bind(gid, who, Date.now()).run();
+        await notify(env, who, `group:${gid}`, `@${c.me} added you to the group "${g.name}"`, `friends.html?group=${gid}`);
+        return json(200, {ok: true}, cors);
+    }
+    if (action === 'rename') {
+        if (g.owner !== c.me) return json(403, {error: 'Only the person who made the group can rename it.'}, cors);
+        const {text: name} = filterMessage(cleanText(body.name, 40));
+        if (!name) return json(400, {error: 'Type a name.'}, cors);
+        await c.d.prepare('UPDATE chat_groups SET name = ? WHERE id = ?').bind(name, gid).run();
+        return json(200, {ok: true}, cors);
+    }
+    if (action === 'remove') {
+        const who = lc(body.login);
+        if (g.owner !== c.me || who === c.me) return json(403, {error: 'Only the person who made the group can remove people.'}, cors);
+        await c.d.prepare('DELETE FROM group_members WHERE gid = ? AND login = ?').bind(gid, who).run();
+        return json(200, {ok: true}, cors);
+    }
+    if (action === 'leave') {
+        await c.d.prepare('DELETE FROM group_members WHERE gid = ? AND login = ?').bind(gid, c.me).run();
+        const next = await c.d.prepare('SELECT login FROM group_members WHERE gid = ? ORDER BY joined LIMIT 1').bind(gid).first();
+        if (!next) {
+            await c.d.batch([c.d.prepare('DELETE FROM chat_groups WHERE id = ?').bind(gid), c.d.prepare('DELETE FROM group_messages WHERE gid = ?').bind(gid)]);
+        } else if (g.owner === c.me) {
+            await c.d.prepare('UPDATE chat_groups SET owner = ? WHERE id = ?').bind(next.login, gid).run();
+        }
+        return json(200, {ok: true}, cors);
+    }
+    if (action === 'report') {
+        const msg = await c.d.prepare('SELECT id, sender, body FROM group_messages WHERE id = ? AND gid = ?').bind(parseInt(body.id, 10) || 0, gid).first();
+        if (!msg || msg.sender === c.me) return json(404, {error: 'Message not found.'}, cors);
+        const now = Date.now();
+        await c.d.prepare('INSERT INTO reports (reporter, target, message_id, body, reason, created) VALUES (?, ?, ?, ?, ?, ?)')
+            .bind(c.me, msg.sender, -msg.id, msg.body, ('group: ' + String(body.reason || '')).slice(0, 200), now).run();
+        const reporters = await c.d.prepare('SELECT COUNT(DISTINCT reporter) AS n FROM reports WHERE target = ? AND created > ?').bind(msg.sender, now - (7 * 86400000)).first();
+        if (reporters.n >= 3) await c.d.prepare('INSERT INTO mutes (login, until) VALUES (?, ?) ON CONFLICT(login) DO UPDATE SET until = excluded.until').bind(msg.sender, now + (3 * 86400000)).run();
+        return json(200, {ok: true}, cors);
+    }
+    return json(404, {error: 'Not found'}, cors);
+};
+
+// ----- leaderboards
+// Scores from the website can't be checked perfectly, so each game has a highest possible score.
+const GAMES = {
+    'zombie-survival': {name: 'Zombie Survival 2009', max: 100000, unit: 'points'},
+    'worksheet-xp': {name: 'WorkSheet++ XP', unit: 'XP', fromProgress: true},
+    'badges': {name: 'Most badges', unit: 'badges', fromBadges: true}
+};
+const handleScoreSubmit = async (request, env, cors) => {
+    const c = await needSocial(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const game = GAMES[body.game];
+    if (!game || !game.max) return json(400, {error: 'Unknown game.'}, cors);
+    const score = Math.floor(Number(body.score));
+    if (!(score > 0) || score > game.max) return json(400, {error: 'That score doesn\'t look right.'}, cors);
+    if (!(await bump(c.d, `score:${today()}:${c.me}:${body.game}`, 60))) return json(429, {error: 'That\'s a lot of games today! Scores will save again tomorrow.'}, cors);
+    // fun extras sent with a Zombie Survival score
+    if (body.game === 'zombie-survival') {
+        if (body.won) await award(env, c.me, 'survivor');
+        if ((Number(body.kills) || 0) >= 100) await award(env, c.me, 'zombie-slayer');
+    }
+    const old = await c.d.prepare('SELECT score FROM scores WHERE game = ? AND login = ?').bind(body.game, c.me).first();
+    if (old && old.score >= score) return json(200, {ok: true, best: old.score, newBest: false}, cors);
+    // who did I just pass in the top 10?
+    const passed = ((await c.d.prepare('SELECT login FROM scores WHERE game = ? AND score < ? AND score >= ? AND login != ? ORDER BY score DESC LIMIT 10')
+        .bind(body.game, score, old ? old.score : 0, c.me).all()).results || []).map(r => r.login);
+    await c.d.prepare('INSERT INTO scores (game, login, score, created) VALUES (?, ?, ?, ?) ON CONFLICT(game, login) DO UPDATE SET score = excluded.score, created = excluded.created')
+        .bind(body.game, c.me, score, Date.now()).run();
+    const rank = (await c.d.prepare('SELECT COUNT(*) AS n FROM scores WHERE game = ? AND score > ?').bind(body.game, score).first()).n + 1;
+    if (rank <= 10) await award(env, c.me, 'top-10');
+    if (rank === 1) await award(env, c.me, 'champion');
+    for (const p of passed.slice(0, 5)) {
+        if (await areFriends(c.d, c.me, p)) await notify(env, p, `beat:${body.game}`, `@${c.me} beat your score in ${game.name}! Can you win it back?`, `leaderboards.html?game=${body.game}`, true);
+    }
+    return json(200, {ok: true, best: score, newBest: true, rank}, cors);
+};
+const handleScores = async (request, env, cors, base, gameId, url) => {
+    const game = GAMES[gameId];
+    if (!game) return json(404, {error: 'Unknown game.'}, cors);
+    const d = await socialDb(env);
+    if (!d) return json(503, {error: 'Not switched on yet.'}, cors);
+    const friendsOnly = url.searchParams.get('friends') === '1';
+    const user = await sessionUser(request, env);
+    const me = user ? lc(user.login) : '';
+    let rows;
+    if (game.fromProgress) {
+        await extraDb(env);
+        rows = (await d.prepare("SELECT login, CAST(json_extract(data, '$.xp') AS INTEGER) AS score FROM ws_progress WHERE json_extract(data, '$.xp') > 0 ORDER BY score DESC LIMIT 200").all()).results || [];
+    } else if (game.fromBadges) {
+        rows = (await d.prepare('SELECT login, COUNT(*) AS score FROM badges GROUP BY login ORDER BY score DESC LIMIT 200').all()).results || [];
+    } else {
+        rows = (await d.prepare('SELECT login, score FROM scores WHERE game = ? ORDER BY score DESC, created ASC LIMIT 200').bind(gameId).all()).results || [];
+    }
+    if (friendsOnly && me) {
+        const fr = new Set([me, ...(((await d.prepare('SELECT a, b FROM friends WHERE (a = ? OR b = ?) AND status = \'friends\'').bind(me, me).all()).results || []).map(r => (r.a === me ? r.b : r.a)))]);
+        rows = rows.filter(r => fr.has(r.login));
+    }
+    const top = [];
+    for (const [i, r] of rows.slice(0, 25).entries()) {
+        const u = await userByLogin(env, r.login);
+        top.push({rank: i + 1, score: r.score, ...(u ? friendCard(u, base) : {login: r.login, displayName: r.login})});
+    }
+    const mineAt = me ? rows.findIndex(r => r.login === me) : -1;
+    return json(200, {game: gameId, name: game.name, unit: game.unit, top, me: mineAt >= 0 ? {rank: mineAt + 1, score: rows[mineAt].score} : null,
+        games: Object.entries(GAMES).map(([id, g]) => ({id, name: g.name}))}, cors);
+};
+
 // ----- WorkSheet++
 
 const handleWsLoad = async (request, env, cors) => {
@@ -1338,6 +1686,10 @@ const handleWsSave = async (request, env, cors) => {
     const now = Date.now();
     await a.d.prepare('INSERT INTO ws_progress (login, data, updated) VALUES (?, ?, ?) ON CONFLICT(login) DO UPDATE SET data = excluded.data, updated = excluded.updated')
         .bind(a.me, JSON.stringify(body.data), now).run();
+    const xp = Number(body.data.xp) || 0, streak = Number(body.data.streak && body.data.streak.count) || 0;
+    if (xp > 0) await award(env, a.me, 'worksheet-1');
+    if (streak >= 7) await award(env, a.me, 'streak-7');
+    if (xp >= 1000) await award(env, a.me, 'scholar');
     return json(200, {ok: true, updated: now}, cors);
 };
 
@@ -1695,8 +2047,18 @@ const handleStoreOwner = async (request, env, cors, base) => {
     let body = {};
     try { body = await request.json(); } catch (e) { /* list */ }
     const id = String(body.id || '');
-    if (body.action === 'approve' && id) await d.prepare('UPDATE store_apps SET status = ?, note = NULL WHERE id = ?').bind('approved', id).run();
-    if (body.action === 'reject' && id) await d.prepare('UPDATE store_apps SET status = ?, note = ? WHERE id = ?').bind('rejected', cleanText(body.note, 300), id).run();
+    const appRow = id ? await d.prepare('SELECT owner, name FROM store_apps WHERE id = ?').bind(id).first() : null;
+    if (body.action === 'approve' && id) {
+        await d.prepare('UPDATE store_apps SET status = ?, note = NULL WHERE id = ?').bind('approved', id).run();
+        if (appRow) {
+            await notify(env, appRow.owner, `app:${id}`, `🎉 "${appRow.name}" is now in the Web Store!`, 'store.html#community');
+            await award(env, appRow.owner, 'app-maker');
+        }
+    }
+    if (body.action === 'reject' && id) {
+        await d.prepare('UPDATE store_apps SET status = ?, note = ? WHERE id = ?').bind('rejected', cleanText(body.note, 300), id).run();
+        if (appRow) await notify(env, appRow.owner, `app:${id}`, `The owner said no to "${appRow.name}" for now. Open Your apps to see why.`, 'store-submit.html');
+    }
     if (body.action === 'remove' && id) {
         await Promise.all(Object.keys(STORE_FILE_TYPES).map(p => env.DUO_KV.delete(`storefile:${id}:${p}`)));
         await d.batch(['store_apps WHERE id', 'store_images WHERE app', 'store_ratings WHERE app', 'store_reports WHERE app'].map(t => d.prepare(`DELETE FROM ${t} = ?`).bind(id)));
@@ -1733,6 +2095,13 @@ export default {
             if (im) return handleImage(env, cors, im[1], im[2]);
             if (path === '/friends') return handleFriends(request, env, cors, base);
             if (path === '/chat/unread') return handleUnread(request, env, cors);
+            if (path === '/notes') return handleNotes(request, env, cors);
+            if (path === '/groups') return handleGroups(request, env, cors, base);
+            const gm = /^\/groups\/([a-z0-9]{6,16})\/messages$/.exec(path);
+            if (gm) return handleGroupMessages(request, env, cors, gm[1], url);
+            if (path === '/badges') return handleBadges(request, env, cors, url);
+            const sc = /^\/scores\/([a-z0-9-]{2,30})$/.exec(path);
+            if (sc) return handleScores(request, env, cors, base, sc[1], url);
             const cw = /^\/chat\/with\/([A-Za-z0-9-]{1,39})$/.exec(path);
             if (cw) return handleChatRead(request, env, cors, cw[1], url);
             if (path === '/swiss/search') return handleSwissSearch(env, cors, url);
@@ -1766,6 +2135,14 @@ export default {
         const fa = /^\/friends\/(request|accept|decline|remove|block|unblock)$/.exec(path);
         if (fa) return handleFriendAction(request, env, cors, fa[1]);
         if (path === '/chat/send') return handleChatSend(request, env, cors);
+        if (path === '/notes/read') return handleNotesRead(request, env, cors);
+        if (path === '/notes/clear') return handleNotesClear(request, env, cors);
+        if (path === '/groups/create') return handleGroupCreate(request, env, cors);
+        if (path === '/groups/send') return handleGroupSend(request, env, cors);
+        const ga = /^\/groups\/(add|rename|remove|leave|report)$/.exec(path);
+        if (ga) return handleGroupAction(request, env, cors, ga[1]);
+        if (path === '/badges/claim') return handleBadgeClaim(request, env, cors);
+        if (path === '/scores') return handleScoreSubmit(request, env, cors);
         if (path === '/chat/report') return handleChatReport(request, env, cors);
         if (path === '/owner/reports') return handleOwnerReports(request, env, cors);
         if (path === '/swiss/suggest') return handleSwissSuggest(request, env, cors);

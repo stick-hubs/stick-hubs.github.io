@@ -63,6 +63,17 @@
     game.touchMode = touch;
   }
 
+  // leaderboard: save the score to your Stick Hubs account (if you're signed in)
+  function sendScore(points, kills, wonAll) {
+    var line = $('lbline');
+    if (!line || !points) return;
+    if (!window.SH || !SH.session()) { line.innerHTML = '<a href="account.html" target="_top">Sign in</a> to put your score on the <a href="leaderboards.html?game=zombie-survival" target="_top">leaderboard</a>.'; return; }
+    SH.api('/scores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: 'zombie-survival', score: points, kills: kills, won: !!wonAll }) })
+      .then(function (r) {
+        line.innerHTML = (r.newBest ? '⭐ New best score! You\'re <b>#' + r.rank + '</b>' : 'Your best: <b>' + r.best + '</b>') + ' · <a href="leaderboards.html?game=zombie-survival" target="_top">Leaderboard</a>';
+      }, function (e) { line.textContent = e.message; });
+  }
+
   function finished(r, mode) {
     var kills = r.kills[me.id] || 0;
     if (r.won) {
@@ -72,12 +83,15 @@
     }
     if (game) { game.stop(); game = null; }
     var last = r.won && r.level === D.LEVELS.length - 1;
+    var points = kills * 10 + (r.won ? (r.level + 1) * 500 : r.level * 100);
     var rows = mode !== 'solo' && session ? session.players.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + (r.kills[p.id] || 0) + ' ☠</td></tr>'; }).join('') : '';
     show('<div class="panel"><h2>' + (last ? '🏆 YOU SURVIVED EVERY NIGHT!' : r.won ? 'LEVEL CLEAR!' : 'GAME OVER') + '</h2>' +
-      '<p class="tag">' + esc(D.LEVELS[r.level].name) + ' · you got <b>' + kills + '</b> zombies</p>' + (rows ? '<table class="score">' + rows + '</table>' : '') +
+      '<p class="tag">' + esc(D.LEVELS[r.level].name) + ' · you got <b>' + kills + '</b> zombies · <b>' + points + '</b> points</p>' + (rows ? '<table class="score">' + rows + '</table>' : '') +
+      '<p class="small" id="lbline"></p>' +
       (r.won && !last ? '<p>' + esc(D.LEVELS[r.level + 1].name) + ' is open now!</p>' : '') +
       '<div class="btns">' + (mode === 'solo' ? (r.won && !last ? '<button id="next" class="big">Next level ▶</button>' : '') + '<button id="again">' + (r.won ? 'Play again' : 'Try again') + '</button><button id="lv">Levels</button><button id="menu2">Menu</button>' :
         (session && session.host ? '<button id="tolobby" class="big">Back to the room</button>' : '<p class="small">Waiting for the host to pick the next level…</p>') + '<button id="quit">Leave</button>') + '</div></div>');
+    sendScore(points, kills, last);
     if (mode === 'solo') {
       if ($('next')) $('next').onclick = function () { startSolo(r.level + 1); };
       $('again').onclick = function () { startSolo(r.level); };

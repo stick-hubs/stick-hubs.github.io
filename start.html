@@ -181,6 +181,7 @@
     return fetch(c.serverUrl.replace(/\/$/, '') + '/me', { headers: { authorization: 'Bearer ' + t } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || !d.profile) return;
       start.name = d.profile.displayName || d.profile.login; tick();
+      fetch(c.serverUrl.replace(/\/$/, '') + '/badges/claim', { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{"badge":"start-page"}' }).catch(function () {});
       $('acct').textContent = '@' + d.profile.login; $('acct').href = 'profile.html?u=' + encodeURIComponent(d.profile.login);
     });
   }).catch(function () {});

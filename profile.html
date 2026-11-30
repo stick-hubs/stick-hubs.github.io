@@ -137,6 +137,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
     </div>
   </div>
   <p class="hub-state" id="pf-state">Loading profile...</p>
+  <div id="badges" hidden><h2 style="margin-top:22px">Badges <small id="badge-count" style="font-weight:normal;font-size:14px"></small></h2><div class="badges" id="badge-list"></div></div>
   <div id="pf-projects" hidden>
     <h2 style="margin-top:28px">Games on the Game Hub</h2>
     <div class="grid" id="pf-grid"></div>
@@ -191,6 +192,19 @@ document.addEventListener('DOMContentLoaded', function () {
       var p = body.profile;
       document.title = (p.displayName || p.login) + ' · Stick Hubs';
       fillProfileCard($('pf-card'), p); $('pf-card').hidden = false; state('');
+      SH.api('/badges?u=' + encodeURIComponent(p.login)).then(function (b) {
+        var me = SH.cached(), own = me && me.login.toLowerCase() === p.login.toLowerCase();
+        var got = b.badges.filter(function (x) { return x.earned; });
+        var show = own ? b.badges : got;
+        if (!show.length) return;
+        $('badge-count').textContent = got.length + ' of ' + b.badges.length;
+        $('badge-list').innerHTML = show.map(function (x) {
+          var t = x.name + ': ' + x.about + (x.earned ? ' (earned ' + new Date(x.earned).toLocaleDateString() + ')' : ' (not earned yet)');
+          return '<div class="badge' + (x.earned ? '' : ' locked') + '" title="' + t.replace(/"/g, '&quot;') + '"><span class="be">' + x.emoji + '</span><b>' + x.name + '</b><small>' + x.about + '</small></div>';
+        }).join('');
+        $('badges').hidden = false;
+        if (location.hash === '#badges') $('badges').scrollIntoView();
+      }).catch(function () {});
       $('pf-projects').hidden = false; $('pf-actions').hidden = false;
       var mine = SH.cached(); if (mine && mine.login.toLowerCase() === p.login.toLowerCase()) $('pf-edit').hidden = false;
       (SH.session() ? (mine ? Promise.resolve(mine) : SH.me()) : Promise.resolve(null)).then(function (me) {
@@ -199,13 +213,13 @@ document.addEventListener('DOMContentLoaded', function () {
         return SH.api('/friends').then(function (f) {
           var lower = p.login.toLowerCase(), has = function (list) { return list.some(function (x) { return x.login.toLowerCase() === lower; }); };
           var b = $('pf-friend'); b.hidden = false;
-          if (has(f.friends)) { b.textContent = 'Chat'; b.onclick = function () { location.href = 'friends.html#' + p.login; }; }
+          if (has(f.friends)) { b.textContent = 'Chat'; b.onclick = function () { location.href = 'friends.html?chat=' + encodeURIComponent(p.login); }; }
           else if (has(f.outgoing)) { b.textContent = 'Friend request sent'; b.disabled = true; }
           else {
             b.textContent = has(f.incoming) ? 'Accept friend request' : 'Add friend';
             b.onclick = function () {
               SH.api('/friends/request', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({login: p.login})}).then(function (r) {
-                if (r.status === 'friends') { b.textContent = 'Chat'; b.onclick = function () { location.href = 'friends.html#' + p.login; }; }
+                if (r.status === 'friends') { b.textContent = 'Chat'; b.onclick = function () { location.href = 'friends.html?chat=' + encodeURIComponent(p.login); }; }
                 else { b.textContent = 'Friend request sent'; b.disabled = true; }
               }, function (e) { alert(e.message); });
             };

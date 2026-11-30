@@ -68,6 +68,13 @@
       var done = function () { write(SESSION_KEY, null); write(CACHE_KEY, null); renderChip(); };
       return SH.api('/auth/logout', {method: 'POST'}).then(done, done);
     },
+    claimBadge: function (id) {
+      if (!SH.session()) return;
+      var key = 'stick-hubs-badge-' + id;
+      try { if (localStorage.getItem(key)) return; } catch (e) { return; }
+      SH.api('/badges/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ badge: id }) })
+        .then(function () { try { localStorage.setItem(key, '1'); } catch (e) {} }).catch(function () {});
+    },
     accountsOn: function () {
       return SH.server().then(function (server) {
         if (!server) return false;
@@ -80,7 +87,7 @@
   function renderChip() {
     var side = document.querySelector('.sm-side');
     if (!side) return;
-    var chip = side.querySelector('.sm-account:not(.sm-friends)');
+    var chip = side.querySelector('.sm-account:not(.sm-friends):not(.sm-bell-btn)');
     if (!chip) {
       chip = document.createElement('a');
       chip.className = 'sm-account';
@@ -113,14 +120,14 @@
     var side = document.querySelector('.sm-side');
     if (!side) return;
     var link = side.querySelector('.sm-friends');
-    if (!signedIn || !friendsOn) { if (link) link.remove(); clearInterval(badgeTimer); badgeTimer = null; return; }
+    if (!signedIn || !friendsOn) { if (link) link.remove(); var bl = side.querySelector('.sm-bell'); if (bl) bl.remove(); clearInterval(badgeTimer); badgeTimer = null; return; }
     if (!link) {
       link = document.createElement('a');
       link.className = 'sm-account sm-friends';
       link.href = 'friends.html';
       link.title = 'Friends and chat';
       link.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19 c0-4 3-6 6-6 s6 2 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 13.5 c3 0 5 2 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Friends<b class="sm-badge" hidden></b>';
-      var chip = side.querySelector('.sm-account:not(.sm-friends)');
+      var chip = side.querySelector('.sm-account:not(.sm-friends):not(.sm-bell-btn)');
       side.insertBefore(link, chip);
     }
     if (!badgeTimer) {
@@ -131,13 +138,73 @@
   function checkBadge() {
     SH.api('/chat/unread').then(function (r) {
       var badge = document.querySelector('.sm-friends .sm-badge');
-      if (!badge) return;
-      var n = (r.messages || 0) + (r.requests || 0);
-      badge.textContent = n > 99 ? '99+' : n;
-      badge.hidden = !n;
+      if (badge) {
+        var n = (r.messages || 0) + (r.requests || 0);
+        badge.textContent = n > 99 ? '99+' : n;
+        badge.hidden = !n;
+      }
+      renderBell(r.notes || 0);
     }).catch(function (e) {
       if (/switched on|Not found/.test(e.message)) { friendsOn = false; renderFriends(false); }
     });
+  }
+
+  // ---- the notifications bell, next to Friends
+  var bellOpen = false;
+  function ago(t) {
+    var s = Math.max(1, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function renderBell(count) {
+    var side = document.querySelector('.sm-side');
+    if (!side) return;
+    var bell = side.querySelector('.sm-bell');
+    if (!bell) {
+      bell = document.createElement('div');
+      bell.className = 'sm-bell';
+      bell.innerHTML = '<button type="button" class="sm-account sm-bell-btn" aria-label="Notifications" title="Notifications">🔔<b class="sm-badge" hidden></b></button>' +
+        '<div class="sm-bell-panel" hidden><div class="sm-bell-head"><b>Notifications</b><span><button type="button" class="sm-bell-all">Mark all read</button> · <button type="button" class="sm-bell-clear">Clear</button></span></div><ul class="sm-bell-list"><li class="sm-bell-empty">Loading…</li></ul></div>';
+      var friends = side.querySelector('.sm-friends');
+      side.insertBefore(bell, friends || side.querySelector('.sm-account'));
+      bell.querySelector('.sm-bell-btn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        bellOpen = !bellOpen;
+        bell.querySelector('.sm-bell-panel').hidden = !bellOpen;
+        if (bellOpen) loadNotes();
+      });
+      bell.querySelector('.sm-bell-all').addEventListener('click', function () {
+        SH.api('/notes/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(function () { loadNotes(); renderBell(0); });
+      });
+      bell.querySelector('.sm-bell-clear').addEventListener('click', function () {
+        SH.api('/notes/clear', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(function () { loadNotes(); renderBell(0); });
+      });
+      bell.querySelector('.sm-bell-list').addEventListener('click', function (e) {
+        var li = e.target.closest('[data-id]');
+        if (!li) return;
+        SH.api('/notes/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: +li.getAttribute('data-id') }) }).catch(function () {});
+      });
+      document.addEventListener('click', function (e) {
+        if (bellOpen && !bell.contains(e.target)) { bellOpen = false; bell.querySelector('.sm-bell-panel').hidden = true; }
+      });
+    }
+    var b = bell.querySelector('.sm-badge');
+    b.textContent = count > 99 ? '99+' : count;
+    b.hidden = !count;
+  }
+  function loadNotes() {
+    var list = document.querySelector('.sm-bell-list');
+    SH.api('/notes').then(function (r) {
+      if (!r.notes.length) { list.innerHTML = '<li class="sm-bell-empty">No notifications yet. Friend requests, messages, badges and Web Store news show up here.</li>'; return; }
+      list.innerHTML = r.notes.map(function (n) {
+        var inner = '<span class="t">' + escHtml(n.text) + '</span><span class="w">' + ago(n.created) + '</span>';
+        return '<li data-id="' + n.id + '" class="' + (n.unread ? 'unread' : '') + '">' + (n.link ? '<a href="' + escHtml(n.link) + '">' + inner + '</a>' : inner) + '</li>';
+      }).join('');
+      renderBell(r.unread);
+    }).catch(function (e) { list.innerHTML = '<li class="sm-bell-empty">' + escHtml(e.message) + '</li>'; });
   }
 
   function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
@@ -146,7 +213,11 @@
       if (!server) return; // no server: no account button
       if (SH.session()) {
         renderChip();
-        SH.me().catch(function () { renderChip(); });
+        SH.me().then(function () {
+          try { if (localStorage.getItem('stick-hubs-welcome') === '1') return; } catch (e) { return; }
+          SH.api('/badges/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ badge: 'welcome' }) })
+            .then(function () { try { localStorage.setItem('stick-hubs-welcome', '1'); } catch (e) {} }).catch(function () {});
+        }).catch(function () { renderChip(); });
       } else {
         SH.accountsOn().then(function (on) { if (on) renderChip(); });
       }
