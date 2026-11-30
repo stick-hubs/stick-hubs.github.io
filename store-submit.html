@@ -151,6 +151,21 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .appform input:not([type=checkbox]):not([type=file]), .appform textarea, .appform select { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: normal; padding: 7px 10px; border: 1px solid #8ea4c1; border-radius: 3px; }
 .appform fieldset { border: 1px solid var(--c-line); border-radius: 4px; padding: 6px 12px 10px; }
 .appform legend { color: #1d4f91; font-weight: 600; }
+.plat-row { border: 1px solid #c9d8ea; border-radius: 5px; margin: 6px 0; background: linear-gradient(180deg, #fbfdff, #eef4fb); }
+.plat-row > label.inline { margin: 0; padding: 8px 10px; display: flex !important; font-weight: 600 !important; color: #1d4f91 !important; cursor: pointer; }
+.plat-row .picon { width: 22px; text-align: center; }
+.plat-body { padding: 0 12px 10px 38px; }
+.plat-body .what { font-size: 13px; margin: 0 0 6px; color: #3a4a60; }
+.plat-body .cur { font-size: 13px; background: #e8f6e2; border: 1px solid #9fd08a; border-radius: 4px; padding: 4px 8px; margin: 0 0 6px; color: #1d5f1a; }
+.plat-body .or { font-size: 12px; color: #6b7a90; margin: 6px 0 2px; }
+.plat-body input[type=url] { margin-top: 2px !important; }
+.plat-body .ferr { color: #a3311f; font-size: 13px; }
+.upbar { height: 14px; border: 1px solid #7a9cc6; border-radius: 3px; background: #e8eef6; overflow: hidden; margin-top: 10px; }
+#upfill { height: 100%; width: 0; background: linear-gradient(180deg, #a8e490 0%, #5cc23e 50%, #3faa25 51%, #6ad04f 100%); transition: width .2s; }
+.dlbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.dl small { font-weight: normal; opacity: .8; }
+.btn.dl.mine { box-shadow: 0 0 0 2px #ffcf3f; }
+.sha { font: 11px Consolas, monospace; color: #6b7a90; word-break: break-all; }
 #iconprev { width: 64px; height: 64px; border-radius: 14px; border: 1px solid var(--c-line); }
 </style>
 <link rel="stylesheet" href="classic.css">
@@ -162,25 +177,22 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   <h2 id="formtitle">Put your app in the Web Store</h2>
   <div id="needsignin" hidden><p class="intro">Sign in with your Stick Hubs account first, so everyone can see who made the app.</p><button class="btn play" id="signinbtn" type="button">Sign in with GitHub</button></div>
   <form id="appform" class="appform" hidden>
-    <p class="intro">Your app's files stay on your own website, for example GitHub Releases, itch.io or Google Drive. Here you add a link to them. The owner checks every app before it shows up.</p>
+    <p class="intro">Upload your program for each device: an <b>.exe</b> for Windows, a <b>.dmg</b> or zipped <b>.app</b> for Mac, an <b>.apk</b> for Android and more. The owner checks every app before anyone can download it.</p>
     <label>App name <input name="name" maxlength="40" required placeholder="My Cool Game"></label>
     <label>One line about it <input name="tagline" maxlength="80" placeholder="A fast racing game with stickmen"></label>
     <label>Description <textarea name="description" maxlength="1500" rows="6" placeholder="What does it do? How do you play? What's new?"></textarea></label>
     <label>Category <select name="category"><option value="game">Game</option><option value="education">Education</option><option value="tool">Tool</option><option value="creative">Creative (art, music, video)</option><option value="browser">Browser</option><option value="other">Other</option></select></label>
-    <fieldset><legend>Works on</legend>
-      <label class="inline"><input type="checkbox" name="platforms" value="web"> Web (opens in the browser)</label>
-      <label class="inline"><input type="checkbox" name="platforms" value="windows"> Windows</label>
-      <label class="inline"><input type="checkbox" name="platforms" value="mac"> Mac</label>
-      <label class="inline"><input type="checkbox" name="platforms" value="linux"> Linux</label>
-      <label class="inline"><input type="checkbox" name="platforms" value="android"> Android</label>
-      <label class="inline"><input type="checkbox" name="platforms" value="ios"> iPhone/iPad</label>
+    <fieldset class="plat-pick"><legend>Which devices does it work on?</legend>
+      <p class="small" style="margin:2px 0 6px">Tick each one, then add the program file for it. Files can be up to 25 MB each. Bigger app? Use a link to GitHub Releases or itch.io instead.</p>
+      <div id="platrows"></div>
     </fieldset>
-    <label>Link to get or play your app <input name="url" type="url" required placeholder="https://github.com/you/app/releases"></label>
+    <label>Website (optional) <input name="url" type="url" placeholder="https://your-website.com"></label>
     <div class="pics">
       <label>Icon (square picture) <input type="file" name="icon" accept="image/png,image/jpeg,image/webp"></label><img id="iconprev" alt="" hidden>
       <label>Screenshots (up to 3) <input type="file" name="shots" accept="image/png,image/jpeg,image/webp" multiple></label><div id="shotprev" class="shots"></div>
     </div>
     <label class="inline"><input type="checkbox" name="ok" required> My app is safe, has no viruses, and is OK for kids.</label>
+    <div id="upbox" hidden><div class="upbar"><div id="upfill"></div></div><p class="small" id="uptext"></p></div>
     <div class="btns"><button class="btn play" type="submit" id="sendbtn">Send to the owner</button></div>
     <p id="formmsg" class="small"></p>
   </form>
@@ -198,6 +210,66 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 (function () {
   var form = document.getElementById('appform'), msg = document.getElementById('formmsg');
   var editId = new URLSearchParams(location.search).get('edit'), icon = null, shots = [], keepShots = false;
+  var PLATS = [
+    { id: 'windows', icon: '🪟', name: 'Windows', accept: '.exe,.msi,.msix,.zip', what: 'The program file: an <b>.exe</b> (or <b>.msi</b> installer, or a <b>.zip</b> of your program folder).', link: 'Or a link instead (like GitHub Releases or the Microsoft Store)' },
+    { id: 'mac', icon: '🍎', name: 'Mac', accept: '.dmg,.pkg,.zip', what: 'A <b>.dmg</b> or <b>.pkg</b>. A Mac <b>.app</b> is really a folder, so right-click it, choose <b>Compress</b>, and upload the <b>.zip</b>.', link: 'Or a link instead (like the Mac App Store)' },
+    { id: 'linux', icon: '🐧', name: 'Linux', accept: '.appimage,.AppImage,.deb,.rpm,.flatpak,.gz,.xz,.zip', what: 'An <b>.AppImage</b>, <b>.deb</b>, <b>.rpm</b>, <b>.flatpak</b>, <b>.tar.gz</b> or <b>.zip</b>.', link: 'Or a link instead (like Flathub or the Snap Store)' },
+    { id: 'android', icon: '🤖', name: 'Android', accept: '.apk', what: 'An <b>.apk</b> file.', link: 'Or a link instead (like Google Play)' },
+    { id: 'ios', icon: '📱', name: 'iPhone/iPad', what: 'Apple only lets you install iPhone apps from the App Store or TestFlight, so add a link.', link: 'App Store or TestFlight link', needLink: true },
+    { id: 'web', icon: '🌐', name: 'Web (opens in the browser)', what: 'Where your app opens, like a GitHub Pages or itch.io page.', link: 'Link to play or open it', needLink: true }
+  ];
+  var MAXF = 25 * 1000 * 1000, current = {};
+  function size(n) { return n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB'; }
+  function okType(p, name) {
+    var n = name.toLowerCase(), list = p.accept.toLowerCase().split(',').map(function (x) { return x === '.gz' ? '.tar.gz' : x === '.xz' ? '.tar.xz' : x; });
+    return list.some(function (e) { return n.slice(-e.length) === e; });
+  }
+  var rows = document.getElementById('platrows');
+  rows.innerHTML = PLATS.map(function (p) {
+    return '<div class="plat-row" data-p="' + p.id + '"><label class="inline"><input type="checkbox" name="platforms" value="' + p.id + '"> <span class="picon">' + p.icon + '</span> ' + p.name + '</label>' +
+      '<div class="plat-body" hidden><p class="what">' + p.what + '</p><div class="cur" hidden></div>' +
+      (p.accept ? '<input type="file" class="pfile" accept="' + p.accept + '"><div class="ferr"></div><p class="or">' + p.link + ':</p>' : '<p class="or">' + p.link + ':</p>') +
+      '<input type="url" class="plink" placeholder="https://"></div></div>';
+  }).join('');
+  rows.addEventListener('change', function (e) {
+    var row = e.target.closest('.plat-row'); if (!row) return;
+    if (e.target.name === 'platforms') row.querySelector('.plat-body').hidden = !e.target.checked;
+    if (e.target.classList.contains('pfile')) {
+      var f = e.target.files[0], p = PLATS.filter(function (x) { return x.id === row.getAttribute('data-p'); })[0], err = row.querySelector('.ferr');
+      err.textContent = '';
+      if (!f) return;
+      if (!okType(p, f.name)) { err.textContent = 'For ' + p.name + ', pick a ' + p.accept.replace(/,/g, ', ') + ' file.'; e.target.value = ''; return; }
+      if (f.size > MAXF) { err.textContent = 'That file is ' + size(f.size) + '. The limit is 25 MB, so put it on GitHub Releases or itch.io and add a link below.'; e.target.value = ''; return; }
+      err.innerHTML = '<span style="color:#2b7a2b">✔ ' + f.name.replace(/[<>&]/g, '') + ' (' + size(f.size) + ') will be uploaded.</span>';
+    }
+  });
+  function showCurrent(files) {
+    current = files || {};
+    PLATS.forEach(function (p) {
+      var row = rows.querySelector('[data-p="' + p.id + '"]'), cur = row.querySelector('.cur'), x = current[p.id];
+      cur.hidden = !(x && x.name);
+      if (x && x.name) cur.textContent = '✔ Uploaded: ' + x.name + ' (' + size(x.size) + '). Pick a new file to change it.';
+      if (x && x.link) row.querySelector('.plink').value = x.link;
+    });
+  }
+  function upload(id, platform, file, done, total) {
+    return SH.server().then(function (base) {
+      return new Promise(function (ok, fail) {
+        var x = new XMLHttpRequest();
+        x.open('POST', base + '/store/file?id=' + encodeURIComponent(id) + '&platform=' + platform + '&name=' + encodeURIComponent(file.name));
+        x.setRequestHeader('authorization', 'Bearer ' + SH.session());
+        x.setRequestHeader('content-type', 'application/octet-stream');
+        x.upload.onprogress = function (ev) {
+          if (!ev.lengthComputable) return;
+          document.getElementById('upfill').style.width = Math.round(((done + ev.loaded) / total) * 100) + '%';
+        };
+        x.onload = function () { var r = {}; try { r = JSON.parse(x.responseText); } catch (e) { /* */ } if (x.status === 200) ok(r); else fail(new Error(r.error || ('Upload failed (' + x.status + ')'))); };
+        x.onerror = function () { fail(new Error('The upload stopped. Check your internet and try again.')); };
+        x.send(file);
+      });
+    });
+  }
+
   // Make pictures small before sending: icons 256 px, screenshots up to 1000 px wide.
   function shrink(file, max, type) {
     return new Promise(function (ok, fail) {
@@ -227,15 +299,47 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var platforms = Array.prototype.slice.call(form.querySelectorAll('input[name=platforms]:checked')).map(function (x) { return x.value; });
-    if (!platforms.length) { msg.textContent = 'Pick at least one device your app works on.'; return; }
+    var platforms = [], links = {}, uploads = [], problem = '';
+    PLATS.forEach(function (p) {
+      var row = rows.querySelector('[data-p="' + p.id + '"]');
+      if (!row.querySelector('[name=platforms]').checked) return;
+      platforms.push(p.id);
+      var link = row.querySelector('.plink').value.trim(), fi = row.querySelector('.pfile'), f = fi && fi.files[0];
+      if (f) uploads.push({ p: p.id, file: f });
+      else if (link) links[p.id] = link;
+      else if (!(current[p.id] && current[p.id].name) && !(p.needLink && form.url.value.trim())) problem = problem || (p.accept ? 'Add the program file (or a link) for ' + p.name + '.' : 'Add a link for ' + p.name + '.');
+      if (p.needLink && !link && form.url.value.trim()) links[p.id] = form.url.value.trim();
+    });
+    if (!platforms.length) { msg.textContent = 'Tick at least one device your app works on.'; return; }
+    if (problem) { msg.textContent = problem; return; }
     if (!icon && !editId) { msg.textContent = 'Add an icon for your app.'; return; }
     var btn = document.getElementById('sendbtn'); btn.disabled = true; msg.textContent = 'Sending…';
+    var total = uploads.reduce(function (n, u) { return n + u.file.size; }, 0), done = 0, appId;
     SH.api('/store/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       id: editId || undefined, name: form.name.value, tagline: form.tagline.value, description: form.description.value, category: form.category.value,
-      platforms: platforms, url: form.url.value, icon: icon || undefined, shots: shots, keepShots: keepShots }) })
-      .then(function (r) { msg.textContent = r.message; form.reset(); icon = null; shots = []; document.getElementById('iconprev').hidden = true; document.getElementById('shotprev').innerHTML = ''; loadMine(); if (editId) history.replaceState(null, '', 'store-submit.html'); editId = null; },
-        function (err) { msg.textContent = err.message; })
+      platforms: platforms, links: links, url: form.url.value, icon: icon || undefined, shots: shots, keepShots: keepShots }) })
+      .then(function (r) {
+        appId = r.id;
+        var box = document.getElementById('upbox'), chain = Promise.resolve();
+        if (uploads.length) { box.hidden = false; document.getElementById('upfill').style.width = '0'; }
+        uploads.forEach(function (u) {
+          chain = chain.then(function () {
+            document.getElementById('uptext').textContent = 'Uploading ' + u.file.name + ' (' + size(u.file.size) + ')…';
+            return upload(appId, u.p, u.file, done, total).then(function () { done += u.file.size; });
+          });
+        });
+        return chain.then(function () { return r; });
+      })
+      .then(function (r) {
+        document.getElementById('upbox').hidden = true;
+        msg.textContent = r.message; form.reset(); icon = null; shots = []; current = {};
+        rows.querySelectorAll('.plat-body').forEach(function (b) { b.hidden = true; b.querySelector('.cur').hidden = true; var er = b.querySelector('.ferr'); if (er) er.textContent = ''; });
+        document.getElementById('iconprev').hidden = true; document.getElementById('shotprev').innerHTML = '';
+        loadMine(); if (editId) history.replaceState(null, '', 'store-submit.html'); editId = null;
+      }, function (err) {
+        msg.textContent = err.message + (appId && !editId ? ' Your app was saved: press Edit on it below to try the upload again.' : '');
+        if (appId && !editId) loadMine();
+      })
       .then(function () { btn.disabled = false; });
   });
   function loadMine() {
@@ -247,7 +351,8 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
         if (!a) return;
         document.getElementById('formtitle').textContent = 'Edit ' + a.name;
         form.name.value = a.name; form.tagline.value = a.tagline; form.description.value = a.description; form.category.value = a.category; form.url.value = a.url;
-        form.querySelectorAll('input[name=platforms]').forEach(function (x) { x.checked = a.platforms.indexOf(x.value) >= 0; });
+        form.querySelectorAll('input[name=platforms]').forEach(function (x) { x.checked = a.platforms.indexOf(x.value) >= 0; x.closest('.plat-row').querySelector('.plat-body').hidden = !x.checked; });
+        showCurrent(a.files);
         var p = document.getElementById('iconprev'); p.src = a.icon; p.hidden = false; keepShots = true;
         document.getElementById('shotprev').innerHTML = a.shots.map(function (s) { return '<img src="' + s + '" alt="">'; }).join('');
         document.getElementById('sendbtn').textContent = 'Send changes to the owner';

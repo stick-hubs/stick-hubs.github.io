@@ -1268,6 +1268,15 @@ const STORE_CATEGORIES = ['game', 'education', 'tool', 'creative', 'browser', 'o
 const STORE_PLATFORMS = ['web', 'windows', 'mac', 'linux', 'android', 'ios'];
 const STORE_PER_USER = 10;
 const STORE_IMG_MAX = 300 * 1024; // one picture, as a data: URL
+// Program files people upload for each device. They're kept in DUO_KV (one value can be up to 25 MB, and the
+// free plan has 1 GB in all), and only downloadable once the owner has approved the app.
+const STORE_FILE_MAX = 25 * 1000 * 1000;
+const STORE_FILE_TYPES = {
+    windows: ['.exe', '.msi', '.msix', '.zip'],
+    mac: ['.dmg', '.pkg', '.zip'],
+    linux: ['.appimage', '.deb', '.rpm', '.flatpak', '.tar.gz', '.tar.xz', '.zip'],
+    android: ['.apk']
+};
 
 let extraReady = null;
 const extraDb = env => {
@@ -1283,10 +1292,13 @@ const extraDb = env => {
             'CREATE TABLE IF NOT EXISTS store_images (app TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (app, n))',
             'CREATE TABLE IF NOT EXISTS store_ratings (app TEXT NOT NULL, login TEXT NOT NULL, stars INTEGER NOT NULL, PRIMARY KEY (app, login))',
             'CREATE TABLE IF NOT EXISTS store_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT NOT NULL, login TEXT NOT NULL, reason TEXT, created INTEGER NOT NULL)'
-        ].map(sql => env.SH_DB.prepare(sql))).catch(e => {
-            extraReady = null;
-            throw e;
-        });
+        ].map(sql => env.SH_DB.prepare(sql)))
+            // newer column: program files and links for each device (fails harmlessly once it's there)
+            .then(() => env.SH_DB.prepare('ALTER TABLE store_apps ADD COLUMN files TEXT').run().catch(() => null))
+            .catch(e => {
+                extraReady = null;
+                throw e;
+            });
     }
     return extraReady.then(() => env.SH_DB);
 };
@@ -1444,8 +1456,44 @@ const storeCard = (row, base, ratings) => {
         status: row.status, note: row.note || '', updated: row.updated,
         icon: `${base}/store/img/${row.id}/0?v=${row.version}`,
         shots: Array.from({length: row.shots}, (x, i) => `${base}/store/img/${row.id}/${i + 1}?v=${row.version}`),
-        stars: r ? Math.round(r.avg * 10) / 10 : 0, votes: r ? r.n : 0
+        stars: r ? Math.round(r.avg * 10) / 10 : 0, votes: r ? r.n : 0,
+        files: storeFilesOut(row, base)
     };
+};
+
+const storeFiles = row => {
+    try { return JSON.parse(row.files || '{}') || {}; } catch (e) { return {}; }
+};
+// what the website sees for each device: a file to download or a link
+const storeFilesOut = (row, base) => {
+    const out = {};
+    const f = storeFiles(row);
+    for (const p of STORE_PLATFORMS) {
+        const x = f[p];
+        if (!x) continue;
+        out[p] = x.link ? {link: x.link} :
+            {name: x.name, size: x.size, sha256: x.sha256, download: `${base}/store/dl/${row.id}/${p}?v=${row.version}`};
+    }
+    return out;
+};
+const fileKind = name => {
+    const n = String(name || '').toLowerCase();
+    return ['.tar.gz', '.tar.xz'].find(e => n.endsWith(e)) || (/\.[a-z0-9]{1,9}$/.exec(n) || [''])[0];
+};
+const safeFileName = name => String(name || 'app').replace(/[^A-Za-z0-9 ._()+-]+/g, '_').replace(/^[ .]+/, '').slice(-100) || 'app';
+// a quick look at the first bytes, so a file is what its name says
+const fileLooksRight = (kind, b) => {
+    const at = (i, ...x) => x.every((v, k) => b[i + k] === v);
+    if (kind === '.exe') return at(0, 0x4d, 0x5a); // MZ
+    if (kind === '.msi') return at(0, 0xd0, 0xcf, 0x11, 0xe0);
+    if (['.zip', '.apk', '.msix'].includes(kind)) return at(0, 0x50, 0x4b);
+    if (kind === '.appimage') return at(0, 0x7f, 0x45, 0x4c, 0x46); // ELF
+    if (kind === '.deb') return at(0, 0x21, 0x3c, 0x61, 0x72, 0x63, 0x68, 0x3e); // !<arch>
+    if (kind === '.tar.gz') return at(0, 0x1f, 0x8b);
+    if (kind === '.tar.xz') return at(0, 0xfd, 0x37, 0x7a, 0x58, 0x5a);
+    if (kind === '.rpm') return at(0, 0xed, 0xab, 0xee, 0xdb);
+    if (kind === '.pkg') return at(0, 0x78, 0x61, 0x72, 0x21); // xar!
+    return true; // .dmg, .flatpak: no simple check
 };
 
 const storeRatings = async (d, ids) => {
@@ -1494,8 +1542,16 @@ const handleStoreSubmit = async (request, env, cors, base) => {
     const name = wsClean(body.name, 40), tagline = wsClean(body.tagline || '', 80), description = wsClean(body.description || '', 1500);
     if (!name) return json(400, {error: 'Give your app a friendly name.'}, cors);
     if (tagline === null || description === null) return json(400, {error: 'Please keep the words friendly.'}, cors);
-    const url = storeUrl(body.url);
-    if (!url) return json(400, {error: 'Add a link that starts with https:// to where people get your app.'}, cors);
+    const url = body.url ? storeUrl(body.url) : '';
+    if (url === null) return json(400, {error: 'The website link needs to start with https://'}, cors);
+    // links for devices that use a link instead of a file (like the App Store, Google Play or a web page)
+    const links = {};
+    for (const [p, v] of Object.entries(body.links && typeof body.links === 'object' ? body.links : {})) {
+        if (!STORE_PLATFORMS.includes(p) || !v) continue;
+        const l = storeUrl(v);
+        if (!l) return json(400, {error: `The ${p} link needs to start with https://`}, cors);
+        links[p] = l;
+    }
     const category = STORE_CATEGORIES.includes(body.category) ? body.category : 'other';
     const platforms = (Array.isArray(body.platforms) ? body.platforms : []).filter(p => STORE_PLATFORMS.includes(p));
     if (!platforms.length) return json(400, {error: 'Pick at least one device your app works on.'}, cors);
@@ -1513,23 +1569,85 @@ const handleStoreSubmit = async (request, env, cors, base) => {
         if (!(await bump(a.d, `st:${today()}:${a.me}`, 5))) return json(429, {error: 'That\'s enough new apps for today.'}, cors);
         id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join('');
     }
+    // keep uploaded files for devices that are still ticked, and set links
+    const files = existing ? storeFiles(existing) : {};
+    const gone = [];
+    for (const p of Object.keys(files)) {
+        if (!platforms.includes(p) || (files[p].link && !links[p]) || (links[p] && !files[p].link)) {
+            if (!files[p].link) gone.push(p);
+            delete files[p];
+        }
+    }
+    for (const [p, l] of Object.entries(links)) if (platforms.includes(p)) files[p] = {link: l};
     const icon = body.icon;
     if (!existing && !storeImageOk(icon)) return json(400, {error: 'Add an icon for your app.'}, cors);
     if (icon && !storeImageOk(icon)) return json(400, {error: 'The icon isn\'t a picture.'}, cors);
     const stmts = [];
     if (existing) {
         const keepShots = body.keepShots && !shots.length;
-        stmts.push(a.d.prepare('UPDATE store_apps SET name = ?, tagline = ?, description = ?, category = ?, platforms = ?, url = ?, status = ?, note = NULL, shots = ?, version = version + 1, updated = ? WHERE id = ?')
-            .bind(name, tagline, description, category, platforms.join(','), url, 'pending', keepShots ? existing.shots : shots.length, now, id));
+        stmts.push(a.d.prepare('UPDATE store_apps SET name = ?, tagline = ?, description = ?, category = ?, platforms = ?, url = ?, files = ?, status = ?, note = NULL, shots = ?, version = version + 1, updated = ? WHERE id = ?')
+            .bind(name, tagline, description, category, platforms.join(','), url, JSON.stringify(files), 'pending', keepShots ? existing.shots : shots.length, now, id));
         if (!keepShots) stmts.push(a.d.prepare('DELETE FROM store_images WHERE app = ? AND n > 0').bind(id));
     } else {
-        stmts.push(a.d.prepare('INSERT INTO store_apps (id, owner, name, tagline, description, category, platforms, url, status, shots, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            .bind(id, a.me, name, tagline, description, category, platforms.join(','), url, 'pending', shots.length, now, now));
+        stmts.push(a.d.prepare('INSERT INTO store_apps (id, owner, name, tagline, description, category, platforms, url, files, status, shots, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .bind(id, a.me, name, tagline, description, category, platforms.join(','), url, JSON.stringify(files), 'pending', shots.length, now, now));
     }
     if (icon) stmts.push(a.d.prepare('INSERT OR REPLACE INTO store_images (app, n, data) VALUES (?, 0, ?)').bind(id, icon));
     shots.forEach((s, i) => stmts.push(a.d.prepare('INSERT OR REPLACE INTO store_images (app, n, data) VALUES (?, ?, ?)').bind(id, i + 1, s)));
     await a.d.batch(stmts);
+    await Promise.all(gone.map(p => env.DUO_KV.delete(`storefile:${id}:${p}`)));
     return json(200, {ok: true, id, message: 'Sent! The owner will check your app, then it shows up in the Web Store.'}, cors);
+};
+
+// POST /store/file?id=&platform=&name=  body: the program file itself
+const handleStoreFile = async (request, env, cors, url) => {
+    const a = await needAccount(request, env, cors);
+    if (a.error) return a.error;
+    const id = url.searchParams.get('id') || '', p = url.searchParams.get('platform') || '';
+    const name = safeFileName(url.searchParams.get('name'));
+    const row = await a.d.prepare('SELECT * FROM store_apps WHERE id = ?').bind(id).first();
+    if (!row || row.owner !== a.me) return json(403, {error: 'That isn\'t your app.'}, cors);
+    const types = STORE_FILE_TYPES[p];
+    if (!types) return json(400, {error: 'That device uses a link, not a file.'}, cors);
+    const kind = fileKind(name);
+    if (!types.includes(kind)) return json(400, {error: `For ${p}, send a ${types.join(', ')} file.`}, cors);
+    if (+(request.headers.get('content-length') || 0) > STORE_FILE_MAX) return json(413, {error: 'That file is bigger than 25 MB. Put it on GitHub Releases or itch.io and add a link instead.'}, cors);
+    if (!(await bump(a.d, `sf:${today()}:${a.me}`, 20))) return json(429, {error: 'That\'s enough uploads for today.'}, cors);
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.length) return json(400, {error: 'That file is empty.'}, cors);
+    if (bytes.length > STORE_FILE_MAX) return json(413, {error: 'That file is bigger than 25 MB. Put it on GitHub Releases or itch.io and add a link instead.'}, cors);
+    if (!fileLooksRight(kind, bytes)) return json(400, {error: `That doesn't look like a real ${kind} file.`}, cors);
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
+    await env.DUO_KV.put(`storefile:${id}:${p}`, bytes, {metadata: {name, size: bytes.length, sha256: hash}});
+    const files = storeFiles(row);
+    files[p] = {name, size: bytes.length, sha256: hash};
+    const platforms = (row.platforms || '').split(',').filter(Boolean);
+    if (!platforms.includes(p)) platforms.push(p);
+    // a new file needs checking again
+    await a.d.prepare('UPDATE store_apps SET files = ?, platforms = ?, status = ?, note = NULL, version = version + 1, updated = ? WHERE id = ?')
+        .bind(JSON.stringify(files), platforms.join(','), 'pending', Date.now(), id).run();
+    return json(200, {ok: true, name, size: bytes.length, sha256: hash}, cors);
+};
+
+// GET /store/dl/<id>/<platform>: anyone once approved; before that, only the maker and the owner
+const handleStoreDownload = async (request, env, cors, id, p) => {
+    const d = await extraDb(env);
+    if (!d) return json(404, {error: 'Not found'}, cors);
+    const row = await d.prepare('SELECT * FROM store_apps WHERE id = ?').bind(id).first();
+    if (!row) return json(404, {error: 'Not found'}, cors);
+    if (row.status !== 'approved' && !isOwner(request, env)) {
+        const user = await sessionUser(request, env);
+        if (!user || lc(user.login) !== row.owner) return json(403, {error: 'This app hasn\'t been checked yet.'}, cors);
+    }
+    const {value, metadata} = await env.DUO_KV.getWithMetadata(`storefile:${id}:${p}`, {type: 'arrayBuffer'});
+    if (!value) return json(404, {error: 'That file isn\'t here any more.'}, cors);
+    return new Response(value, {headers: {
+        ...cors,
+        'content-type': 'application/octet-stream',
+        'content-disposition': `attachment; filename="${safeFileName(metadata && metadata.name)}"`,
+        'x-content-type-options': 'nosniff',
+        'cache-control': row.status === 'approved' ? 'public, max-age=3600' : 'no-store'
+    }});
 };
 
 const handleStoreDelete = async (request, env, cors) => {
@@ -1539,6 +1657,7 @@ const handleStoreDelete = async (request, env, cors) => {
     try { body = await request.json(); } catch (e) { return json(400, {error: 'Bad request'}, cors); }
     const row = await a.d.prepare('SELECT owner FROM store_apps WHERE id = ?').bind(String(body.id || '')).first();
     if (!row || row.owner !== a.me) return json(403, {error: 'That isn\'t your app.'}, cors);
+    await Promise.all(Object.keys(STORE_FILE_TYPES).map(p => env.DUO_KV.delete(`storefile:${String(body.id)}:${p}`)));
     await a.d.batch(['store_apps WHERE id', 'store_images WHERE app', 'store_ratings WHERE app', 'store_reports WHERE app']
         .map(t => a.d.prepare(`DELETE FROM ${t} = ?`).bind(String(body.id))));
     return json(200, {ok: true}, cors);
@@ -1579,6 +1698,7 @@ const handleStoreOwner = async (request, env, cors, base) => {
     if (body.action === 'approve' && id) await d.prepare('UPDATE store_apps SET status = ?, note = NULL WHERE id = ?').bind('approved', id).run();
     if (body.action === 'reject' && id) await d.prepare('UPDATE store_apps SET status = ?, note = ? WHERE id = ?').bind('rejected', cleanText(body.note, 300), id).run();
     if (body.action === 'remove' && id) {
+        await Promise.all(Object.keys(STORE_FILE_TYPES).map(p => env.DUO_KV.delete(`storefile:${id}:${p}`)));
         await d.batch(['store_apps WHERE id', 'store_images WHERE app', 'store_ratings WHERE app', 'store_reports WHERE app'].map(t => d.prepare(`DELETE FROM ${t} = ?`).bind(id)));
     }
     if (body.action === 'dismiss' && body.report) await d.prepare('DELETE FROM store_reports WHERE id = ?').bind(parseInt(body.report, 10) || 0).run();
@@ -1621,6 +1741,8 @@ export default {
             if (path === '/store/apps') return handleStoreApps(request, env, cors, base, url);
             const si = /^\/store\/img\/([a-z0-9]{4,20})\/([0-3])$/.exec(path);
             if (si) return handleStoreImage(env, si[1], +si[2]);
+            const sd = /^\/store\/dl\/([a-z0-9]{4,20})\/(windows|mac|linux|android)$/.exec(path);
+            if (sd) return handleStoreDownload(request, env, cors, sd[1], sd[2]);
             if (path === '/hub/list') return handleList(env, cors);
             const m = /^\/hub\/(info|file|thumb)\/([a-z0-9]{4,20})$/.exec(path);
             if (m) return m[1] === 'info' ? handleInfo(env, cors, m[2]) : handleFile(env, cors, m[2], m[1]);
@@ -1653,6 +1775,7 @@ export default {
         if (path === '/ws/feedback') return handleWsFeedback(request, env, cors);
         if (path === '/store/submit') return handleStoreSubmit(request, env, cors, base);
         if (path === '/store/delete') return handleStoreDelete(request, env, cors);
+        if (path === '/store/file') return handleStoreFile(request, env, cors, url);
         if (path === '/store/rate') return handleStoreRate(request, env, cors);
         if (path === '/store/report') return handleStoreReport(request, env, cors);
         if (path === '/owner/store') return handleStoreOwner(request, env, cors, base);
