@@ -140,7 +140,7 @@ class CodeMenu extends React.Component {
                                 <div
                                     className={styles.cmHead}
                                     ref={el => (this.heads[c.id] = el)} // eslint-disable-line react/jsx-no-bind
-                                    style={{color: c.color}}
+                                    style={{'--cat': c.color, 'backgroundColor': c.color}}
                                 >{c.name}</div>
                                 {c.items.map(([label, code], i) => this.renderItem({label, code}, c, i))}
                             </div>
