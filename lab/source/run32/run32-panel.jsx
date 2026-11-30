@@ -7,6 +7,7 @@ import {create as createEditor} from '../../lib/sl-run32/editor.cjs.js';
 import {Run32Bridge, onLog, clearLog, onCommand, checkCode} from '../../lib/sl-run32/index';
 import {convertTarget, deleteScript, hasBlocks} from '../../lib/sl-run32/converter';
 import {getWorkspace, onWorkspaceChange} from '../../lib/sl-workspace-registry';
+import CodeMenu from './code-menu.jsx';
 import styles from './run32-panel.css';
 
 const DOCS = 'https://stick-hubs.github.io/run-docs.html';
@@ -62,7 +63,8 @@ class Run32Panel extends React.Component {
             consoleOpen: true,
             hasBlocks: false,
             notice: null,
-            showSnippets: false
+            showSnippets: false,
+            showMenu: (() => { try { return localStorage.getItem('sl-code-menu') !== '0'; } catch (e) { return true; } })()
         };
         this.editorRef = React.createRef();
         this.handleTargets = this.handleTargets.bind(this);
@@ -76,7 +78,13 @@ class Run32Panel extends React.Component {
         this.handleLang = e => this.setLang(e.target.value);
         this.handleTidy = () => this.editor.format();
         this.handleFind = () => this.editor.find();
-        this.handleToggleSnippets = () => this.setState(s => ({showSnippets: !s.showSnippets}));
+        this.handleToggleSnippets = () => this.setState(s => {
+            const showMenu = !s.showMenu;
+            try { localStorage.setItem('sl-code-menu', showMenu ? '1' : '0'); } catch (e) { /* ignore */ }
+            return {showMenu};
+        });
+        this.handleMenuAdd = code => this.editor.insertCode(code);
+        this.menuRef = React.createRef();
         this.handleDismiss = () => this.setState({notice: null});
     }
     componentDidMount () {
@@ -190,6 +198,7 @@ class Run32Panel extends React.Component {
     }
     handleCommand (cmd) {
         if (cmd === 'tidy') this.editor.format();
+        else if (cmd === 'search') this.setState({showMenu: true}, () => this.menuRef.current && this.menuRef.current.focusSearch());
         else if (cmd === 'find') this.editor.find();
         else if (cmd === 'convert') this.convert(false);
         else if (cmd === 'convertAll') this.convert(true);
@@ -279,21 +288,16 @@ class Run32Panel extends React.Component {
                             <option value="run32">{'Run32'}</option>
                             <option value="js">{'JavaScript'}</option>
                         </select>
-                        <div className={styles.snippetWrap}>
-                            <button onClick={this.handleToggleSnippets}>{'+ Add'}</button>
-                            {showSnippets ? (
-                                <div className={styles.snippets}>
-                                    {SNIPPETS.map(([label, code]) => (
-                                        <button
-                                            key={label}
-                                            onClick={() => this.insert(code)} // eslint-disable-line react/jsx-no-bind
-                                        >{label}</button>
-                                    ))}
-                                </div>
-                            ) : null}
-                        </div>
+                        <button
+                            className={classNames({[styles.on]: this.state.showMenu})}
+                            title="Show or hide the code menu"
+                            onClick={this.handleToggleSnippets}
+                        >{'☰ Code menu'}</button>
                         <button onClick={this.handleTidy}>{'Tidy'}</button>
-                        <button onClick={this.handleFind}>{'Find'}</button>
+                        <button
+                            title="Find words in your own code"
+                            onClick={this.handleFind}
+                        >{'Find in my code'}</button>
                         {blocks ? <button onClick={this.handleShowBlocks}>{'Old blocks'}</button> : null}
                         <span className={styles.grow} />
                         <span className={classNames(styles.status, {[styles.bad]: errors.length})}>
@@ -307,52 +311,62 @@ class Run32Panel extends React.Component {
                             target="_blank"
                         >{'Learn Run32'}</a>
                     </div>
-                    {notice ? (
-                        <div className={classNames(styles.notice, styles[notice.kind])}>
-                            <span>{notice.text}</span>
-                            {blocks && notice.kind === 'info' ? (
-                                <React.Fragment>
-                                    <button onClick={this.handleShowBlocks}>{'Look at them'}</button>
-                                    <button
-                                        className={styles.primary}
-                                        onClick={this.handleConvert}
-                                    >{'Turn into Run32'}</button>
-                                </React.Fragment>
-                            ) : null}
-                            <button
-                                aria-label="Close"
-                                className={styles.x}
-                                onClick={this.handleDismiss}
-                            >{'×'}</button>
-                        </div>
-                    ) : null}
-                    <div
-                        className={styles.editor}
-                        ref={this.editorRef}
-                    />
-                    <div className={classNames(styles.console, {[styles.closed]: !consoleOpen})}>
-                        <div className={styles.consoleBar}>
-                            <button onClick={this.handleToggleConsole}>{consoleOpen ? '▾ Console' : '▸ Console'}</button>
-                            {log.some(e => e.kind === 'error') ? <span className={styles.bad}>{'errors'}</span> : null}
-                            <span className={styles.grow} />
-                            <button onClick={this.handleClearConsole}>{'Clear'}</button>
-                        </div>
-                        {consoleOpen ? (
-                            <div className={styles.consoleBody}>
-                                {log.length ? log.map((e, i) => (
-                                    <div
-                                        className={styles[e.kind] || ''}
-                                        key={i}
-                                        onClick={() => this.gotoEntry(e)} // eslint-disable-line react/jsx-no-bind
-                                    >
-                                        {e.kind === 'error' ? '✖ ' : e.kind === 'warn' ? '⚠ ' : ''}
-                                        <b>{e.target}</b>
-                                        {e.line ? <span className={styles.line}>{` line ${e.line}`}</span> : null}
-                                        {`: ${e.message}`}
-                                    </div>
-                                )) : <div className={styles.empty}>{'print(…) shows things here. Errors show up here too.'}</div>}
-                            </div>
+                    <div className={styles.body}>
+                        {this.state.showMenu && lang !== 'js' ? (
+                            <CodeMenu
+                                ref={this.menuRef}
+                                onAdd={this.handleMenuAdd}
+                            />
                         ) : null}
+                        <div className={styles.main}>
+                            {notice ? (
+                                <div className={classNames(styles.notice, styles[notice.kind])}>
+                                    <span>{notice.text}</span>
+                                    {blocks && notice.kind === 'info' ? (
+                                        <React.Fragment>
+                                            <button onClick={this.handleShowBlocks}>{'Look at them'}</button>
+                                            <button
+                                                className={styles.primary}
+                                                onClick={this.handleConvert}
+                                            >{'Turn into Run32'}</button>
+                                        </React.Fragment>
+                                    ) : null}
+                                    <button
+                                        aria-label="Close"
+                                        className={styles.x}
+                                        onClick={this.handleDismiss}
+                                    >{'×'}</button>
+                                </div>
+                            ) : null}
+                            <div
+                                className={styles.editor}
+                                ref={this.editorRef}
+                            />
+                            <div className={classNames(styles.console, {[styles.closed]: !consoleOpen})}>
+                                <div className={styles.consoleBar}>
+                                    <button onClick={this.handleToggleConsole}>{consoleOpen ? '▾ Console' : '▸ Console'}</button>
+                                    {log.some(e => e.kind === 'error') ? <span className={styles.bad}>{'errors'}</span> : null}
+                                    <span className={styles.grow} />
+                                    <button onClick={this.handleClearConsole}>{'Clear'}</button>
+                                </div>
+                                {consoleOpen ? (
+                                    <div className={styles.consoleBody}>
+                                        {log.length ? log.map((e, i) => (
+                                            <div
+                                                className={styles[e.kind] || ''}
+                                                key={i}
+                                                onClick={() => this.gotoEntry(e)} // eslint-disable-line react/jsx-no-bind
+                                            >
+                                                {e.kind === 'error' ? '✖ ' : e.kind === 'warn' ? '⚠ ' : ''}
+                                                <b>{e.target}</b>
+                                                {e.line ? <span className={styles.line}>{` line ${e.line}`}</span> : null}
+                                                {`: ${e.message}`}
+                                            </div>
+                                        )) : <div className={styles.empty}>{'print(…) shows things here. Errors show up here too.'}</div>}
+                                    </div>
+                                ) : null}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </React.Fragment>
