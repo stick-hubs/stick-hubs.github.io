@@ -1,0 +1,24 @@
+{
+ "windows": {
+  "name": "Media-Player-windows.exe",
+  "size": 109487542,
+  "sha256": "0f0511a28444bf83b5400515121c8f3a62afa1966ade8b3e1077750a311938d6",
+  "parts": [
+   "Media-Player-windows.exe.part1",
+   "Media-Player-windows.exe.part2",
+   "Media-Player-windows.exe.part3"
+  ],
+  "version": "1.0.0"
+ },
+ "mac-arm64": {
+  "name": "Media-Player-mac-arm64.zip",
+  "size": 117391749,
+  "sha256": "e6cb4ee9e4e92988f2f490a2ab44c19c6420d3fb064ae1fc91ce605a9cc607c6",
+  "parts": [
+   "Media-Player-mac-arm64.zip.part1",
+   "Media-Player-mac-arm64.zip.part2",
+   "Media-Player-mac-arm64.zip.part3"
+  ],
+  "version": "1.0.0"
+ }
+}

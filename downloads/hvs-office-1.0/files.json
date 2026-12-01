@@ -1,0 +1,24 @@
+{
+ "windows": {
+  "name": "HVS-Office-windows.exe",
+  "size": 109478841,
+  "sha256": "868601de0b7a822cd951d34f0fa22728945aafec287e19803103fd2daea950c5",
+  "parts": [
+   "HVS-Office-windows.exe.part1",
+   "HVS-Office-windows.exe.part2",
+   "HVS-Office-windows.exe.part3"
+  ],
+  "version": "1.0.0"
+ },
+ "mac-arm64": {
+  "name": "HVS-Office-mac-arm64.zip",
+  "size": 117388331,
+  "sha256": "ada9c005a7124f77dad1120ff2b69e1c9c2ddf37ad56e4ba28618b76de72a518",
+  "parts": [
+   "HVS-Office-mac-arm64.zip.part1",
+   "HVS-Office-mac-arm64.zip.part2",
+   "HVS-Office-mac-arm64.zip.part3"
+  ],
+  "version": "1.0.0"
+ }
+}

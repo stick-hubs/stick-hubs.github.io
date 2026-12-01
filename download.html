@@ -37,25 +37,28 @@ body { margin: 0; background: linear-gradient(180deg, #cfe3fa, #eef5fd 300px); f
     'mac-x64': 'Open the zip in your Downloads, drag <b>BluePixel</b> to Applications, then right-click it and choose <b>Open</b> the first time.'
   };
   var params = new URLSearchParams(location.search);
-  var isSN = params.get('app') === 'swiftnet';
-  var APP = isSN ? 'SwiftNet' : 'BluePixel';
-  var base = isSN ? 'downloads/swiftnet-1.0/' : 'downloads/stick-lab-1.5/';
+  var APPS = {
+    swiftnet: { name: 'SwiftNet', base: 'downloads/swiftnet-1.0/', back: 'store.html#swiftnet', win: 'SwiftNet-windows.exe' },
+    'hvs-office': { name: 'HVS Office', base: 'downloads/hvs-office-1.0/', back: 'store.html#hvs-office', win: 'HVS-Office-windows.exe' },
+    'media-player': { name: 'Media Player', base: 'downloads/media-player-1.0/', back: 'store.html#media-player', win: 'Media-Player-windows.exe' }
+  };
+  var A = APPS[params.get('app')] || null;
+  var APP = A ? A.name : 'BluePixel', base = A ? A.base : '';
   var key = params.get('file');
-  if (isSN) {
+  if (A) {
     HELP = {
-      'windows': 'Open <b>SwiftNet-windows.exe</b> from your Downloads. No install needed. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.',
-      'mac-arm64': 'Open the zip in your Downloads, drag <b>SwiftNet</b> to Applications, then right-click it and choose <b>Open</b> the first time.',
-      'mac-x64': 'Open the zip in your Downloads, drag <b>SwiftNet</b> to Applications, then right-click it and choose <b>Open</b> the first time.'
+      'windows': 'Open <b>' + A.win + '</b> from your Downloads. No install needed. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.',
+      'mac-arm64': 'Open the zip in your Downloads, drag <b>' + A.name + '</b> to Applications, then right-click it and choose <b>Open</b> the first time.'
     };
-    document.title = 'Download SwiftNet · Stick Hubs';
-    document.querySelector('.top').textContent = 'Download SwiftNet';
-    document.querySelector('a.btn.ghost').href = 'store.html#swiftnet';
+    document.title = 'Download ' + A.name + ' · Stick Hubs';
+    document.querySelector('.top').textContent = 'Download ' + A.name;
+    document.querySelector('a.btn.ghost').href = A.back;
     document.querySelector('a.btn.ghost').textContent = 'Back to the Web Store';
   }
+  if (!A || key === 'mac-x64') key = '';
   var $ = function (id) { return document.getElementById(id); };
   var mb = function (n) { return (n / 1048576).toFixed(0) + ' MB'; };
-  if (isSN && key === 'mac-x64') key = '';
-  if (!NAMES[key]) { $('what').innerHTML = 'Pick a download in the <a href="store.html">Web Store</a>.'; return; }
+  if (!NAMES[key]) { $('what').innerHTML = (A ? '' : 'The BluePixel 2.0 download is coming soon. ') + 'Pick a download in the <a href="store.html">Web Store</a>.'; return; }
   $('what').textContent = 'Downloading ' + APP + ' for ' + NAMES[key] + '. Keep this page open.';
   fetch(base + 'files.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (all) {
     var f = all[key], got = 0, chunks = [];
