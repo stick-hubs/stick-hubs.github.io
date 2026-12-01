@@ -5,7 +5,6 @@
 (function () {
   var PAGES = [
     ['Game Hub', 'games.html', 'All the games on Stick Hubs. Play right in your browser.', 'games play hub arcade'],
-    ['SmartLearning', 'smartlearning.html', 'A quiz for up to 32 players. Host a room, friends scan the QR code or type the code. Teachers can make their own quizzes.', 'quiz school teacher learn class questions trivia'],
     ['Battle Chess', 'battle-chess.html', 'A chess game with stickman armies.', 'chess board strategy'],
     ['Sort It!', 'sort-it.html', 'A relaxing puzzle game.', 'puzzle sort brain'],
     ['Stick Physics', 'physics.html', 'A physics playground: balls, boxes, planks and stickmen, pins and motors.', 'physics science sandbox'],
