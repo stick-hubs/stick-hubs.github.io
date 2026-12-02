@@ -65,8 +65,8 @@
       if (get) {
         var isFile = get.classList.contains('file');
         var ask = isFile ?
-          'This app is made by @' + get.getAttribute('data-owner') + ', not by Stick Hubs. The owner checked it, but nobody can promise a program is 100% safe.\n\nAsk a grown-up before you install programs. Download ' + get.getAttribute('data-name') + '?' :
-          'This app is made by @' + get.getAttribute('data-owner') + ', not by Stick Hubs. You\'ll go to their website.\n\nOnly download things you trust, and ask a grown-up if you\'re not sure. Continue?';
+          'This app is made by @' + get.getAttribute('data-owner') + ', not by Stick Hubs or Cloud Software. The owner checked it, but nobody can promise a program is 100% safe.\n\nAsk a grown-up before you install programs. Download ' + get.getAttribute('data-name') + '?' :
+          'This app is made by @' + get.getAttribute('data-owner') + ', not by Stick Hubs or Cloud Software. You\'ll go to their website.\n\nOnly download things you trust, and ask a grown-up if you\'re not sure. Continue?';
         if (box.getAttribute('data-owner-tools') !== '1' && !confirm(ask)) { e.preventDefault(); return; }
         if (isFile && get.getAttribute('data-auth') === '1') {
           // not approved yet: only the maker (or the owner) can download it, with their sign-in
