@@ -3049,7 +3049,7 @@ var qrcode = function() {
         });
         return () => (async () => {
         // Stick Legions II is loaded from its .sl file, so updates only need a new file.
-        const res = await fetch('versions/Stick_Legions_II_V2.4.sl2');
+        const res = await fetch('versions/Stick_Legions_II_V2.5.sl2');
         if (!res.ok) throw new Error('Could not download the game (' + res.status + ')');
         const total = +res.headers.get('content-length') || 0;
         if (!res.body || !total) return new Uint8Array(await res.arrayBuffer());
