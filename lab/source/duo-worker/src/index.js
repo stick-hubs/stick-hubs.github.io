@@ -1433,10 +1433,17 @@ const BADGES = [
     ['top-10', '🏆', 'Top 10', 'Got into the top 10 on a leaderboard.'],
     ['champion', '👑', 'Champion', 'Number 1 on a leaderboard.'],
     ['dark-side', '🌙', 'Night mode', 'Tried dark mode.'],
-    ['start-page', '🏠', 'Home sweet home', 'Visited the Stick Hubs start page.']
+    ['start-page', '🏠', 'Home sweet home', 'Visited the Stick Hubs start page.'],
+    // earned in the SwiftNet browser
+    ['swiftnet', '🌐', 'SwiftNet surfer', 'Browsed the web with SwiftNet.'],
+    ['explorer', '🧭', 'Explorer', 'Visited 50 different websites in SwiftNet.'],
+    ['arcade-fan', '🕹️', 'Arcade fan', 'Downloaded 3 games to the SwiftNet Arcade.'],
+    ['offline-hero', '✈️', 'Offline hero', 'Played a game in SwiftNet with no internet.'],
+    ['snapper', '📸', 'Snapper', 'Took a screenshot with SwiftNet.'],
+    ['ad-free', '🛡️', 'Ad blocker', 'SwiftNet blocked 100 ads for you.']
 ];
 const BADGE_IDS = new Set(BADGES.map(b => b[0]));
-const CLAIMABLE = new Set(['welcome', 'dark-side', 'start-page']); // harmless ones the website can just ask for
+const CLAIMABLE = new Set(['welcome', 'dark-side', 'start-page', 'swiftnet', 'explorer', 'arcade-fan', 'offline-hero', 'snapper', 'ad-free']); // harmless ones the website or SwiftNet can just ask for
 const award = async (env, login, badge) => {
     try {
         const d = await socialDb(env);
