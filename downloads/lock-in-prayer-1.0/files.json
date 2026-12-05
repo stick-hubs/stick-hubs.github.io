@@ -1,0 +1,24 @@
+{
+ "windows": {
+  "name": "LockInPrayer-windows.exe",
+  "size": 106609886,
+  "sha256": "780a39f2e1b48116a538d084d51413b46b55a72c627ab23682d2ea17af5e6dea",
+  "parts": [
+   "LockInPrayer-windows.exe.part1",
+   "LockInPrayer-windows.exe.part2",
+   "LockInPrayer-windows.exe.part3"
+  ],
+  "version": "1.0.0"
+ },
+ "mac-arm64": {
+  "name": "LockInPrayer-mac-arm64.zip",
+  "size": 119585958,
+  "sha256": "c630a66f33bf0c31d7ea8cf0095af66ccd5413c23559ceef70f56eae1558d0f5",
+  "parts": [
+   "LockInPrayer-mac-arm64.zip.part1",
+   "LockInPrayer-mac-arm64.zip.part2",
+   "LockInPrayer-mac-arm64.zip.part3"
+  ],
+  "version": "1.0.0"
+ }
+}
