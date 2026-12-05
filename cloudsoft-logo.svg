@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dde2"/><stop offset=".48" stop-color="#9aa1a9"/><stop offset=".52" stop-color="#7f8790"/><stop offset="1" stop-color="#4d535a"/></linearGradient>
+ <linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#2a2e33" stop-opacity=".9"/></linearGradient>
+ <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f45"/><stop offset="1" stop-color="#1c1f23"/></linearGradient>
+ <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="60" fill="url(#g)"/>
+<rect x="19" y="19" width="474" height="474" rx="57" fill="none" stroke="url(#e)" stroke-width="6"/>
+<path d="M22 80 Q22 22 80 22 H432 Q490 22 490 80 V240 Q256 205 22 240 Z" fill="url(#s)"/>
+<text x="256" y="338" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="250" fill="#fff" fill-opacity=".35" letter-spacing="-10" transform="translate(0,4)">Cs</text>
+<text x="256" y="338" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="250" fill="url(#t)" letter-spacing="-10">Cs</text>
+<path d="M150 418 C190 394 230 394 256 410 C282 426 322 426 362 402" fill="none" stroke="#2b2f34" stroke-width="16" stroke-linecap="round" opacity=".75"/>
+</svg>
