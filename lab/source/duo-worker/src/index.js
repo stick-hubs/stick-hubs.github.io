@@ -2077,6 +2077,105 @@ const handleStoreOwner = async (request, env, cors, base) => {
     return json(200, {pending: pending.map(r => storeCard(r, base)), reports, feedback}, cors);
 };
 
+
+// ---------------------------------------------------------------- who's online
+// Each open Stick Hubs page sends a heartbeat about once a minute. Someone counts as online for 2.5 minutes after it.
+
+const ONLINE_MS = 150000;
+const ACTIVITIES = {
+    'online': 'Online',
+    'hub': 'Browsing the Game Hub',
+    'forum': 'In the forum',
+    'community': 'In the community',
+    'youtube': 'Watching videos',
+    'store': 'In the Web Store',
+    'books': 'Reading books',
+    'swiss': 'Searching with Swiss',
+    'bluepixel': 'Making something in BluePixel',
+    'iccup': 'Reading about DotA',
+    'leaderboards': 'Checking the leaderboards',
+    'profile': 'Looking at profiles',
+    'stick-legions': 'Playing Stick Legions',
+    'league': 'Playing League of Nations',
+    'hollow': 'Playing Hollow Manor',
+    'battle-chess': 'Playing Battle Chess',
+    'sort-it': 'Playing Sort It!',
+    'age-of-war': 'Playing Age of War',
+    'zombie-survival': 'Playing Zombie Survival',
+    'eagle-storm': 'Playing Eagle Storm',
+    'physics': 'Playing with physics',
+    'game': 'Playing a game'
+};
+let presenceReady = null;
+const presenceDb = env => {
+    if (!env.SH_DB) return null;
+    if (!presenceReady) {
+        presenceReady = db(env).then(() => env.SH_DB.batch([
+            'CREATE TABLE IF NOT EXISTS presence (login TEXT PRIMARY KEY, at INTEGER NOT NULL, activity TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, card TEXT NOT NULL)',
+            'CREATE INDEX IF NOT EXISTS presence_at ON presence (at)'
+        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
+            presenceReady = null;
+            throw e;
+        });
+    }
+    return presenceReady.then(() => env.SH_DB);
+};
+
+const handlePresence = async (request, env, cors, base) => {
+    const user = await sessionUser(request, env);
+    if (!user) return json(401, {error: 'Sign in with GitHub first.'}, cors);
+    const d = await presenceDb(env);
+    if (!d) return json(503, {error: 'This isn\'t switched on yet. The owner needs to add the SH_DB database.'}, cors);
+    const body = await readBody(request);
+    const me = lc(user.login);
+    if (body.leave) {
+        await d.prepare('UPDATE presence SET at = 0 WHERE login = ?').bind(me).run();
+        return json(200, {ok: true}, cors);
+    }
+    const activity = Object.prototype.hasOwnProperty.call(ACTIVITIES, body.activity) ? body.activity : 'online';
+    const hidden = body.hidden ? 1 : 0;
+    const now = Date.now();
+    const row = await d.prepare('SELECT at, activity, hidden FROM presence WHERE login = ?').bind(me).first();
+    // skip the database write when nothing changed in the last 50 seconds
+    if (!row || now - row.at > 50000 || row.activity !== activity || row.hidden !== hidden) {
+        await d.prepare('INSERT INTO presence (login, at, activity, hidden, card) VALUES (?, ?, ?, ?, ?) ON CONFLICT(login) DO UPDATE SET at = excluded.at, activity = excluded.activity, hidden = excluded.hidden, card = excluded.card')
+            .bind(me, now, activity, hidden, JSON.stringify(friendCard(user, base))).run();
+    }
+    return json(200, {ok: true}, cors);
+};
+
+const handleOnlineCount = async (env, cors) => {
+    const d = await presenceDb(env);
+    if (!d) return json(200, {count: 0}, cors);
+    const r = await d.prepare('SELECT COUNT(*) AS n FROM presence WHERE at > ? AND hidden = 0').bind(Date.now() - ONLINE_MS).first();
+    return json(200, {count: r.n}, cors);
+};
+
+const handleOnline = async (request, env, cors) => {
+    const d = await presenceDb(env);
+    if (!d) return json(200, {count: 0, people: []}, cors);
+    const since = Date.now() - ONLINE_MS;
+    const user = await sessionUser(request, env);
+    const count = (await d.prepare('SELECT COUNT(*) AS n FROM presence WHERE at > ? AND hidden = 0').bind(since).first()).n;
+    // only signed-in people see the names
+    if (!user) return json(200, {count, people: null}, cors);
+    const me = lc(user.login);
+    const blocked = new Set(((await d.prepare('SELECT who, blocked FROM blocks WHERE who = ? OR blocked = ?').bind(me, me).all()).results || [])
+        .map(r => (r.who === me ? r.blocked : r.who)));
+    const friends = new Set(((await d.prepare('SELECT a, b FROM friends WHERE (a = ? OR b = ?) AND status = \'friends\'').bind(me, me).all()).results || [])
+        .map(r => (r.a === me ? r.b : r.a)));
+    const rows = (await d.prepare('SELECT login, at, activity, hidden, card FROM presence WHERE at > ? AND (hidden = 0 OR login = ?) ORDER BY at DESC LIMIT 200').bind(since, me).all()).results || [];
+    const people = [];
+    for (const r of rows) {
+        if (blocked.has(r.login)) continue;
+        let card = {};
+        try { card = JSON.parse(r.card); } catch (e) { /* skip */ }
+        people.push({...card, activity: ACTIVITIES[r.activity] || 'Online', at: r.at, friend: friends.has(r.login), me: r.login === me, hidden: !!r.hidden});
+    }
+    people.sort((a, b) => (b.me - a.me) || (b.friend - a.friend) || (b.at - a.at));
+    return json(200, {count, people}, cors);
+};
+
 // ---------------------------------------------------------------- router
 
 export default {
@@ -2119,6 +2218,8 @@ export default {
             if (si) return handleStoreImage(env, si[1], +si[2]);
             const sd = /^\/store\/dl\/([a-z0-9]{4,20})\/(windows|mac|linux|android)$/.exec(path);
             if (sd) return handleStoreDownload(request, env, cors, sd[1], sd[2]);
+            if (path === '/online') return handleOnline(request, env, cors);
+            if (path === '/online/count') return handleOnlineCount(env, cors);
             if (path === '/hub/list') return handleList(env, cors);
             const m = /^\/hub\/(info|file|thumb)\/([a-z0-9]{4,20})$/.exec(path);
             if (m) return m[1] === 'info' ? handleInfo(env, cors, m[2]) : handleFile(env, cors, m[2], m[1]);
@@ -2130,6 +2231,7 @@ export default {
         if (!ALLOWED_ORIGINS.includes(origin)) {
             return json(403, {error: 'This only works inside BluePixel and on Stick Hubs.'}, cors);
         }
+        if (path === '/presence') return handlePresence(request, env, cors, base);
         if (path === '/chat') return handleChat(request, env, cors);
         if (path === '/hub/publish') return handlePublish(request, env, cors);
         if (path === '/hub/report') return handleReport(request, env, cors);
