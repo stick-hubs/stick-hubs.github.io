@@ -1,0 +1,27 @@
+// Click the blocks to knock the tower down!
+world.sky = "#c7e6ff"
+Ground(40, "#6fbf5a")
+camera.goto(8, 7, 12)
+camera.lookAt(0, 3, 0)
+
+let colors = ["red", "orange", "yellow", "green", "blue", "purple"]
+let blocks = []
+for level in 0..6 {
+  let b = Box({x: 0, y: level * 1.0, z: 0, w: 2, h: 1, d: 2, color: colors[level]})
+  b.gravity = 0.01
+  blocks.push(b)
+}
+
+on click {
+  let b = thingAt(mouse.x, mouse.y)
+  if b != null {
+    b.push(random() * 0.3 - 0.15, 0.2, -0.15)
+    beep(300, 0.1)
+  }
+}
+
+on frame {
+  camera.x = 12 * sin(timer() * 0.3)
+  camera.z = 12 * cos(timer() * 0.3)
+  camera.lookAt(0, 3, 0)
+}

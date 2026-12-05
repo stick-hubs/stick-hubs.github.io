@@ -1,0 +1,26 @@
+// 3D! Walk around with the arrow keys, space to jump.
+world.sky = "#9fd3ff"
+world.fog = 60
+Ground(80, "grass")
+
+let hero = Stickman3D(0, 0, 0, "#e8423c")
+camera.follow(hero, 7, 3)
+
+// a little town of boxes and trees
+for i in 0..12 {
+  Box(randint(-30, 30), 0, randint(-30, 30), randint(1, 4), "stone")
+  Tree(randint(-35, 35), randint(-35, 35), randint(2, 5))
+}
+let tower = Box({x: 0, z: -12, w: 3, h: 6, d: 3, color: "orange"})
+Text("Arrows to walk, space to jump", 0, 160, 18)
+
+on frame {
+  if key("left") { hero.turn(-3) }
+  if key("right") { hero.turn(3) }
+  if key("up") { hero.move(0.12) }
+  if key("down") { hero.move(-0.08) }
+}
+
+on key("space") {
+  hero.jump(0.25)
+}

@@ -33,5 +33,20 @@ window.Run32Examples = [
 "id": "draw",
 "name": "Drawing",
 "code": "// Drawing with the pen: hold the mouse and move.\nstage.background = \"#fffdf5\"\nlet last = {x: 0, y: 0}\nlet hue = 0\nText(\"Hold the mouse to draw. Press C to clear.\", 0, 160, 16)\n\non frame {\n  if mouse.down {\n    hue = (hue + 3) % 360\n    stage.line(last.x, last.y, mouse.x, mouse.y, \"hsl({hue}, 80%, 50%)\", 6)\n  }\n  last = {x: mouse.x, y: mouse.y}\n}\n\non key(\"c\") {\n  stage.clearPen()\n}\n"
+},
+{
+"id": "walk3d",
+"name": "3D: walk around town",
+"code": "// 3D! Walk around with the arrow keys, space to jump.\nworld.sky = \"#9fd3ff\"\nworld.fog = 60\nGround(80, \"grass\")\n\nlet hero = Stickman3D(0, 0, 0, \"#e8423c\")\ncamera.follow(hero, 7, 3)\n\n// a little town of boxes and trees\nfor i in 0..12 {\n  Box(randint(-30, 30), 0, randint(-30, 30), randint(1, 4), \"stone\")\n  Tree(randint(-35, 35), randint(-35, 35), randint(2, 5))\n}\nlet tower = Box({x: 0, z: -12, w: 3, h: 6, d: 3, color: \"orange\"})\nText(\"Arrows to walk, space to jump\", 0, 160, 18)\n\non frame {\n  if key(\"left\") { hero.turn(-3) }\n  if key(\"right\") { hero.turn(3) }\n  if key(\"up\") { hero.move(0.12) }\n  if key(\"down\") { hero.move(-0.08) }\n}\n\non key(\"space\") {\n  hero.jump(0.25)\n}\n"
+},
+{
+"id": "coins3d",
+"name": "3D: coin collector",
+"code": "// Collect the spinning coins before the time runs out!\nworld.sky = \"#ffd9a8\"\nworld.fog = 45\nworld.light(0.3, 1, 0.8)\nGround(60, \"sand\")\n\nlet player = Ball(0, 0, 0, 1, \"blue\")\nplayer.gravity = 0.015\ncamera.goto(0, 9, 12)\n\nlet coins = []\nfor i in 0..10 {\n  let c = Cylinder({x: randint(-20, 20), y: 0.5, z: randint(-20, 20), w: 1, h: 0.2, d: 1, color: \"gold\"})\n  c.roll = 90\n  coins.push(c)\n}\nlet score = 0\nlet label = Text(\"Coins: 0\", 0, 160, 24)\n\non frame {\n  if key(\"left\") { player.x -= 0.15 }\n  if key(\"right\") { player.x += 0.15 }\n  if key(\"up\") { player.z -= 0.15 }\n  if key(\"down\") { player.z += 0.15 }\n  camera.goto(player.x, 9, player.z + 12)\n  camera.lookAt(player)\n  for c in coins {\n    c.spin(4)\n    if c.visible and player.touching(c) {\n      c.hide()\n      score += 1\n      beep(990, 0.08)\n    }\n  }\n  label.text = score == 10 ? \"You got them all! ⭐\" : \"Coins: {score}\"\n}\n\non key(\"space\") {\n  player.jump(0.3)\n}\n"
+},
+{
+"id": "tower3d",
+"name": "3D: knock down the tower",
+"code": "// Click the blocks to knock the tower down!\nworld.sky = \"#c7e6ff\"\nGround(40, \"#6fbf5a\")\ncamera.goto(8, 7, 12)\ncamera.lookAt(0, 3, 0)\n\nlet colors = [\"red\", \"orange\", \"yellow\", \"green\", \"blue\", \"purple\"]\nlet blocks = []\nfor level in 0..6 {\n  let b = Box({x: 0, y: level * 1.0, z: 0, w: 2, h: 1, d: 2, color: colors[level]})\n  b.gravity = 0.01\n  blocks.push(b)\n}\n\non click {\n  let b = thingAt(mouse.x, mouse.y)\n  if b != null {\n    b.push(random() * 0.3 - 0.15, 0.2, -0.15)\n    beep(300, 0.1)\n  }\n}\n\non frame {\n  camera.x = 12 * sin(timer() * 0.3)\n  camera.z = 12 * cos(timer() * 0.3)\n  camera.lookAt(0, 3, 0)\n}\n"
 }
 ];

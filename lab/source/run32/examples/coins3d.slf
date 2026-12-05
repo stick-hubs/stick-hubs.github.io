@@ -1,0 +1,40 @@
+// Collect the spinning coins before the time runs out!
+world.sky = "#ffd9a8"
+world.fog = 45
+world.light(0.3, 1, 0.8)
+Ground(60, "sand")
+
+let player = Ball(0, 0, 0, 1, "blue")
+player.gravity = 0.015
+camera.goto(0, 9, 12)
+
+let coins = []
+for i in 0..10 {
+  let c = Cylinder({x: randint(-20, 20), y: 0.5, z: randint(-20, 20), w: 1, h: 0.2, d: 1, color: "gold"})
+  c.roll = 90
+  coins.push(c)
+}
+let score = 0
+let label = Text("Coins: 0", 0, 160, 24)
+
+on frame {
+  if key("left") { player.x -= 0.15 }
+  if key("right") { player.x += 0.15 }
+  if key("up") { player.z -= 0.15 }
+  if key("down") { player.z += 0.15 }
+  camera.goto(player.x, 9, player.z + 12)
+  camera.lookAt(player)
+  for c in coins {
+    c.spin(4)
+    if c.visible and player.touching(c) {
+      c.hide()
+      score += 1
+      beep(990, 0.08)
+    }
+  }
+  label.text = score == 10 ? "You got them all! ⭐" : "Coins: {score}"
+}
+
+on key("space") {
+  player.jump(0.3)
+}
