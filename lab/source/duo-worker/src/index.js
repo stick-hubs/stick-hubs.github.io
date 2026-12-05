@@ -2180,6 +2180,22 @@ const handleOnline = async (request, env, cors) => {
 
 export default {
     async fetch (request, env) {
+        try {
+            return await route(request, env);
+        } catch (e) {
+            console.log('error', e && e.stack || e);
+            return json(500, {error: 'Server error: ' + (e && e.message || e)}, corsHeaders(request.headers.get('Origin') || ''));
+        }
+    },
+
+    // Cron Trigger (Settings > Triggers > Cron, for example every 2 minutes): SwissBot reads a few pages.
+    async scheduled (event, env, ctx) {
+        ctx.waitUntil(swissCrawl(env).catch(e => console.log('SwissBot', e.message)));
+    }
+};
+
+async function route (request, env) {
+    {
         const origin = request.headers.get('Origin') || '';
         const cors = corsHeaders(origin);
         if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
@@ -2266,10 +2282,5 @@ export default {
         if (path === '/store/report') return handleStoreReport(request, env, cors);
         if (path === '/owner/store') return handleStoreOwner(request, env, cors, base);
         return json(404, {error: 'Not found'}, cors);
-    },
-
-    // Cron Trigger (Settings > Triggers > Cron, for example every 2 minutes): SwissBot reads a few pages.
-    async scheduled (event, env, ctx) {
-        ctx.waitUntil(swissCrawl(env).catch(e => console.log('SwissBot', e.message)));
     }
-};
+}
