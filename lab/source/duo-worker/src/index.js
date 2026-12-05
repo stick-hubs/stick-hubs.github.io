@@ -958,6 +958,7 @@ const swissDb = env => {
             'CREATE TABLE IF NOT EXISTS swiss_urls (url TEXT PRIMARY KEY, host TEXT NOT NULL, depth INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL, visited INTEGER)',
             'CREATE INDEX IF NOT EXISTS swiss_urls_next ON swiss_urls (status, depth, added)',
             'CREATE INDEX IF NOT EXISTS swiss_urls_host ON swiss_urls (host, status)',
+            'CREATE INDEX IF NOT EXISTS swiss_urls_visited ON swiss_urls (status, visited)',
             'CREATE TABLE IF NOT EXISTS swiss_hosts (host TEXT PRIMARY KEY, allowed INTEGER NOT NULL DEFAULT 0, robots TEXT, robots_at INTEGER, pages INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0)',
             'CREATE TABLE IF NOT EXISTS swiss_suggest (host TEXT PRIMARY KEY, url TEXT NOT NULL, created INTEGER NOT NULL)',
             'CREATE TABLE IF NOT EXISTS swiss_rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL)',
@@ -1146,17 +1147,21 @@ const swissCrawlOne = async (d, row) => {
 const swissCrawl = async env => {
     const d = await swissDb(env);
     if (!d) return {error: 'No SH_DB database.'};
-    const count = await d.prepare('SELECT COUNT(*) AS n FROM swiss_urls').first();
-    if (!count || !count.n) await swissQueue(d, SWISS_SEEDS.map(s => swissNormalize(s, s)).filter(Boolean), 0);
+    // (reading one row instead of counting them all keeps the free database limit safe)
+    const any = await d.prepare('SELECT 1 AS n FROM swiss_urls LIMIT 1').first();
+    if (!any) await swissQueue(d, SWISS_SEEDS.map(s => swissNormalize(s, s)).filter(Boolean), 0);
     // Pages that failed a lot are dropped; ones that look stuck go back in the queue.
     await d.prepare('UPDATE swiss_urls SET status = 0 WHERE status = 2 AND tries < 3 AND visited < ?').bind(Date.now() - 3600e3).run();
     // Revisit old pages now and then so the index stays fresh.
     await d.prepare('UPDATE swiss_urls SET status = 0, tries = 0 WHERE rowid IN (SELECT rowid FROM swiss_urls WHERE status = 1 AND visited < ? LIMIT 2)').bind(Date.now() - SWISS_REVISIT_DAYS * 864e5).run();
     const candidates = (await d.prepare(`SELECT u.url, u.host, u.depth FROM swiss_urls u LEFT JOIN swiss_hosts h ON h.host = u.host
-        WHERE u.status = 0 AND IFNULL(h.pages, 0) < ? ORDER BY u.depth, u.added LIMIT 60`).bind(SWISS_HOST_MAX).all()).results || [];
+        WHERE u.rowid IN (SELECT rowid FROM swiss_urls WHERE status = 0 ORDER BY depth, added LIMIT 300) AND IFNULL(h.pages, 0) < ? ORDER BY u.depth, u.added LIMIT 60`).bind(SWISS_HOST_MAX).all()).results || [];
     // One page per website each run, and websites read most recently go last.
     const lastByHost = {};
-    for (const r of (await d.prepare('SELECT host, last FROM swiss_hosts').all()).results || []) lastByHost[r.host] = r.last;
+    const candHosts = [...new Set(candidates.map(c => c.host))].slice(0, 60);
+    if (candHosts.length) {
+        for (const r of (await d.prepare(`SELECT host, last FROM swiss_hosts WHERE host IN (${candHosts.map(() => '?').join(',')})`).bind(...candHosts).all()).results || []) lastByHost[r.host] = r.last;
+    }
     const picked = [], hosts = new Set();
     candidates.sort((a, b) => (lastByHost[a.host] || 0) - (lastByHost[b.host] || 0) || a.depth - b.depth);
     for (const c of candidates) {
@@ -1213,10 +1218,17 @@ const handleSwissSearch = async (env, cors, url) => {
 const handleSwissStats = async (env, cors) => {
     const d = await swissDb(env);
     if (!d) return json(503, {error: 'Swiss isn\'t switched on yet.'}, cors);
-    const pages = await d.prepare('SELECT COUNT(*) AS n FROM swiss_fts').first();
-    const sites = await d.prepare('SELECT COUNT(*) AS n FROM swiss_hosts WHERE pages > 0').first();
-    const waiting = await d.prepare('SELECT COUNT(*) AS n FROM swiss_urls WHERE status = 0').first();
-    return json(200, {pages: pages.n, sites: sites.n, waiting: waiting.n}, {...cors, 'cache-control': 'public, max-age=120'});
+    // counting whole tables is expensive on the free database, so the numbers are saved for 30 minutes
+    let stats = null;
+    try { stats = JSON.parse(await env.DUO_KV.get('swiss:stats') || 'null'); } catch (e) { stats = null; }
+    if (!stats || Date.now() - stats.at > 1800e3) {
+        const pages = await d.prepare('SELECT COUNT(*) AS n FROM swiss_fts').first();
+        const sites = await d.prepare('SELECT COUNT(*) AS n FROM swiss_hosts WHERE pages > 0').first();
+        const waiting = await d.prepare('SELECT COUNT(*) AS n FROM swiss_urls WHERE status = 0').first();
+        stats = {pages: pages.n, sites: sites.n, waiting: waiting.n, at: Date.now()};
+        await env.DUO_KV.put('swiss:stats', JSON.stringify(stats));
+    }
+    return json(200, {pages: stats.pages, sites: stats.sites, waiting: stats.waiting}, {...cors, 'cache-control': 'public, max-age=600'});
 };
 
 const handleSwissSuggest = async (request, env, cors) => {
@@ -2190,6 +2202,8 @@ export default {
 
     // Cron Trigger (Settings > Triggers > Cron, for example every 2 minutes): SwissBot reads a few pages.
     async scheduled (event, env, ctx) {
+        // only every 10 minutes, whatever the cron says, so the free database limit is never used up
+        if (Math.floor((event.scheduledTime || Date.now()) / 60000) % 10 >= 2) return;
         ctx.waitUntil(swissCrawl(env).catch(e => console.log('SwissBot', e.message)));
     }
 };

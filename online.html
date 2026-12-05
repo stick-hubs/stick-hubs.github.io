@@ -207,7 +207,7 @@ kbd { display: inline-block; min-width: 26px; text-align: center; background: #f
           '<div class="ol-act">' + esc(p.activity) + '</div></div>';
         list.appendChild(li);
       });
-    }).catch(function (e) { say(e.message || 'Could not load who is online.'); countEl.innerHTML = '<i></i>Online'; });
+    }).catch(function (e) { var m = e.message || ''; say(/limit/i.test(m) ? 'The server has used up its free database reads for today, so the online list is resting. It comes back at 07:00 (Jakarta time).' : (m || 'Could not load who is online.')); countEl.innerHTML = '<i></i>Online'; });
   }
   hide.addEventListener('change', function () { SHPresence.setHidden(hide.checked); setTimeout(load, 800); });
   load();
