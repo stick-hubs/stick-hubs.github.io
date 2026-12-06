@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   var PLAY = {
-    'zombie-survival': '<a class="btn play" href="zombie-survival.html">▶ Play Zombie Survival 2009</a>',
+    'zombie-survival': '<a class="btn play" href="zips/Zombie_Survival_2009.zip" download>⬇ Download Zombie Survival 2009 (.zip)</a>',
     'badges': 'Earn badges by making friends, chatting, playing and learning. See yours on <a href="account.html">your profile</a>.'
   };
   var game = new URLSearchParams(location.search).get('game') || 'zombie-survival'; if (game === 'worksheet-xp') game = 'zombie-survival';
