@@ -105,7 +105,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   .sm-side.open .sm-cta { display: flex; margin-top: 10px; }
   .sm-page { margin-left: 0; }
 }
-.acc-looks { margin-top: 18px; }
+.acc-looks { margin-bottom: 18px; }
 .look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
 .look { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; font: inherit; color: inherit; text-align: left; }
 .look:hover { border-color: #8ea4c1; }
@@ -153,6 +153,11 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   <p class="acc-error" id="acc-error" hidden></p>
 
   <div id="acc-editor" hidden>
+    <div class="acc-panel acc-looks" id="appearance">
+      <h2>Appearance</h2>
+      <p class="acc-note">Pick how Stick Hubs looks for you. Only you see it, on this computer or phone.</p>
+      <div class="look-grid" id="acc-looks"></div>
+    </div>
     <div class="profile-card" id="acc-preview">
       <div class="pc-banner"></div>
       <div class="pc-body">
@@ -192,11 +197,6 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
           <span class="acc-saved" id="acc-saved" hidden>Saved!</span>
         </div>
       </div>
-    </div>
-    <div class="acc-panel acc-looks">
-      <h2>Appearance</h2>
-      <p class="acc-note">Pick how Stick Hubs looks for you. Only you see it, on this computer or phone.</p>
-      <div class="look-grid" id="acc-looks"></div>
     </div>
     <div class="acc-row acc-bottom">
       <a class="btn ghost" id="acc-view">View my public profile</a>
