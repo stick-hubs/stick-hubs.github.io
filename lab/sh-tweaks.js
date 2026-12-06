@@ -29,6 +29,22 @@
       v.runtime.on('PROJECT_RUN_STOP', function () { document.querySelectorAll('.sh-run').forEach(function (x) { x.classList.remove('sh-on'); x.lastChild.textContent = 'Run'; }); });
     }
   }
-  new MutationObserver(addButton).observe(document.documentElement, { childList: true, subtree: true });
+  // a square box around the game screen (the game keeps its shape, with dark bars above and below, like the old Flash games)
+  function squareBox() {
+    var stage = document.querySelector('[class*="stage_stage_"]:not([class*="stage_stage-"])');
+    if (!stage || document.fullscreenElement || /full-screen|fullscreen/i.test(stage.className)) { if (stage) stage.style.padding = ''; return; }
+    var canvas = stage.querySelector('canvas');
+    if (!canvas) return;
+    var w = canvas.offsetWidth, h = canvas.offsetHeight;
+    if (!w || !h) return;
+    var pad = Math.max(0, Math.round((w - h) / 2));
+    if (stage.__shPad === pad) return;
+    stage.__shPad = pad;
+    stage.style.boxSizing = 'content-box';
+    stage.style.paddingTop = stage.style.paddingBottom = pad + 'px';
+    stage.style.background = '#111';
+  }
+  new MutationObserver(function () { addButton(); squareBox(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  window.addEventListener('resize', squareBox);
   addButton();
 })();
