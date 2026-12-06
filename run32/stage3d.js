@@ -155,6 +155,7 @@
     gl.clearColor(s[0], s[1], s[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var view = lookAt(cam.x, cam.y, cam.z, cam.tx, cam.ty, cam.tz);
     this.vp = mul(persp(cam.fov, w / h, 0.1, 2000), view);
+    this.aspect = w / h;
     gl.uniformMatrix4fv(this.loc.vp, false, this.vp);
     gl.uniform3fv(this.loc.light, [world.light.x, world.light.y, world.light.z]);
     gl.uniform3fv(this.loc.sky, s);
@@ -191,7 +192,8 @@
     var m = this.vp; if (!m) return null;
     var cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (cw <= 0.01) return null;
-    return { x: cx / cw * W / 2, y: cy / cw * H / 2, depth: cw };
+    // stage coordinates are 480 wide; a square stage is 480 tall too, so the height follows the screen's shape
+    return { x: cx / cw * W / 2, y: cy / cw * (W / (this.aspect || W / H)) / 2, depth: cw };
   };
 
   // ---------------------------------------------------------------- 3D things
@@ -593,7 +595,7 @@
     world.texts.forEach(function (t) {
       if (!t.visible) return;
       c.font = 'bold ' + t.size + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(show(t.text), t.x, -t.y);
+      c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(show(t.text), t.x, -t.y);
       c.fillStyle = t.color; c.fillText(show(t.text), t.x, -t.y);
     });
     world.things.forEach(function (t) {
@@ -688,6 +690,17 @@
   }
   // the BluePixel editor and player may load after this file, so keep checking for a little while;
   // the editor can also swap in a new engine, so keep an eye on window.vm
+  // when the BluePixel bridge is already loaded, add the 3D names the moment a game engine installs it,
+  // so a tiny game that starts right away still finds Box, camera, world …
+  if (root.Run32Bridge && root.Run32Bridge.install && !root.Run32Bridge.__wrapped3d) {
+    var B0 = root.Run32Bridge, install0 = B0.install;
+    B0.__wrapped3d = true;
+    B0.install = function () {
+      var br = install0.apply(this, arguments);
+      try { addGlobals(B0.globals); patchInstance(br); } catch (e) { /* the timer below tries again */ }
+      return br;
+    };
+  }
   if (typeof window !== 'undefined') {
     var tries = 0, lastVm = null;
     var iv = setInterval(function () {
