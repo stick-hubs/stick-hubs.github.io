@@ -87,7 +87,7 @@
   function renderChip() {
     var side = document.querySelector('.sm-side');
     if (!side) return;
-    var chip = side.querySelector('.sm-account:not(.sm-friends):not(.sm-bell-btn)');
+    var chip = side.querySelector('.sm-account:not(.sm-friends):not(.sm-bell-btn):not(.sm-settings)');
     if (!chip) {
       chip = document.createElement('a');
       chip.className = 'sm-account';
@@ -138,7 +138,7 @@
       link.href = 'friends.html';
       link.title = 'Friends and chat';
       link.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19 c0-4 3-6 6-6 s6 2 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 13.5 c3 0 5 2 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Friends<b class="sm-badge" hidden></b>';
-      var chip = side.querySelector('.sm-account:not(.sm-friends):not(.sm-bell-btn)');
+      var chip = side.querySelector('.sm-account:not(.sm-friends):not(.sm-bell-btn):not(.sm-settings)');
       side.insertBefore(link, chip);
     }
     if (!badgeTimer) {
