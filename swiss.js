@@ -8,7 +8,6 @@
     ['Battle Chess', 'battle-chess.html', 'A chess game with stickman armies.', 'chess board strategy'],
     ['Sort It!', 'sort-it.html', 'A relaxing puzzle game.', 'puzzle sort brain'],
     ['Stick Physics', 'physics.html', 'A physics playground: balls, boxes, planks and stickmen, pins and motors.', 'physics science sandbox'],
-    ['Physics Playground', 'physics-playground.html', 'Run, jump, drop crates and bounce balls.', 'physics platformer'],
     ['Age of War Mobile', 'age-of-war.html', 'Train units through the Stone Age, Medieval and Modern ages.', 'war strategy history'],
     ['Stick Legions II', 'play.html', 'Build an army and destroy the enemy statue.', 'stick legions strategy war army'],
     ['Web Store', 'store.html', 'Download SwiftNet, the Stick Hubs web browser, and BluePixel for Windows and Mac.', 'download apps swiftnet browser store windows mac'],
