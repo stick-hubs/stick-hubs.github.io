@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', function () {
     profile = p; draft = Object.assign({}, p);
     $('acc-name').value = p.displayName || ''; $('acc-bio').value = p.bio || ''; $('acc-fav').value = p.favorite || '';
     $('acc-view').href = 'profile.html?u=' + encodeURIComponent(p.login);
-    $('acc-editor').hidden = false; $('acc-signin').hidden = true;
+    $('acc-editor').hidden = false; $('acc-signin').hidden = true; if (location.hash === '#appearance') setTimeout(function () { var ap = $('appearance'); if (ap) ap.scrollIntoView({behavior: 'smooth'}); }, 50);
     $('acc-intro').textContent = 'Make your profile yours. Everyone can see it, and it shows the games you publish on the Game Hub.';
     preview();
   }

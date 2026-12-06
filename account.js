@@ -111,6 +111,17 @@
       chip.title = 'Sign in with GitHub';
     }
     chip.hidden = false;
+    // a gear button next to it opens Settings (Appearance) when signed in
+    var gear = side.querySelector('.sm-settings');
+    if (profile && !gear) {
+      gear = document.createElement('a');
+      gear.className = 'sm-account sm-settings';
+      gear.href = 'account.html#appearance';
+      gear.title = 'Settings: change how Stick Hubs looks';
+      gear.setAttribute('aria-label', gear.title);
+      gear.textContent = '⚙';
+      side.insertBefore(gear, chip);
+    } else if (!profile && gear) gear.remove();
     renderFriends(!!profile);
   }
 
