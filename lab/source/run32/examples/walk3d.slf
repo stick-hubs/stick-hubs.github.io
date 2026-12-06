@@ -1,7 +1,5 @@
 // 3D! Walk around with the arrow keys, space to jump.
-world.sky = "#9fd3ff"
-world.fog = 60
-Ground(80, "grass")
+Ground(80, "#4b974b")   // a classic green baseplate
 
 let hero = Stickman3D(0, 0, 0, "#e8423c")
 camera.follow(hero, 7, 3)

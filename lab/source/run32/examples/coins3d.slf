@@ -1,6 +1,4 @@
 // Collect the spinning coins before the time runs out!
-world.sky = "#ffd9a8"
-world.fog = 45
 world.light(0.3, 1, 0.8)
 Ground(60, "sand")
 

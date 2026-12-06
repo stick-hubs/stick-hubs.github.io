@@ -1,6 +1,5 @@
 // Click the blocks to knock the tower down!
-world.sky = "#c7e6ff"
-Ground(40, "#6fbf5a")
+Ground(40, "#4b974b")
 camera.goto(8, 7, 12)
 camera.lookAt(0, 3, 0)
 

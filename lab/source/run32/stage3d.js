@@ -99,10 +99,30 @@
   var VS = 'attribute vec3 p; attribute vec3 n; uniform mat4 m; uniform mat4 vp; varying vec3 vn; varying vec3 wp;' +
     'void main(){ vec4 w = m * vec4(p,1.0); wp = w.xyz; vn = mat3(m) * n; gl_Position = vp * w; }';
   var FS = 'precision mediump float; varying vec3 vn; varying vec3 wp; uniform vec3 col; uniform vec3 light; uniform vec3 sky; uniform vec3 eye;' +
-    'uniform float fogNear; uniform float fogFar; uniform float alpha; uniform float shine;' +
-    'void main(){ vec3 N = normalize(vn); float d = max(dot(N, normalize(light)), 0.0);' +
-    ' float hemi = 0.5 + 0.5 * N.y; vec3 c = col * (0.35 + 0.25 * hemi + 0.62 * d);' +
-    ' vec3 V = normalize(eye - wp); vec3 Hh = normalize(normalize(light) + V); c += shine * pow(max(dot(N, Hh), 0.0), 32.0);' +
+    'uniform float fogNear; uniform float fogFar; uniform float alpha; uniform float shine; uniform float classic; uniform float studs; uniform float skyDome;' +
+    'void main(){' +
+    ' if (skyDome > 0.5) {' +
+    '  vec3 dir = normalize(wp - eye); float h = clamp(dir.y, 0.0, 1.0);' +
+    '  vec3 c = mix(vec3(0.80, 0.90, 1.0), vec3(0.33, 0.58, 0.93), pow(h, 0.6));' +
+    '  float cl = sin(dir.x * 9.0 + dir.z * 3.0) * sin(dir.z * 7.0 - dir.x * 2.0) * sin(h * 14.0);' +
+    '  c = mix(c, vec3(1.0), smoothstep(0.25, 0.6, cl) * smoothstep(0.02, 0.18, h) * 0.85);' +
+    '  gl_FragColor = vec4(c, 1.0); return; }' +
+    ' vec3 N = normalize(vn); vec3 L = normalize(light); float d = max(dot(N, L), 0.0);' +
+    ' vec3 base = col;' +
+    ' if (studs > 0.5 && abs(N.y) > 0.9) {' +
+    '  vec2 g = fract(wp.xz * 2.0) - 0.5; float r = length(g); float k = 1.0;' +
+    '  if (N.y > 0.0) { k = r < 0.24 ? 1.10 : (r < 0.30 ? 0.80 : 1.0); }' +
+    '  else { k = r < 0.26 ? 0.78 : 1.0; }' +
+    '  float near = 1.0 - smoothstep(10.0, 26.0, distance(wp, eye));' +
+    '  base *= mix(1.0, k, near); } ' +
+    ' vec3 c;' +
+    ' if (classic > 0.5) {' +
+    '  c = base * (0.58 + 0.52 * d);' +
+    '  vec3 V = normalize(eye - wp); vec3 Hh = normalize(L + V); c += (0.10 + shine) * pow(max(dot(N, Hh), 0.0), 18.0);' +
+    ' } else {' +
+    '  float hemi = 0.5 + 0.5 * N.y; c = base * (0.35 + 0.25 * hemi + 0.62 * d);' +
+    '  vec3 V = normalize(eye - wp); vec3 Hh = normalize(L + V); c += shine * pow(max(dot(N, Hh), 0.0), 32.0);' +
+    ' }' +
     ' float f = clamp((distance(wp, eye) - fogNear) / max(fogFar - fogNear, 0.001), 0.0, 1.0);' +
     ' gl_FragColor = vec4(mix(c, sky, f), alpha); }';
 
@@ -115,7 +135,7 @@
     gl.useProgram(pr);
     this.loc = {};
     var self = this;
-    ['m', 'vp', 'col', 'light', 'sky', 'eye', 'fogNear', 'fogFar', 'alpha', 'shine'].forEach(function (k) { self.loc[k] = gl.getUniformLocation(pr, k); });
+    ['m', 'vp', 'col', 'light', 'sky', 'eye', 'fogNear', 'fogFar', 'alpha', 'shine', 'classic', 'studs', 'skyDome'].forEach(function (k) { self.loc[k] = gl.getUniformLocation(pr, k); });
     this.aP = gl.getAttribLocation(pr, 'p'); this.aN = gl.getAttribLocation(pr, 'n');
     this.meshes = {};
     var add = function (name, m) {
@@ -134,15 +154,26 @@
     gl.viewport(0, 0, w, h);
     gl.clearColor(s[0], s[1], s[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var view = lookAt(cam.x, cam.y, cam.z, cam.tx, cam.ty, cam.tz);
-    this.vp = mul(persp(cam.fov, w / h, 0.1, 500), view);
+    this.vp = mul(persp(cam.fov, w / h, 0.1, 2000), view);
     gl.uniformMatrix4fv(this.loc.vp, false, this.vp);
     gl.uniform3fv(this.loc.light, [world.light.x, world.light.y, world.light.z]);
     gl.uniform3fv(this.loc.sky, s);
     gl.uniform3fv(this.loc.eye, [cam.x, cam.y, cam.z]);
     var fog = Math.max(5, +world.fog || 0);
     gl.uniform1f(this.loc.fogNear, world.fog ? fog * 0.35 : 1e5); gl.uniform1f(this.loc.fogFar, world.fog ? fog : 2e5);
+    var classic = world.style !== 'modern';
+    gl.uniform1f(this.loc.classic, classic ? 1 : 0);
+    gl.uniform1f(this.loc.studs, 0);
+    // the classic sky: a big blue dome with soft clouds, drawn behind everything (only when the sky is left as it is)
+    if (classic && world.skyDome) {
+      gl.depthMask(false); gl.disable(gl.CULL_FACE);
+      gl.uniform1f(this.loc.skyDome, 1);
+      this.draw('ball', trs(cam.x, cam.y, cam.z, 0, 0, 0, 900, 900, 900), '#ffffff');
+      gl.uniform1f(this.loc.skyDome, 0);
+      gl.depthMask(true);
+    }
   };
-  Renderer.prototype.draw = function (mesh, m, color, alpha, shine) {
+  Renderer.prototype.draw = function (mesh, m, color, alpha, shine, studs) {
     var gl = this.gl, me = this.meshes[mesh];
     gl.bindBuffer(gl.ARRAY_BUFFER, me.p); gl.vertexAttribPointer(this.aP, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, me.n); gl.vertexAttribPointer(this.aN, 3, gl.FLOAT, false, 0, 0);
@@ -150,6 +181,7 @@
     gl.uniform3fv(this.loc.col, rgb(color));
     gl.uniform1f(this.loc.alpha, alpha == null ? 1 : alpha);
     gl.uniform1f(this.loc.shine, shine || 0);
+    gl.uniform1f(this.loc.studs, studs ? 1 : 0);
     if (alpha != null && alpha < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
     gl.drawArrays(gl.TRIANGLES, 0, me.count);
     if (alpha != null && alpha < 1) { gl.disable(gl.BLEND); gl.depthMask(true); }
@@ -174,11 +206,12 @@
     this.h = o.h != null ? +o.h : o.size != null ? +o.size : 1;
     this.d = o.d != null ? +o.d : o.size != null ? +o.size : 1;
     this.color = o.color || '#4f93e6';
-    this.visible = true; this.opacity = o.opacity == null ? 1 : +o.opacity; this.shine = o.shine == null ? 0.15 : +o.shine;
+    this.visible = true; this.opacity = o.opacity == null ? 1 : +o.opacity; this.shine = o.shine == null ? 0.18 : +o.shine;
     this.vx = 0; this.vy = 0; this.vz = 0; this.gravity = +o.gravity || 0; this.onGround = false;
     this.solid = o.solid == null ? shape === 'box' || shape === 'cylinder' : !!o.solid;
     this.shadow = o.shadow == null ? shape !== 'plane' : !!o.shadow;
     this.name = o.name || ''; this.data = {};
+    this.studs = o.studs == null ? (shape === 'box' || shape === 'plane') : !!o.studs;
     this.walk = 0; this.removed = false;
     world.things.push(this);
   }
@@ -247,6 +280,7 @@
   function World() {
     this.things = [];
     this.texts = [];
+    this.style = 'classic'; this.skyDome = true;
     this.sky = '#9fd3ff';
     this.fog = 0;
     this.light = { x: 0.5, y: 1, z: 0.4 };
@@ -254,7 +288,7 @@
     this.cam = { x: 0, y: 4, z: 10, tx: 0, ty: 0.5, tz: 0, fov: 60, follow: null, dist: 7, height: 3, smooth: 0.15 };
   }
   World.prototype.reset = function () {
-    this.things = []; this.texts = []; this.sky = '#9fd3ff'; this.fog = 0; this.light = { x: 0.5, y: 1, z: 0.4 }; this.floor = 0;
+    this.things = []; this.texts = []; this.style = 'classic'; this.skyDome = true; this.sky = '#9fd3ff'; this.fog = 0; this.light = { x: 0.5, y: 1, z: 0.4 }; this.floor = 0;
     this.cam = { x: 0, y: 4, z: 10, tx: 0, ty: 0.5, tz: 0, fov: 60, follow: null, dist: 7, height: 3, smooth: 0.15 };
   };
   World.prototype.physics = function (dt) {
@@ -304,8 +338,8 @@
     var solidOnes = [], seeThrough = [];
     for (i = 0; i < things.length; i++) { s = things[i]; if (s.visible) (s.opacity < 1 ? seeThrough : solidOnes).push(s); }
     solidOnes.forEach(function (s) { drawThing(r, s); });
-    // soft round shadows on the floor
-    for (i = 0; i < things.length; i++) {
+    // soft round shadows on the floor (the classic look has none)
+    for (i = 0; this.style === 'modern' && i < things.length; i++) {
       s = things[i];
       if (!s.visible || !s.shadow) continue;
       var bot = s.bottom(), up = bot - floor;
@@ -318,7 +352,8 @@
   function drawThing(r, s) {
     if (s.shape === 'stickman') return drawStickman(r, s);
     var mesh = s.shape === 'ground' ? 'plane' : s.shape;
-    r.draw(mesh, trs(s.x, s.y, s.z, s.yaw, s.pitch, s.roll, s.w, mesh === 'plane' ? 1 : s.h, s.d), s.color, s.opacity, s.shine);
+    r.draw(mesh, trs(s.x, s.y, s.z, s.yaw, s.pitch, s.roll, s.w, mesh === 'plane' ? 1 : s.h, s.d), s.color, s.opacity, s.shine,
+      s.studs && s.__world.style !== 'modern' && (mesh === 'box' || mesh === 'plane'));
   }
   // a 3D stickman: ball head, stick body, arms and legs that swing when it walks
   function drawStickman(r, s) {
@@ -390,7 +425,9 @@
       // the thing under a point on the screen (like the mouse), or null
       thingAt: function (x, y) { if (x && typeof x === 'object') { y = x.y; x = x.x; } return hooks.pick ? hooks.pick(+x || 0, +y || 0) : null; },
       world: {
-        get sky() { return world.sky; }, set sky(v) { touch(); world.sky = v; },
+        get sky() { return world.sky; }, set sky(v) { touch(); world.sky = v; world.skyDome = false; },
+        // "classic" (bright 2006-style light, studs, cloudy sky) or "modern" (softer light, shadows)
+        get style() { return world.style; }, set style(v) { touch(); world.style = String(v).toLowerCase() === 'modern' ? 'modern' : 'classic'; },
         get fog() { return world.fog; }, set fog(v) { touch(); world.fog = +v || 0; },
         get floor() { return world.floor; }, set floor(v) { world.floor = +v || 0; },
         get things() { return world.things.slice(); },
