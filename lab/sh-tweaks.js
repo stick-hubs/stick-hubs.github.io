@@ -29,22 +29,30 @@
       v.runtime.on('PROJECT_RUN_STOP', function () { document.querySelectorAll('.sh-run').forEach(function (x) { x.classList.remove('sh-on'); x.lastChild.textContent = 'Run'; }); });
     }
   }
-  // a square box around the game screen (the game keeps its shape, with dark bars above and below, like the old Flash games)
-  function squareBox() {
-    var stage = document.querySelector('[class*="stage_stage_"]:not([class*="stage_stage-"])');
-    if (!stage || document.fullscreenElement || /full-screen|fullscreen/i.test(stage.className)) { if (stage) stage.style.padding = ''; return; }
-    var canvas = stage.querySelector('canvas');
-    if (!canvas) return;
-    var w = canvas.offsetWidth, h = canvas.offsetHeight;
-    if (!w || !h) return;
-    var pad = Math.max(0, Math.round((w - h) / 2));
-    if (stage.__shPad === pad) return;
-    stage.__shPad = pad;
-    stage.style.boxSizing = 'content-box';
-    stage.style.paddingTop = stage.style.paddingBottom = pad + 'px';
-    stage.style.background = '#111';
+  // New projects get a square stage (480 × 480), like the old Flash games. Games saved with another size keep it.
+  function isBlankProject(v) {
+    var t = v.runtime.targets.filter(function (x) { return x.isOriginal; });
+    if (t.length !== 2) return false;
+    var sprite = t[1];
+    if (Object.keys(sprite.blocks._blocks || {}).length || Object.keys(t[0].blocks._blocks || {}).length) return false;
+    if (sprite.comments && Object.keys(sprite.comments).length) return false;
+    return sprite.getName() === 'Sprite1';
   }
-  new MutationObserver(function () { addButton(); squareBox(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
-  window.addEventListener('resize', squareBox);
+  function squareStage() {
+    var v = vm();
+    if (!v || !v.setStageSize || !v.runtime) return;
+    if (v.runtime.stageWidth === v.runtime.stageHeight) return;
+    if (isBlankProject(v)) v.setStageSize(480, 480);
+  }
+  var hooked = null;
+  function hookVm() {
+    var v = vm();
+    if (!v || hooked === v) return;
+    hooked = v;
+    var later = function () { [50, 400, 1200, 2500].forEach(function (ms) { setTimeout(squareStage, ms); }); };
+    v.on('PROJECT_LOADED', later);
+    later();
+  }
+  new MutationObserver(function () { addButton(); hookVm(); }).observe(document.documentElement, { childList: true, subtree: true });
   addButton();
 })();
