@@ -1,18 +1,21 @@
-// Dark mode for Stick Hubs. Loads early (in <head>) so pages don't flash white.
-// Remembers your choice; if you never chose, it follows your computer's light/dark setting.
+// Looks for Stick Hubs. Signed-out visitors always see the normal light Aero look.
+// Signed-in people can pick a look in Your account → Appearance: Light, Dark, and Windows XP style looks
+// (Luna Blue, Olive Green, Silver), Royale and Classic. Loads early (in <head>) so pages don't flash.
 (function () {
   var KEY = 'stick-hubs-theme';
+  var SKINS = ['luna', 'olive', 'silver', 'royale', 'classic'];
+  var LOOKS = ['light', 'dark'].concat(SKINS);
   var root = document.documentElement;
-  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function system() { return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-  function current() { return saved() || system(); }
-  function apply(t) { root.setAttribute('data-theme', t); root.style.colorScheme = t; }
-  apply(current());
-  if (window.matchMedia) {
-    var mq = matchMedia('(prefers-color-scheme: dark)');
-    var follow = function () { if (!saved()) { apply(system()); paint(); startScanning(); } };
-    if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
+  function signedIn() { try { return !!localStorage.getItem('stick-hubs-session'); } catch (e) { return false; } }
+  function saved() { try { var v = localStorage.getItem(KEY); return LOOKS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+  function current() { return signedIn() ? (saved() || 'light') : 'light'; }
+  function apply(look) {
+    var t = look === 'dark' ? 'dark' : 'light';
+    root.setAttribute('data-theme', t); root.style.colorScheme = t;
+    if (SKINS.indexOf(look) >= 0) root.setAttribute('data-skin', look); else root.removeAttribute('data-skin');
   }
+  apply(current());
+  function paint() { /* no switch button any more: the look is picked in account settings */ }
 
   // Pages have their own styles too. In dark mode, find boxes that are still light and text that is still
   // dark, and mark them so classic.css can darken them.
@@ -64,40 +67,24 @@
       startScanning.mo.observe(document.body, { childList: true, subtree: true });
     }
   }
-  var btn;
-  function paint() {
-    if (!btn) return;
-    var dark = root.getAttribute('data-theme') === 'dark';
-    btn.innerHTML = dark ? '☀️' : '🌙';
-    btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-    btn.setAttribute('aria-label', btn.title);
-  }
-  function place() {
-    var side = document.querySelector('.sm-side');
-    if (!side || side.querySelector('.sm-theme')) return;
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sm-theme';
-    btn.addEventListener('click', function () {
-      var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(KEY, t); } catch (e) { /* private mode */ }
+  window.StickTheme = {
+    looks: LOOKS,
+    get: current,
+    signedIn: signedIn,
+    set: function (look) {
+      if (LOOKS.indexOf(look) < 0) return;
+      try { localStorage.setItem(KEY, look); } catch (e) { /* private mode */ }
       root.classList.add('theme-anim');
-      apply(t); paint();
-      if (t === 'dark') { startScanning(); if (window.SH && SH.claimBadge) SH.claimBadge('dark-side'); }
+      apply(current());
+      if (look === 'dark') { startScanning(); if (window.SH && SH.claimBadge) SH.claimBadge('dark-side'); }
       setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
-    });
-    var lang = side.querySelector('.sm-lang');
-    if (lang) side.insertBefore(btn, lang); else side.appendChild(btn);
-    paint();
-  }
-  window.StickTheme = { set: function (t) { try { localStorage.setItem(KEY, t); } catch (e) {} apply(t); paint(); }, get: current };
-  function ready() { place(); setTimeout(place, 300); startScanning(); }
+    },
+    refresh: function () { apply(current()); if (root.getAttribute('data-theme') === 'dark') startScanning(); }
+  };
+  // signing in or out in another tab changes the look here too
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === 'stick-hubs-session') StickTheme.refresh(); });
+  function ready() { apply(current()); startScanning(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
   else ready();
   window.addEventListener('load', function () { if (root.getAttribute('data-theme') === 'dark') startScanning(); });
-  // the language box may be added after us: keep the moon button just before it
-  setTimeout(function () {
-    var side = document.querySelector('.sm-side'), lang = side && side.querySelector('.sm-lang');
-    if (btn && lang && btn.nextSibling !== lang) side.insertBefore(btn, lang);
-  }, 800);
 })();

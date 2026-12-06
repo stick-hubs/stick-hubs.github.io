@@ -509,3 +509,101 @@ html[data-theme="dark"] .badge.locked { border-color: #34465f; background: linea
 html[data-theme="dark"] .badge.locked b, html[data-theme="dark"] .badge.locked small { color: #7d8ba0; }
 /* let the red count bubbles stick out of the round buttons */
 .sm-side .sm-friends, .sm-side .sm-bell .sm-bell-btn { overflow: visible; }
+
+/* ==========================================================
+   Extra looks for signed-in people (html[data-skin], set by theme.js):
+   Windows XP style Luna Blue, Olive Green and Silver, plus Royale and Classic.
+   Each look sets a few colours; the shared rules below use them.
+   ========================================================== */
+html[data-skin="luna"] {
+  --sk-desktop: linear-gradient(180deg, #2e6fd8 0%, #5d9cec 35%, #9fcaf3 58%, #7cc05a 60%, #4c9a34 80%, #3a7f27 100%);
+  --sk-bar: linear-gradient(180deg, #3b8cf5 0%, #0a5fe8 9%, #0055e5 45%, #0a62f0 85%, #0049c9 94%, #003bb0 100%);
+  --sk-bar-line: #0831a5; --sk-frame: #ece9d8; --sk-accent: #1949b4; --sk-link: #0b4fc4; --sk-line: #c9c3a7; --sk-soft: #f4f2e8;
+  --sk-btn: linear-gradient(180deg, #ffffff 0%, #f5f4ee 45%, #ebe8dc 80%, #d8d2c2 100%); --sk-btn-line: #003c74;
+  --sk-btn-hover: linear-gradient(180deg, #fffdf4 0%, #fff6dc 45%, #fbe8b4 80%, #f2d28a 100%);
+  --sk-go: linear-gradient(180deg, #6bc25c 0%, #3c9a2f 45%, #2f8a23 85%, #26741c 100%); --sk-go-line: #1f5d17;
+  --sk-cur: linear-gradient(180deg, #ffffff 0%, #e9f1ff 50%, #cfe0ff 100%); --sk-cur-text: #0a3aa0; --sk-bar-text: #ffffff;
+  --sk-hero: linear-gradient(180deg, #ffffff 0%, #f4f2e8 100%); --sk-font: Tahoma, "Segoe UI", Verdana, sans-serif; --sk-radius: 8px 8px 0 0;
+}
+html[data-skin="olive"] {
+  --sk-desktop: linear-gradient(180deg, #8ea765 0%, #b4c88f 40%, #cdd9b0 58%, #8aa356 60%, #6f8a3d 82%, #5a7330 100%);
+  --sk-bar: linear-gradient(180deg, #c9d8a6 0%, #a9c27a 12%, #94b062 48%, #8aa957 85%, #758f45 100%);
+  --sk-bar-line: #5d7341; --sk-frame: #ece9d8; --sk-accent: #4f6a24; --sk-link: #4a6a1c; --sk-line: #c5c7a4; --sk-soft: #f2f3e6;
+  --sk-btn: linear-gradient(180deg, #ffffff 0%, #f5f4ee 45%, #ebe8dc 80%, #d8d2c2 100%); --sk-btn-line: #5d7341;
+  --sk-btn-hover: linear-gradient(180deg, #fbfdf2 0%, #eef5d9 45%, #dce9b4 80%, #c7da8d 100%);
+  --sk-go: linear-gradient(180deg, #b0c97a 0%, #85a64a 45%, #6f9036 85%, #5d7a2b 100%); --sk-go-line: #4b6224;
+  --sk-cur: linear-gradient(180deg, #ffffff 0%, #f4f8e6 50%, #e3ecc4 100%); --sk-cur-text: #3f561a; --sk-bar-text: #ffffff;
+  --sk-hero: linear-gradient(180deg, #ffffff 0%, #f2f3e6 100%); --sk-font: Tahoma, "Segoe UI", Verdana, sans-serif; --sk-radius: 8px 8px 0 0;
+}
+html[data-skin="silver"] {
+  --sk-desktop: linear-gradient(180deg, #8f92ad 0%, #b9bbd0 45%, #d9dae6 70%, #a7a9bf 100%);
+  --sk-bar: linear-gradient(180deg, #ffffff 0%, #ebebf1 12%, #d3d3df 48%, #c3c3d3 85%, #a8a8be 100%);
+  --sk-bar-line: #8a8aa6; --sk-frame: #e0dfe3; --sk-accent: #3d3d6b; --sk-link: #2f4fa0; --sk-line: #c4c3cf; --sk-soft: #f1f1f5;
+  --sk-btn: linear-gradient(180deg, #ffffff 0%, #f4f4f7 45%, #e3e3ea 80%, #cfcfda 100%); --sk-btn-line: #6f6f8f;
+  --sk-btn-hover: linear-gradient(180deg, #ffffff 0%, #f7f2e2 45%, #f1e1b0 80%, #e6cc80 100%);
+  --sk-go: linear-gradient(180deg, #a6a9c4 0%, #7d80a3 45%, #696c91 85%, #5a5d80 100%); --sk-go-line: #4a4c6c;
+  --sk-cur: linear-gradient(180deg, #ffffff 0%, #fbf6e6 50%, #f2e2b4 100%); --sk-cur-text: #2a2a4a; --sk-bar-text: #26264a;
+  --sk-hero: linear-gradient(180deg, #ffffff 0%, #f1f1f5 100%); --sk-font: Tahoma, "Segoe UI", Verdana, sans-serif; --sk-radius: 8px 8px 0 0;
+}
+html[data-skin="royale"] {
+  --sk-desktop: linear-gradient(180deg, #0d2357 0%, #1b3d86 40%, #2f5fb7 75%, #4a7fd1 100%);
+  --sk-bar: linear-gradient(180deg, #7ea6ec 0%, #3c6fd0 12%, #2556b8 48%, #2a5fc4 85%, #183f94 100%);
+  --sk-bar-line: #0c2a6e; --sk-frame: #ebe9ed; --sk-accent: #1d47a3; --sk-link: #1d4fbf; --sk-line: #c9c7d2; --sk-soft: #f3f2f6;
+  --sk-btn: linear-gradient(180deg, #ffffff 0%, #f5f5f8 45%, #e6e6ee 80%, #d0d0dc 100%); --sk-btn-line: #24429a;
+  --sk-btn-hover: linear-gradient(180deg, #ffffff 0%, #eaf1ff 45%, #cfe0ff 80%, #a9c5f5 100%);
+  --sk-go: linear-gradient(180deg, #7ccf6e 0%, #3fa63a 45%, #2f8f2b 85%, #237822 100%); --sk-go-line: #1d5e1b;
+  --sk-cur: linear-gradient(180deg, #ffffff 0%, #eef3ff 50%, #d3e1fb 100%); --sk-cur-text: #183f94; --sk-bar-text: #ffffff;
+  --sk-hero: linear-gradient(180deg, #ffffff 0%, #f3f2f6 100%); --sk-font: "Segoe UI", Tahoma, Verdana, sans-serif; --sk-radius: 8px 8px 0 0;
+}
+html[data-skin="classic"] {
+  --sk-desktop: #008080;
+  --sk-bar: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  --sk-bar-line: #000000; --sk-frame: #c0c0c0; --sk-accent: #000080; --sk-link: #0000ee; --sk-line: #808080; --sk-soft: #d4d0c8;
+  --sk-btn: #c0c0c0; --sk-btn-line: #000000; --sk-btn-hover: #d4d0c8;
+  --sk-go: #c0c0c0; --sk-go-line: #000000;
+  --sk-cur: #c0c0c0; --sk-cur-text: #000000; --sk-bar-text: #ffffff;
+  --sk-hero: #d4d0c8; --sk-font: Tahoma, "MS Sans Serif", Arial, sans-serif; --sk-radius: 0;
+}
+
+html[data-skin] {
+  --c-blue: var(--sk-accent); --c-link: var(--sk-link); --c-line: var(--sk-line); --c-soft: var(--sk-soft); --gold: var(--sk-accent);
+  --aero-btn: var(--sk-btn); --aero-btn-hover: var(--sk-btn-hover); --aero-blue: var(--sk-go); --aero-blue-hover: var(--sk-go);
+  --aero-glass: var(--sk-frame); --aero-shine: inset 0 1px 0 rgba(255,255,255,.8);
+  --display: var(--sk-font); --body: var(--sk-font);
+  background: var(--sk-desktop); background-attachment: fixed;
+}
+html[data-skin] body { font-family: var(--sk-font); }
+html[data-skin] a { color: var(--sk-link); }
+html[data-skin] .sm-side { background: var(--sk-frame); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: var(--sk-radius); border-color: var(--sk-bar-line); }
+html[data-skin] .sm-page { background: #ffffff; border-color: var(--sk-bar-line); }
+html[data-skin] .sm-brand b { color: var(--sk-accent); text-shadow: 0 1px 0 #ffffff; }
+html[data-skin] .sm-brand svg path:not([stroke="#fff"]) { stroke: var(--sk-accent); }
+html[data-skin] .sm-brand svg circle { fill: var(--sk-accent); }
+html[data-skin] .sm-side .sm-nav { background: var(--sk-bar); border-top-color: var(--sk-bar-line); border-bottom-color: var(--sk-bar-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+html[data-skin] .sm-link { color: var(--sk-bar-text); border-left-color: rgba(255,255,255,.4); }
+html[data-skin="silver"] .sm-link { text-shadow: 0 1px 0 #ffffff; border-left-color: rgba(80,80,120,.3); }
+html[data-skin] .sm-link:hover { color: var(--sk-bar-text); }
+html[data-skin] .sm-link[aria-current="page"] { background: var(--sk-cur); color: var(--sk-cur-text); text-shadow: none; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--sk-bar-line); }
+html[data-skin] .btn, html[data-skin] a.btn, html[data-skin] .vbtn, html[data-skin] .watch, html[data-skin] .copy button { color: #1b1b1b; background: var(--sk-btn); border-color: var(--sk-btn-line); border-radius: 3px; }
+html[data-skin] .btn:hover, html[data-skin] .vbtn:hover, html[data-skin] .watch:hover { color: #1b1b1b; background: var(--sk-btn-hover); border-color: var(--sk-btn-line); box-shadow: inset 0 1px 0 #fff; }
+html[data-skin] .btn.play, html[data-skin] .card .btn.play, html[data-skin] .sm-side .sm-cta { color: #ffffff; background: var(--sk-go); border-color: var(--sk-go-line); text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+html[data-skin] .btn.play:hover, html[data-skin] .sm-side .sm-cta:hover { filter: brightness(1.08); background: var(--sk-go); }
+html[data-skin] .hero { background: var(--sk-hero); border-color: var(--sk-line); }
+html[data-skin] .hero h1, html[data-skin] section h2, html[data-skin] h3 { color: var(--sk-accent); }
+html[data-skin] .card, html[data-skin] .tile, html[data-skin] .topic, html[data-skin] .unit, html[data-skin] .chapter, html[data-skin] .ver, html[data-skin] .ctrl, html[data-skin] .steps li, html[data-skin] .tv-card { border-color: var(--sk-line); }
+html[data-skin] .tile:hover, html[data-skin] .card:hover { border-color: var(--sk-btn-line); box-shadow: 0 1px 4px rgba(0,0,0,.15); background: var(--sk-soft); }
+html[data-skin] .tile svg { color: var(--sk-accent); }
+html[data-skin] .band { background: var(--sk-soft); border-color: var(--sk-line); }
+html[data-skin] footer { background: var(--sk-frame); border-color: var(--sk-line); color: #444; }
+html[data-skin] .eyebrow, html[data-skin] .tag { background: var(--sk-go); border-color: var(--sk-go-line); color: #fff; }
+/* Classic: flat grey, sharp corners and raised 3D edges */
+html[data-skin="classic"] .sm-side, html[data-skin="classic"] .sm-page { box-shadow: inset -1px -1px 0 #404040, inset 1px 1px 0 #ffffff, 0 0 0 1px #000; border-radius: 0; }
+html[data-skin="classic"] .sm-page { background: #c0c0c0; }
+html[data-skin="classic"] .card, html[data-skin="classic"] .tile, html[data-skin="classic"] .topic, html[data-skin="classic"] .unit, html[data-skin="classic"] .chapter,
+html[data-skin="classic"] .ver, html[data-skin="classic"] .ctrl, html[data-skin="classic"] .steps li, html[data-skin="classic"] .tv-card { background: #ffffff; border-radius: 0; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf; border-color: #000; }
+html[data-skin="classic"] .btn, html[data-skin="classic"] a.btn, html[data-skin="classic"] .vbtn, html[data-skin="classic"] .copy button,
+html[data-skin="classic"] .btn.play, html[data-skin="classic"] .sm-side .sm-cta { color: #000; text-shadow: none; border-radius: 0; border: 1px solid #000; box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #ffffff; }
+html[data-skin="classic"] .btn:active { box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #ffffff; }
+html[data-skin="classic"] .sm-link[aria-current="page"] { box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #ffffff; }
+html[data-skin="classic"] .band, html[data-skin="classic"] .hero, html[data-skin="classic"] footer { background: #c0c0c0; }
+html[data-skin="classic"] p { color: #000; }

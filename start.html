@@ -95,7 +95,6 @@
 <div class="top">
   <a class="brand" href="index.html"><svg width="22" height="28" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 34 L12 54 M20 34 L28 54 M20 15 V34 M20 20 L31 27" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="20" cy="9" r="7.5" fill="#fff"/></svg>Stick Hubs</a>
   <span class="sp"></span>
-  <button class="glassbtn" id="themebtn" type="button">🌙</button>
   <a class="glassbtn" id="acct" href="account.html">Sign in</a>
 </div>
 <main>
@@ -155,11 +154,7 @@
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  // ---------------------------------------------------------------- theme button
-  var tb = $('themebtn');
-  function paintTheme() { var d = document.documentElement.getAttribute('data-theme') === 'dark'; tb.textContent = d ? '☀️' : '🌙'; tb.title = d ? 'Light mode' : 'Dark mode'; }
-  tb.addEventListener('click', function () { StickTheme.set(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); paintTheme(); });
-  paintTheme();
+  // light and dark mode are picked in Your account → Appearance (for signed-in people)
 
   // ---------------------------------------------------------------- clock
   var lang = navigator.language || 'en';

@@ -105,6 +105,17 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   .sm-side.open .sm-cta { display: flex; margin-top: 10px; }
   .sm-page { margin-left: 0; }
 }
+.acc-looks { margin-top: 18px; }
+.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
+.look { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.look:hover { border-color: #8ea4c1; }
+.look.on { border-color: #2a6ab8; background: rgba(42,106,184,.08); }
+.look .win { height: 84px; border-radius: 6px 6px 2px 2px; overflow: hidden; border: 1px solid rgba(0,0,0,.35); display: flex; flex-direction: column; }
+.look .bar { height: 18px; }
+.look .body { flex: 1; display: flex; gap: 5px; padding: 7px; }
+.look .body i { display: block; flex: 1; border-radius: 2px; }
+.look b { font-size: 13px; }
+.look small { font-size: 11px; opacity: .75; }
 </style>
 <script src="lang.js" defer></script>
 <script src="account.js" defer></script>
@@ -181,6 +192,11 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
           <span class="acc-saved" id="acc-saved" hidden>Saved!</span>
         </div>
       </div>
+    </div>
+    <div class="acc-panel acc-looks">
+      <h2>Appearance</h2>
+      <p class="acc-note">Pick how Stick Hubs looks for you. Only you see it, on this computer or phone.</p>
+      <div class="look-grid" id="acc-looks"></div>
     </div>
     <div class="acc-row acc-bottom">
       <a class="btn ghost" id="acc-view">View my public profile</a>
@@ -296,6 +312,32 @@ document.addEventListener('DOMContentLoaded', function () {
   $('acc-avatar-reset').onclick = function () { upload('avatar', null); };
   $('acc-banner-remove').onclick = function () { upload('banner', null); };
   $('acc-signin-btn').onclick = function () { SH.signIn(); };
+
+  // ---------------------------------------------------------------- Appearance (signed in only)
+  var LOOKS = [
+    ['light', 'Light', 'Windows 7 Aero', 'linear-gradient(180deg,#a3d2f7,#2a6ab8 50%,#3283d6)', '#ffffff', '#dbe9f7', 'linear-gradient(180deg,#2b6cb5,#a9d2f3)'],
+    ['dark', 'Dark', 'Aero dark glass', 'linear-gradient(180deg,#3a6aa8,#123661 50%,#1b4677)', '#1c2738', '#223047', 'linear-gradient(180deg,#08142a,#1d3f6c)'],
+    ['luna', 'Luna Blue', 'Windows XP style', 'linear-gradient(180deg,#3b8cf5,#0055e5 45%,#003bb0)', '#ece9d8', '#ffffff', 'linear-gradient(180deg,#5d9cec,#9fcaf3 58%,#7cc05a 60%,#3a7f27)'],
+    ['olive', 'Olive Green', 'Windows XP style', 'linear-gradient(180deg,#c9d8a6,#94b062 48%,#758f45)', '#ece9d8', '#ffffff', 'linear-gradient(180deg,#b4c88f,#cdd9b0 58%,#8aa356 60%,#5a7330)'],
+    ['silver', 'Silver', 'Windows XP style', 'linear-gradient(180deg,#ffffff,#d3d3df 48%,#a8a8be)', '#e0dfe3', '#ffffff', 'linear-gradient(180deg,#8f92ad,#d9dae6)'],
+    ['royale', 'Royale', 'Media Center style', 'linear-gradient(180deg,#7ea6ec,#2556b8 48%,#183f94)', '#ebe9ed', '#ffffff', 'linear-gradient(180deg,#0d2357,#4a7fd1)'],
+    ['classic', 'Classic', 'Windows 98 style', 'linear-gradient(90deg,#000080,#1084d0)', '#c0c0c0', '#ffffff', '#008080']
+  ];
+  function drawLooks() {
+    var box = $('acc-looks'); if (!box || !window.StickTheme) return;
+    var cur = StickTheme.get();
+    box.innerHTML = LOOKS.map(function (l) {
+      return '<button type="button" class="look' + (l[0] === cur ? ' on' : '') + '" data-look="' + l[0] + '" aria-pressed="' + (l[0] === cur) + '">' +
+        '<span class="win" style="background:' + l[6] + '"><span class="bar" style="background:' + l[3] + '"></span>' +
+        '<span class="body" style="background:' + l[4] + '"><i style="background:' + l[5] + '"></i><i style="background:' + l[5] + '"></i></span></span>' +
+        '<b>' + l[1] + '</b><small>' + l[2] + '</small></button>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.look'); if (!b) return;
+    StickTheme.set(b.getAttribute('data-look')); drawLooks();
+  });
+  drawLooks();
   $('acc-signout').onclick = function () { SH.signOut().then(function () { location.reload(); }); };
 
   SH.accountsOn().then(function (on) {
