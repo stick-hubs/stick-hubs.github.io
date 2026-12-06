@@ -426,6 +426,10 @@
       },
       // the thing under a point on the screen (like the mouse), or null
       thingAt: function (x, y) { if (x && typeof x === 'object') { y = x.y; x = x.x; } return hooks.pick ? hooks.pick(+x || 0, +y || 0) : null; },
+      // the spot on the ground under a screen point (like the mouse): {x, y, z}, or null
+      groundAt: function (x, y) { if (x && typeof x === 'object') { y = x.y; x = x.x; } return hooks.ground ? hooks.ground(+x || 0, +y || 0) : null; },
+      // where a 3D point (or a thing) shows on the screen: {x, y}, or null when it's behind the camera
+      toScreen: function (x, y, z) { var t = pos3(x, y, z); return hooks.project ? hooks.project(t.x, t.y, t.z) : null; },
       world: {
         get sky() { return world.sky; }, set sky(v) { touch(); world.sky = v; world.skyDome = false; },
         // "classic" (bright 2006-style light, studs, cloudy sky) or "modern" (softer light, shadows)
@@ -443,6 +447,7 @@
   var GLOBALS3D = {
     Box: { fn: 'rest', ret: 'any' }, Ball: { fn: 'rest', ret: 'any' }, Cylinder: { fn: 'rest', ret: 'any' }, Cone: { fn: 'rest', ret: 'any' },
     Stickman3D: { fn: 'rest', ret: 'any' }, Ground: { fn: 'rest', ret: 'any' }, Tree: { fn: 'rest', ret: 'any' }, thingAt: { fn: 'rest', ret: 'any' },
+    groundAt: { fn: 'rest', ret: 'any' }, toScreen: { fn: 'rest', ret: 'any' },
     camera: 'any', world: 'any'
   };
 
@@ -507,6 +512,18 @@
   };
   // the nearest thing under a screen point (checks each thing's middle and size on screen)
   Stage3D.prototype.pick = function (mx, my) { return pickIn(this.world, this.r, mx, my); };
+  // where a point on the screen (stage coordinates) lands on the ground, or null (looking at the sky)
+  function groundIn(world, r, sx, sy) {
+    var c = world.cam, aspect = (r && r.aspect) || W / H;
+    var fx = c.tx - c.x, fy = c.ty - c.y, fz = c.tz - c.z, l = Math.hypot(fx, fy, fz) || 1; fx /= l; fy /= l; fz /= l;
+    var rx = -fz, rz = fx, rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;           // right = forward x up
+    var ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;                           // up = right x forward
+    var t = Math.tan(c.fov * D2R / 2), nx = sx / (W / 2), ny = sy / (W / aspect / 2);
+    var dx = fx + rx * nx * t * aspect + ux * ny * t, dy = fy + uy * ny * t, dz = fz + rz * nx * t * aspect + uz * ny * t;
+    if (dy >= -1e-6) return null;
+    var k = (world.floor - c.y) / dy;
+    return { x: c.x + dx * k, y: world.floor, z: c.z + dz * k };
+  }
   function pickIn(world, r, mx, my) {
     var best = null, bestD = Infinity;
     world.things.forEach(function (t) {
@@ -521,11 +538,13 @@
   Stage3D.prototype.reset = function () { this.world.reset(); this.keys = {}; };
   Stage3D.prototype.api = function () {
     var stage = this, world = this.world;
-    var api = makeApi(world, { pick: function (x, y) { return pickIn(world, stage.r, x, y); } });
+    var api = makeApi(world, { pick: function (x, y) { return pickIn(world, stage.r, x, y); },
+      ground: function (x, y) { return groundIn(world, stage.r, x, y); }, project: function (x, y, z) { return stage.r ? stage.r.project(x, y, z) : null; } });
     api.Text = function (text, x, y, size) {
       var t = { text: text, x: x || 0, y: y || 0, size: size || 22, color: '#ffffff', visible: true, remove: function () { var i = world.texts.indexOf(t); if (i >= 0) world.texts.splice(i, 1); } };
       world.texts.push(t); return t;
     };
+    api.Bar = function (x, y, w, h, color) { return makeBar(world, x, y, w, h, color); };
     api.key = function (name) { return !!stage.keys[String(name).toLowerCase()]; };
     api.mouse = stage.mouse;
     api.beep = function (freq, secs) {
@@ -588,13 +607,26 @@
     this.world.render(this.r, this.cv.width, this.cv.height);
     drawHud(this.hud, this.world, this.r);
   };
+  // a bar or box drawn on top of the 3D view: Bar(x, y, width, height, color). bar.value (0..1) is how full it is.
+  function makeBar(world, x, y, w, h, color) {
+    var b = { kind: 'bar', x: +x || 0, y: +y || 0, w: +w || 60, h: +h || 6, color: color || '#3cb22c', back: 'rgba(0,0,0,.55)', border: 'rgba(0,0,0,.8)', value: 1, visible: true,
+      text: '', remove: function () { var i = world.texts.indexOf(b); if (i >= 0) world.texts.splice(i, 1); } };
+    world.texts.push(b); return b;
+  }
   function drawHud(hud, world, r) {
     var c = hud.getContext('2d'), w = hud.width, h = hud.height, sc = w / W;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
     c.setTransform(sc, 0, 0, sc, w / 2, h / 2);
     world.texts.forEach(function (t) {
       if (!t.visible) return;
-      c.font = 'bold ' + t.size + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (t.kind === 'bar') {
+        var bx = t.x - t.w / 2, by = -t.y - t.h / 2, v = Math.max(0, Math.min(1, +t.value || 0));
+        if (t.back) { c.fillStyle = t.back; c.fillRect(bx, by, t.w, t.h); }
+        if (v > 0) { c.fillStyle = t.color; c.fillRect(bx, by, t.w * v, t.h); }
+        if (t.border) { c.lineWidth = 1; c.strokeStyle = t.border; c.strokeRect(bx, by, t.w, t.h); }
+        return;
+      }
+      c.font = (t.bold === false ? '' : 'bold ') + t.size + 'px system-ui, sans-serif'; c.textAlign = t.align || 'center'; c.textBaseline = 'middle';
       c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(show(t.text), t.x, -t.y);
       c.fillStyle = t.color; c.fillText(show(t.text), t.x, -t.y);
     });
@@ -616,12 +648,14 @@
   function Layer(vm) {
     this.vm = vm; this.world = new World(); this.on = false;
     var self = this;
-    this.api = makeApi(this.world, { touch: function () { self.ensure(); }, pick: function (x, y) { return self.r ? pickIn(self.world, self.r, x, y) : null; } });
+    this.api = makeApi(this.world, { touch: function () { self.ensure(); }, pick: function (x, y) { return self.r ? pickIn(self.world, self.r, x, y) : null; },
+      ground: function (x, y) { return groundIn(self.world, self.r, x, y); }, project: function (x, y, z) { return self.r ? self.r.project(x, y, z) : null; } });
     this.api.Text = function (text, x, y, size) {
       self.ensure();
       var t = { text: text, x: x || 0, y: y || 0, size: size || 22, color: '#ffffff', visible: true, remove: function () { var i = self.world.texts.indexOf(t); if (i >= 0) self.world.texts.splice(i, 1); } };
       self.world.texts.push(t); return t;
     };
+    this.api.Bar = function (x, y, w, h, color) { self.ensure(); return makeBar(self.world, x, y, w, h, color); };
     var rt = vm.runtime;
     rt.on('PROJECT_STOP_ALL', function () { self.world.reset(); self.hide(); });
   }
@@ -666,8 +700,8 @@
     if (!l) { l = new Layer(vm); if (layers) layers.set(vm, l); }
     return l;
   }
-  var NAMES3D = Object.keys(GLOBALS3D).concat(['Text']);
-  function addGlobals(G) { NAMES3D.forEach(function (k) { if (!G[k]) G[k] = k === 'Text' ? { fn: 'rest', ret: 'any' } : GLOBALS3D[k]; }); }
+  var NAMES3D = Object.keys(GLOBALS3D).concat(['Text', 'Bar']);
+  function addGlobals(G) { NAMES3D.forEach(function (k) { if (!G[k]) G[k] = k === 'Text' || k === 'Bar' ? { fn: 'rest', ret: 'any' } : GLOBALS3D[k]; }); }
   // give one BluePixel bridge (one per game engine) the 3D names
   function patchInstance(bridge) {
     if (!bridge || bridge.__has3d || typeof bridge.api !== 'function') return false;
