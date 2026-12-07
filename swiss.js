@@ -19,7 +19,7 @@
     ['Community', 'community.html', 'Play with friends and share.', 'community friends share'],
     ['Friends', 'friends.html', 'Add friends and chat with them.', 'friends chat message'],
     ['Your account', 'account.html', 'Sign in and change your profile.', 'account sign in login profile settings'],
-    ['Swiss', 'swiss.html', 'The Stick Hubs search engine.', 'swiss search engine']
+    ['Swiss', 'swiss/', 'The Stick Hubs search engine.', 'swiss search engine']
   ];
   var STOP = /^(the|a|an|of|in|on|for|to|and|is|what|how|who|where|me|my|please)$/i;
 
@@ -33,7 +33,7 @@
   var serverPromise = null;
   function server() {
     if (!serverPromise) {
-      serverPromise = fetch('lab/duo-config.json', { cache: 'no-cache' })
+      serverPromise = fetch('/lab/duo-config.json', { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
         .then(function (c) { return c.serverUrl ? c.serverUrl.replace(/\/$/, '') : null; });
     }
@@ -58,7 +58,7 @@
     opts = opts || {};
     var f = document.createElement('form');
     f.className = 'swiss-box' + (opts.big ? ' big' : '');
-    f.action = 'swiss.html'; f.method = 'get'; f.setAttribute('role', 'search');
+    f.action = '/swiss/'; f.method = 'get'; f.setAttribute('role', 'search');
     f.innerHTML = '<input type="search" name="q" autocomplete="off" aria-label="Search with Swiss" placeholder="Search with Swiss">' +
       '<button type="submit"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span>Search</span></button>';
     if (opts.value) f.q.value = opts.value;
@@ -66,11 +66,13 @@
   }
 
   // ------------------------------------------------------------ answer boxes
-  var WMO = { 0: ['Clear sky', '☀️'], 1: ['Mostly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Cloudy', '☁️'], 45: ['Fog', '🌫️'], 48: ['Fog', '🌫️'],
-    51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'], 61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'],
-    71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '❄️'], 80: ['Showers', '🌦️'], 81: ['Showers', '🌧️'], 82: ['Heavy showers', '⛈️'],
-    95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm', '⛈️'], 99: ['Thunderstorm', '⛈️'] };
-  function wmo(c) { return WMO[c] || ['', '🌡️']; }
+  // weather words and Windows 7 style icons (w7icons.js) for each Open-Meteo weather code
+  var WMO = { 0: ['Clear sky', 'sun'], 1: ['Mostly clear', 'partsun'], 2: ['Partly cloudy', 'partsun'], 3: ['Cloudy', 'cloud'], 45: ['Fog', 'fog'], 48: ['Fog', 'fog'],
+    51: ['Light drizzle', 'rain'], 53: ['Drizzle', 'rain'], 55: ['Heavy drizzle', 'rain'], 61: ['Light rain', 'rain'], 63: ['Rain', 'rain'], 65: ['Heavy rain', 'rain'],
+    71: ['Light snow', 'snow'], 73: ['Snow', 'snow'], 75: ['Heavy snow', 'snow'], 80: ['Showers', 'rain'], 81: ['Showers', 'rain'], 82: ['Heavy showers', 'storm'],
+    95: ['Thunderstorm', 'storm'], 96: ['Thunderstorm', 'storm'], 99: ['Thunderstorm', 'storm'] };
+  function ico(name, size) { return window.W7 ? W7.svg(name, size) : ''; }
+  function wmo(c) { var w = WMO[c] || ['', 'cloud']; return [w[0], ico(w[1], 30), ico(w[1], 56)]; }
 
   function geocode(place) {
     return getJson('https://geocoding-api.open-meteo.com/v1/search?count=1&language=' + lang() + '&name=' + encodeURIComponent(place))
@@ -78,7 +80,7 @@
   }
 
   function weatherBox(place) {
-    if (!place) return Promise.resolve('<div class="sw-card"><div><h3>Weather</h3><p>Add a city, for example <a href="swiss.html?q=weather+Jakarta">weather Jakarta</a>.</p></div></div>');
+    if (!place) return Promise.resolve('<div class="sw-card"><div><h3>Weather</h3><p>Add a city, for example <a href="/swiss/?q=weather+Jakarta">weather Jakarta</a>.</p></div></div>');
     return geocode(place).then(function (g) {
       if (!g) return '';
       return getJson('https://api.open-meteo.com/v1/forecast?latitude=' + g.latitude + '&longitude=' + g.longitude +
@@ -88,10 +90,10 @@
           for (var i = 0; i < w.daily.time.length; i++) {
             var day = new Date(w.daily.time[i] + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' });
             days += '<div class="sw-day"><b>' + esc(i ? day : 'Today') + '</b><span class="sw-emoji">' + wmo(w.daily.weather_code[i])[1] + '</span>' +
-              Math.round(w.daily.temperature_2m_max[i]) + '° / ' + Math.round(w.daily.temperature_2m_min[i]) + '°<small>💧 ' + (w.daily.precipitation_probability_max[i] || 0) + '%</small></div>';
+              Math.round(w.daily.temperature_2m_max[i]) + '° / ' + Math.round(w.daily.temperature_2m_min[i]) + '°<small>' + ico('drop', 12) + ' ' + (w.daily.precipitation_probability_max[i] || 0) + '%</small></div>';
           }
           return '<div class="sw-card sw-weather"><div style="flex:1"><h3>Weather in ' + esc(g.name) + (g.country ? ', ' + esc(g.country) : '') + '</h3>' +
-            '<div class="sw-now"><span class="sw-big-emoji">' + now[1] + '</span><span class="sw-temp">' + Math.round(c.temperature_2m) + '°C</span><span>' + esc(now[0]) +
+            '<div class="sw-now"><span class="sw-big-emoji">' + now[2] + '</span><span class="sw-temp">' + Math.round(c.temperature_2m) + '°C</span><span>' + esc(now[0]) +
             '<br><small>Wind ' + Math.round(c.wind_speed_10m) + ' km/h · Humidity ' + c.relative_humidity_2m + '%</small></span></div>' +
             '<div class="sw-days">' + days + '</div><p class="sw-src">Weather from Open-Meteo</p></div></div>';
         });
@@ -109,7 +111,7 @@
         }).join('') + '</ol>';
       }).join('');
       return '<div class="sw-card"><div><h3>' + esc(e.word) + ' <small class="sw-phon">' + esc(phon) + '</small>' +
-        (audio ? ' <button type="button" class="sw-say" data-audio="' + esc(audio) + '" aria-label="Hear it">🔊</button>' : '') + '</h3>' + parts +
+        (audio ? ' <button type="button" class="sw-say" data-audio="' + esc(audio) + '" aria-label="Hear it">' + ico('speaker', 20) + '</button>' : '') + '</h3>' + parts +
         '<p class="sw-src">Dictionary from Free Dictionary API (Wiktionary)</p></div></div>';
     }).catch(function () { return ''; });
   }
@@ -119,7 +121,7 @@
       var docs = (d.docs || []).filter(function (b) { return b.title; }).slice(0, 5);
       if (!docs.length) return '';
       return '<div class="sw-card sw-books-card"><div style="flex:1"><h3>Books</h3><div class="sw-books">' + docs.map(function (b) {
-        var cover = b.cover_i ? '<img src="https://covers.openlibrary.org/b/id/' + b.cover_i + '-M.jpg" alt="" loading="lazy">' : '<span class="sw-nocover">📖</span>';
+        var cover = b.cover_i ? '<img src="https://covers.openlibrary.org/b/id/' + b.cover_i + '-M.jpg" alt="" loading="lazy">' : '<span class="sw-nocover">' + ico('book', 40) + '</span>';
         return '<a href="https://openlibrary.org' + esc(b.key) + '" target="_blank" rel="noopener">' + cover + '<b>' + esc(b.title) + '</b><small>' +
           esc((b.author_name || []).slice(0, 2).join(', ')) + (b.first_publish_year ? ' · ' + b.first_publish_year : '') + '</small></a>';
       }).join('') + '</div><p class="sw-src">Books from Open Library</p></div></div>';
@@ -413,7 +415,7 @@
   function suggestForm() {
     return '<details class="sw-suggest"><summary>Know a good website Swiss should read?</summary>' +
       '<form id="sw-sug"><input type="text" name="url" placeholder="example.com" aria-label="Website address" required> <button class="btn" type="submit">Suggest</button></form><p id="sw-sug-msg" class="sw-wait"></p>' +
-      '<p class="sw-src">SwissBot only reads websites the owner has checked, so Swiss stays safe for everyone. <a href="swiss-bot.html">About SwissBot</a></p></details>';
+      '<p class="sw-src">SwissBot only reads websites the owner has checked, so Swiss stays safe for everyone. <a href="/swiss-bot.html">About SwissBot</a></p></details>';
   }
 
   function wireSuggest() {
@@ -456,5 +458,8 @@
     }).catch(function () {});
   }
 
-  window.Swiss = { box: box, results: results, stats: stats, server: server, calc: calc, siteMatches: siteMatches, typedAddress: typedAddress };
+  window.Swiss = { box: box, results: results, stats: stats, server: server, calc: calc, siteMatches: siteMatches, typedAddress: typedAddress,
+    // used by the Swiss website (stick-hubs.github.io/swiss/)
+    answer: answer, sitesHtml: sitesHtml, searchSite: searchSite, pickWikis: pickWikis, fandomApi: fandomApi, getJson: getJson, esc: esc, strip: strip,
+    hostOf: hostOf, lang: lang, snippetHtml: snippetHtml, bad: BAD, suggestForm: suggestForm, wireSuggest: wireSuggest, booksBox: booksBox, mapBox: mapBox };
 })();

@@ -964,7 +964,10 @@ const swissDb = env => {
             'CREATE TABLE IF NOT EXISTS swiss_hosts (host TEXT PRIMARY KEY, allowed INTEGER NOT NULL DEFAULT 0, robots TEXT, robots_at INTEGER, pages INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0)',
             'CREATE TABLE IF NOT EXISTS swiss_suggest (host TEXT PRIMARY KEY, url TEXT NOT NULL, created INTEGER NOT NULL)',
             'CREATE TABLE IF NOT EXISTS swiss_rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL)',
-            'CREATE VIRTUAL TABLE IF NOT EXISTS swiss_fts USING fts5(url UNINDEXED, title, description, body, host UNINDEXED, tokenize = "unicode61 remove_diacritics 2")'
+            'CREATE VIRTUAL TABLE IF NOT EXISTS swiss_fts USING fts5(url UNINDEXED, title, description, body, host UNINDEXED, tokenize = "unicode61 remove_diacritics 2")',
+            // pictures and videos found on pages (kind: image or video), for the Images and Videos tabs
+            'CREATE VIRTUAL TABLE IF NOT EXISTS swiss_media USING fts5(kind UNINDEXED, src UNINDEXED, page UNINDEXED, thumb UNINDEXED, title, words, host UNINDEXED, added UNINDEXED, tokenize = "unicode61 remove_diacritics 2")',
+            'CREATE TABLE IF NOT EXISTS swiss_media_done (url TEXT PRIMARY KEY)'
         ].map(sql => env.SH_DB.prepare(sql))).catch(e => {
             swissReady = null;
             throw e;
@@ -1053,7 +1056,8 @@ const swissRobots = async (d, host) => {
 
 // Read one page with HTMLRewriter (fast and light): title, description, text and links.
 const swissRead = async response => {
-    const page = {title: '', description: '', text: '', links: [], noindex: false, nofollow: false, lang: ''};
+    const page = {title: '', description: '', text: '', links: [], images: [], videos: [], noindex: false, nofollow: false, lang: ''};
+    let ogImage = '';
     let skip = 0, inTitle = false, textLen = 0;
     const addText = t => {
         if (skip || textLen > SWISS_TEXT_MAX) return;
@@ -1066,6 +1070,7 @@ const swissRead = async response => {
             const name = (e.getAttribute('name') || e.getAttribute('property') || '').toLowerCase();
             const content = e.getAttribute('content') || '';
             if ((name === 'description' || name === 'og:description') && !page.description) page.description = content.slice(0, 300);
+            if (name === 'og:image' && !ogImage) ogImage = content;
             if (name === 'robots' || name === 'swissbot') {
                 if (/noindex|none/i.test(content)) page.noindex = true;
                 if (/nofollow|none/i.test(content)) page.nofollow = true;
@@ -1074,7 +1079,27 @@ const swissRead = async response => {
         .on('script, style, noscript, svg, nav, footer, header, form, template, iframe', {element: e => { skip++; e.onEndTag(() => { skip--; }); }})
         .on('h1, h2, h3, p, li, td, blockquote, figcaption, dd, dt', {text: t => { addText(t.text); if (t.lastInTextNode) addText(' '); }})
         .on('a[href]', {element: e => {
-            if (page.links.length < 300 && !/nofollow/i.test(e.getAttribute('rel') || '')) page.links.push(e.getAttribute('href'));
+            const href = e.getAttribute('href');
+            if (page.links.length < 300 && !/nofollow/i.test(e.getAttribute('rel') || '')) page.links.push(href);
+            const yt = swissYouTube(href);
+            if (yt && page.videos.length < 12) page.videos.push({id: yt, title: e.getAttribute('title') || e.getAttribute('aria-label') || ''});
+        }})
+        .on('img', {element: e => {
+            if (page.images.length >= 16) return;
+            const src = e.getAttribute('src') || e.getAttribute('data-src') || '';
+            const alt = (e.getAttribute('alt') || e.getAttribute('title') || '').trim();
+            const w = parseInt(e.getAttribute('width') || '0', 10), h = parseInt(e.getAttribute('height') || '0', 10);
+            if (!src || /^data:/i.test(src) || alt.length < 4 || (w && w < 120) || (h && h < 90)) return;
+            if (/(logo|icon|sprite|avatar|badge|button|spacer|pixel|blank|tracking|banner-ad|\.svg)/i.test(src)) return;
+            page.images.push({src, alt: alt.slice(0, 160)});
+        }})
+        .on('iframe[src]', {element: e => {
+            const yt = swissYouTube(e.getAttribute('src'));
+            if (yt && page.videos.length < 12) page.videos.push({id: yt, title: e.getAttribute('title') || ''});
+        }})
+        .on('video', {element: e => {
+            const src = e.getAttribute('src') || '';
+            if (src && page.videos.length < 12) page.videos.push({src, poster: e.getAttribute('poster') || '', title: e.getAttribute('title') || e.getAttribute('aria-label') || ''});
         }});
     // Cut off very big pages.
     const reader = response.body.getReader();
@@ -1092,7 +1117,52 @@ const swissRead = async response => {
     page.title = tidy(page.title);
     page.description = tidy(page.description);
     page.text = tidy(page.text).slice(0, SWISS_TEXT_MAX);
+    if (ogImage) page.images.unshift({src: ogImage, alt: page.title, og: true});
+    page.images.forEach(i => { i.alt = tidy(i.alt); });
+    page.videos.forEach(v => { v.title = tidy(v.title); });
     return page;
+};
+
+// YouTube video id from a watch / youtu.be / embed / shorts link
+const swissYouTube = href => {
+    const m = /^(?:https?:)?\/\/(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(href || ''));
+    return m ? m[1] : null;
+};
+// a picture or video address made whole (pictures have file endings that page links skip)
+const swissAbs = (href, base) => {
+    try {
+        const u = new URL(href, base);
+        if (u.protocol === 'http:') u.protocol = 'https:';
+        if (u.protocol !== 'https:' || u.username || u.password) return null;
+        const s = u.toString();
+        return s.length > 600 ? null : s;
+    } catch (e) { return null; }
+};
+// save the pictures and videos of one page (replaces what was saved before)
+const swissSaveMedia = (d, url, host, page, keep) => {
+    const stmts = [d.prepare('DELETE FROM swiss_media WHERE page = ?').bind(url), d.prepare('INSERT OR IGNORE INTO swiss_media_done (url) VALUES (?)').bind(url)];
+    if (!keep) return stmts;
+    const now = Date.now(), seen = new Set();
+    const words = `${page.title} ${page.description}`.slice(0, 400);
+    for (const img of page.images) {
+        const src = swissAbs(img.src, url);
+        if (!src || seen.has(src) || !/^https:/i.test(src)) continue;
+        BAD_WORDS.lastIndex = 0;
+        if (BAD_WORDS.test(img.alt)) continue;
+        seen.add(src);
+        stmts.push(d.prepare('INSERT INTO swiss_media (kind, src, page, thumb, title, words, host, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .bind('image', src, url, src, img.alt || page.title, words, host, now));
+        if (seen.size >= 12) break;
+    }
+    for (const v of page.videos) {
+        const src = v.id ? `https://www.youtube.com/watch?v=${v.id}` : (swissAbs(v.src, url) || '');
+        if (!src || seen.has(src) || !/^https:/i.test(src)) continue;
+        seen.add(src);
+        const thumb = v.id ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : (v.poster ? swissAbs(v.poster, url) || '' : '');
+        stmts.push(d.prepare('INSERT INTO swiss_media (kind, src, page, thumb, title, words, host, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .bind('video', src, url, thumb, v.title || page.title, words, host, now));
+    }
+    return stmts;
 };
 
 const swissCrawlOne = async (d, row) => {
@@ -1130,6 +1200,7 @@ const swissCrawlOne = async (d, row) => {
         stmts.push(d.prepare('UPDATE swiss_hosts SET pages = pages + 1, last = ? WHERE host = ?').bind(Date.now(), host));
     }
     stmts.push(d.prepare('UPDATE swiss_urls SET status = 1 WHERE url = ?').bind(url));
+    stmts.push(...swissSaveMedia(d, url, host, page, keep));
     await d.batch(stmts);
     if (!page.nofollow && depth < 6 && badHits < 2) {
         const seen = new Set(), next = [];
@@ -1154,6 +1225,9 @@ const swissCrawl = async env => {
     if (!any) await swissQueue(d, SWISS_SEEDS.map(s => swissNormalize(s, s)).filter(Boolean), 0);
     // Pages that failed a lot are dropped; ones that look stuck go back in the queue.
     await d.prepare('UPDATE swiss_urls SET status = 0 WHERE status = 2 AND tries < 3 AND visited < ?').bind(Date.now() - 3600e3).run();
+    // Pages read before Swiss saved pictures and videos are read again, one each run.
+    await d.prepare(`UPDATE swiss_urls SET status = 0, tries = 0 WHERE rowid IN (SELECT u.rowid FROM swiss_urls u LEFT JOIN swiss_media_done m ON m.url = u.url
+        WHERE u.status = 1 AND m.url IS NULL LIMIT 1)`).run();
     // Revisit old pages now and then so the index stays fresh.
     await d.prepare('UPDATE swiss_urls SET status = 0, tries = 0 WHERE rowid IN (SELECT rowid FROM swiss_urls WHERE status = 1 AND visited < ? LIMIT 2)').bind(Date.now() - SWISS_REVISIT_DAYS * 864e5).run();
     const candidates = (await d.prepare(`SELECT u.url, u.host, u.depth FROM swiss_urls u LEFT JOIN swiss_hosts h ON h.host = u.host
@@ -1194,27 +1268,80 @@ const swissMatch = (q, any) => {
     return words.map(w => `"${w}"${w.length > 2 ? '*' : ''}`).join(any ? ' OR ' : ' ');
 };
 
+// Topics for "More" on the Swiss website: only results from these websites
+const SWISS_TOPICS = {
+    news: ['bbc.com', 'bbc.co.uk', 'nationalgeographic.com', 'smithsonianmag.com', 'un.org', 'unicef.org', 'noaa.gov', 'nasa.gov', 'who.int'],
+    books: ['gutenberg.org', 'loc.gov', 'britannica.com', 'si.edu'],
+    science: ['nasa.gov', 'noaa.gov', 'usgs.gov', 'weather.gov', 'metoffice.gov.uk', 'bmkg.go.id', 'nhm.ac.uk', 'si.edu', 'worldwildlife.org', 'rspb.org.uk', 'nps.gov'],
+    learning: ['khanacademy.org', 'bbc.co.uk', 'ducksters.com', 'dkfindout.com', 'mathsisfun.com', 'coolmath.com', 'w3schools.com', 'developer.mozilla.org',
+        'python.org', 'scratch.mit.edu', 'kids.nationalgeographic.com', 'wikihow.com', 'howstuffworks.com', 'britannica.com', 'timeanddate.com'],
+    health: ['nhs.uk', 'cdc.gov', 'medlineplus.gov', 'who.int', 'kemkes.go.id'],
+    stickhubs: ['stick-hubs.github.io']
+};
+const SWISS_TIMES = {d: 864e5, w: 7 * 864e5, m: 31 * 864e5, y: 366 * 864e5};
+// "AND host IN (...)" for a topic: the website itself and its subdomains
+const swissTopicSql = topic => {
+    const hosts = SWISS_TOPICS[topic];
+    if (!hosts) return {sql: '', args: []};
+    return {sql: ' AND (' + hosts.map(() => 'host = ? OR host LIKE ?').join(' OR ') + ')', args: hosts.flatMap(h => [h, '%.' + h])};
+};
+// exact words: the whole search as one phrase
+const swissPhrase = q => {
+    const words = (String(q).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).slice(0, 10);
+    return words.length ? '"' + words.join(' ') + '"' : null;
+};
+
 const handleSwissSearch = async (env, cors, url) => {
     const d = await swissDb(env);
     if (!d) return json(503, {error: 'Swiss isn\'t switched on yet.'}, cors);
     const q = (url.searchParams.get('q') || '').slice(0, 200);
     const page = Math.max(0, Math.min(9, parseInt(url.searchParams.get('page') || '0', 10) || 0));
+    const topic = swissTopicSql(url.searchParams.get('in') || '');
+    const since = SWISS_TIMES[url.searchParams.get('t')] ? Date.now() - SWISS_TIMES[url.searchParams.get('t')] : 0;
+    const exact = url.searchParams.get('v') === '1';
     const run = async any => {
-        const match = swissMatch(q, any);
+        const match = exact ? swissPhrase(q) : swissMatch(q, any);
         if (!match) return [];
+        const time = since ? ' AND url IN (SELECT url FROM swiss_urls WHERE visited >= ?)' : '';
         return (await d.prepare(`SELECT url, title, description,
                 snippet(swiss_fts, 3, char(1), char(2), '…', 28) AS snip, host
-            FROM swiss_fts WHERE swiss_fts MATCH ? ORDER BY bm25(swiss_fts, 0, 10, 4, 1) LIMIT 11 OFFSET ?`)
-            .bind(match, page * 10).all()).results || [];
+            FROM swiss_fts WHERE swiss_fts MATCH ?${topic.sql}${time} ORDER BY bm25(swiss_fts, 0, 10, 4, 1) LIMIT 11 OFFSET ?`)
+            .bind(match, ...topic.args, ...(since ? [since] : []), page * 10).all()).results || [];
     };
     let results = [], loose = false;
     try {
         results = await run(false);
-        if (!results.length && !page) { results = await run(true); loose = true; }
+        if (!results.length && !page && !exact) { results = await run(true); loose = true; }
     } catch (e) {
         return json(400, {error: 'Swiss couldn\'t understand that search.'}, cors);
     }
     return json(200, {results: results.slice(0, 10), more: results.length > 10, loose}, {...cors, 'cache-control': 'public, max-age=300'});
+};
+
+const handleSwissMedia = async (env, cors, url) => {
+    const d = await swissDb(env);
+    if (!d) return json(503, {error: 'Swiss isn\'t switched on yet.'}, cors);
+    const q = (url.searchParams.get('q') || '').slice(0, 200);
+    const kind = url.searchParams.get('kind') === 'video' ? 'video' : 'image';
+    const page = Math.max(0, Math.min(9, parseInt(url.searchParams.get('page') || '0', 10) || 0));
+    const topic = swissTopicSql(url.searchParams.get('in') || '');
+    const since = SWISS_TIMES[url.searchParams.get('t')] ? Date.now() - SWISS_TIMES[url.searchParams.get('t')] : 0;
+    const per = kind === 'image' ? 40 : 20;
+    const run = async any => {
+        const match = url.searchParams.get('v') === '1' ? swissPhrase(q) : swissMatch(q, any);
+        if (!match) return [];
+        return (await d.prepare(`SELECT src, page, thumb, title, host FROM swiss_media
+            WHERE swiss_media MATCH ? AND kind = ?${topic.sql}${since ? ' AND added >= ?' : ''} ORDER BY bm25(swiss_media, 0, 0, 0, 0, 10, 2, 0, 0) LIMIT ? OFFSET ?`)
+            .bind(match, kind, ...topic.args, ...(since ? [since] : []), per + 1, page * per).all()).results || [];
+    };
+    let results = [];
+    try {
+        results = await run(false);
+        if (!results.length && !page) results = await run(true);
+    } catch (e) {
+        return json(400, {error: 'Swiss couldn\'t understand that search.'}, cors);
+    }
+    return json(200, {results: results.slice(0, per), more: results.length > per}, {...cors, 'cache-control': 'public, max-age=300'});
 };
 
 const handleSwissStats = async (env, cors) => {
@@ -1281,6 +1408,7 @@ const handleSwissOwner = async (request, env, cors) => {
         await d.batch([
             d.prepare('INSERT INTO swiss_hosts (host, allowed) VALUES (?, 0) ON CONFLICT(host) DO UPDATE SET allowed = 0, pages = 0').bind(host),
             d.prepare('DELETE FROM swiss_fts WHERE host = ?').bind(host),
+            d.prepare('DELETE FROM swiss_media WHERE host = ?').bind(host),
             d.prepare('UPDATE swiss_urls SET status = 3 WHERE host = ?').bind(host),
             d.prepare('DELETE FROM swiss_suggest WHERE host = ?').bind(host)
         ]);
@@ -2440,6 +2568,7 @@ async function route (request, env) {
             if (cw) return handleChatRead(request, env, cors, cw[1], url);
             if (path === '/swiss/search') return handleSwissSearch(env, cors, url);
             if (path === '/swiss/stats') return handleSwissStats(env, cors);
+            if (path === '/swiss/media') return handleSwissMedia(env, cors, url);
             if (path === '/ws/load') return handleWsLoad(request, env, cors);
             if (path === '/store/apps') return handleStoreApps(request, env, cors, base, url);
             const si = /^\/store\/img\/([a-z0-9]{4,20})\/([0-3])$/.exec(path);

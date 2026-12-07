@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Swiss has its own website now: stick-hubs.github.io/swiss/ (swiss.html?owner keeps the owner tools)
+if (!/[?&]owner\b/.test(location.search)) location.replace('/swiss/' + location.search + location.hash);
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Swiss · Search · Stick Hubs</title>
 <meta name="description" content="Swiss: a calm, simple search engine inside Stick Hubs.">
@@ -147,6 +152,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   if (btn) btn.addEventListener('click', function () { var open = side.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
 })();
 </script>
+<script src="w7icons.js"></script>
 <script src="swiss.js"></script>
 <script>
 (function () {
