@@ -229,7 +229,7 @@
   // Win a game = 5 XP (up to 10 wins a day), sign in each day = 1 XP. Spend XP in the Catalog.
   var XP_KEY = 'stick-hubs-xp';
   function keepXp(st) {
-    if (st && typeof st.xp === 'number') write(XP_KEY, {xp: st.xp, total: st.total, owned: st.owned || [], equipped: st.equipped || {}, day: st.dailyClaimed ? today() : null});
+    if (st && typeof st.xp === 'number') write(XP_KEY, {xp: st.xp, infinite: !!st.infinite, total: st.total, owned: st.owned || [], equipped: st.equipped || {}, day: st.dailyClaimed ? today() : null});
     renderXp();
     if (window.StickTheme && StickTheme.refresh) StickTheme.refresh();
     try { window.dispatchEvent(new CustomEvent('stickhubs-xp', {detail: st})); } catch (e) {}
@@ -280,8 +280,8 @@
     var b = chip.querySelector('.sm-xp');
     if (!c) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('span'); b.className = 'sm-xp'; b.style.cssText = 'display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:9px;background:#ffd84a;color:#4a3500;font-size:12px;font-weight:700'; chip.appendChild(b); }
-    b.innerHTML = ico('star', 13) + ' ' + c.xp;
-    b.title = c.xp + ' XP to spend in the Catalog';
+    b.innerHTML = ico('star', 13) + ' ' + (c.infinite ? '&infin;' : c.xp);
+    b.title = c.infinite ? 'Endless XP: everything in the Catalog is free for you' : c.xp + ' XP to spend in the Catalog';
   }
   function dailyXp() {
     var c = SH.xpCached();

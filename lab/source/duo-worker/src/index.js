@@ -2232,6 +2232,9 @@ const CATALOG = {
     'mx-black': {kind: 'mx', name: 'MX Launcher: Black', price: 35}
 };
 const WIN_XP = 5, DAILY_XP = 1, WINS_PER_DAY = 10;
+// accounts with endless XP (the Stick Hubs owner): everything in the Catalog is free for them
+const XP_UNLIMITED = new Set(['etikij']);
+const INFINITE_XP = 999999;
 let xpReady = null;
 const xpDb = env => {
     if (!env.SH_DB) return null;
@@ -2266,7 +2269,8 @@ const needXp = async (request, env, cors) => {
 const xpState = async c => {
     const owned = ((await c.d.prepare('SELECT item FROM xp_owned WHERE login = ?').bind(c.me).all()).results || []).map(r => r.item);
     const wins = await c.d.prepare('SELECT n FROM xp_wins WHERE login = ? AND day = ?').bind(c.me, xpDay()).first();
-    return {xp: c.row.xp, total: c.row.total, owned, equipped: c.equipped, dailyClaimed: c.row.last_daily === xpDay(),
+    const infinite = XP_UNLIMITED.has(c.me);
+    return {xp: infinite ? INFINITE_XP : c.row.xp, infinite, total: c.row.total, owned, equipped: c.equipped, dailyClaimed: c.row.last_daily === xpDay(),
         winsToday: wins ? wins.n : 0, winsPerDay: WINS_PER_DAY, winXp: WIN_XP, dailyXp: DAILY_XP, catalog: CATALOG};
 };
 const handleXp = async (request, env, cors) => {
@@ -2311,10 +2315,12 @@ const handleCatalogBuy = async (request, env, cors) => {
     if (!item) return json(400, {error: 'That isn\'t in the Catalog.'}, cors);
     if (await c.d.prepare('SELECT 1 FROM xp_owned WHERE login = ? AND item = ?').bind(c.me, item).first()) return json(200, Object.assign({message: 'You already have it.'}, await xpState(c)), cors);
     const price = CATALOG[item].price;
-    const r = await c.d.prepare('UPDATE xp SET xp = xp - ? WHERE login = ? AND xp >= ?').bind(price, c.me, price).run();
-    if (!r.meta || !r.meta.changes) return json(400, {error: 'You need ' + price + ' XP for that.'}, cors);
+    if (!XP_UNLIMITED.has(c.me)) {
+        const r = await c.d.prepare('UPDATE xp SET xp = xp - ? WHERE login = ? AND xp >= ?').bind(price, c.me, price).run();
+        if (!r.meta || !r.meta.changes) return json(400, {error: 'You need ' + price + ' XP for that.'}, cors);
+        c.row.xp -= price;
+    }
     await c.d.prepare('INSERT OR IGNORE INTO xp_owned (login, item, created) VALUES (?, ?, ?)').bind(c.me, item, Date.now()).run();
-    c.row.xp -= price;
     c.equipped[CATALOG[item].kind] = item; // wear it straight away
     await c.d.prepare('UPDATE xp SET equipped = ? WHERE login = ?').bind(JSON.stringify(c.equipped), c.me).run();
     return json(200, Object.assign({message: 'You got ' + CATALOG[item].name + '!'}, await xpState(c)), cors);

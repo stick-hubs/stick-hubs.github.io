@@ -231,7 +231,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (text) m.lastChild.textContent = text;
   }
   function draw() {
-    $('cat-xp').textContent = state.xp || 0;
+    $('cat-xp').innerHTML = state.infinite ? '&infin;' : (state.xp || 0);
     Array.prototype.forEach.call(document.querySelectorAll('#cat-tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
     var signed = !!SH.session();
     $('cat-grid').innerHTML = ITEMS.filter(function (it) { return TABS[tab].indexOf(it[1]) >= 0; }).map(function (it) {
