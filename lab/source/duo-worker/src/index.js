@@ -33,7 +33,9 @@ const HIDE_AFTER_REPORTS = 3;
 const ALLOWED_ORIGINS = [
     'https://stick-hubs.github.io',
     'https://app.stick-lab.local', // the BluePixel desktop app
-    'http://localhost:8765'
+    'http://localhost:8765',
+    'mx://launcher', // MX Launcher on Windows and Mac
+    'mx://player'
 ];
 
 const corsHeaders = origin => ({
@@ -2208,6 +2210,193 @@ export default {
     }
 };
 
+
+// ---------------------------------------------------------------- XP and the Catalog
+// XP: 1 for signing in each day, 5 for winning a game (up to 10 wins a day). Spend it in the Catalog
+// on looks for Stick Hubs and the Web Store, and add-ons (name colours, profile frames, MX Launcher colours).
+const CATALOG = {
+    'look-luna': {kind: 'look', name: 'Luna Blue', price: 30},
+    'look-olive': {kind: 'look', name: 'Olive Green', price: 30},
+    'look-silver': {kind: 'look', name: 'Silver', price: 30},
+    'look-royale': {kind: 'look', name: 'Royale', price: 50},
+    'look-classic': {kind: 'look', name: 'Classic', price: 50},
+    'store-dark': {kind: 'storelook', name: 'Web Store: Dark glass', price: 25},
+    'store-luna': {kind: 'storelook', name: 'Web Store: Luna Blue', price: 30},
+    'store-classic': {kind: 'storelook', name: 'Web Store: Classic', price: 40},
+    'name-gold': {kind: 'name', name: 'Gold name', price: 40},
+    'name-rainbow': {kind: 'name', name: 'Rainbow name', price: 100},
+    'frame-bronze': {kind: 'frame', name: 'Bronze frame', price: 25},
+    'frame-silver': {kind: 'frame', name: 'Silver frame', price: 60},
+    'frame-gold': {kind: 'frame', name: 'Gold frame', price: 120},
+    'mx-blue': {kind: 'mx', name: 'MX Launcher: Blue', price: 35},
+    'mx-black': {kind: 'mx', name: 'MX Launcher: Black', price: 35}
+};
+const WIN_XP = 5, DAILY_XP = 1, WINS_PER_DAY = 10;
+let xpReady = null;
+const xpDb = env => {
+    if (!env.SH_DB) return null;
+    if (!xpReady) {
+        xpReady = socialDb(env).then(() => env.SH_DB.batch([
+            'CREATE TABLE IF NOT EXISTS xp (login TEXT PRIMARY KEY, xp INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, last_daily TEXT, equipped TEXT NOT NULL DEFAULT \'{}\')',
+            'CREATE TABLE IF NOT EXISTS xp_owned (login TEXT NOT NULL, item TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (login, item))',
+            'CREATE TABLE IF NOT EXISTS xp_wins (login TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (login, day))'
+        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
+            xpReady = null;
+            throw e;
+        });
+    }
+    return xpReady.then(() => env.SH_DB);
+};
+const xpDay = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); // a new day starts at midnight in Jakarta
+const needXp = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return {error: json(401, {error: 'Sign in first.'}, cors)};
+    const d = await xpDb(env);
+    if (!d) return {error: json(503, {error: 'XP isn\'t switched on yet.'}, cors)};
+    const me = lc(user.login);
+    let row = await d.prepare('SELECT xp, total, last_daily, equipped FROM xp WHERE login = ?').bind(me).first();
+    if (!row) {
+        await d.prepare('INSERT OR IGNORE INTO xp (login) VALUES (?)').bind(me).run();
+        row = {xp: 0, total: 0, last_daily: null, equipped: '{}'};
+    }
+    let equipped = {};
+    try { equipped = JSON.parse(row.equipped || '{}'); } catch (e) { equipped = {}; }
+    return {user, me, d, row, equipped};
+};
+const xpState = async c => {
+    const owned = ((await c.d.prepare('SELECT item FROM xp_owned WHERE login = ?').bind(c.me).all()).results || []).map(r => r.item);
+    const wins = await c.d.prepare('SELECT n FROM xp_wins WHERE login = ? AND day = ?').bind(c.me, xpDay()).first();
+    return {xp: c.row.xp, total: c.row.total, owned, equipped: c.equipped, dailyClaimed: c.row.last_daily === xpDay(),
+        winsToday: wins ? wins.n : 0, winsPerDay: WINS_PER_DAY, winXp: WIN_XP, dailyXp: DAILY_XP, catalog: CATALOG};
+};
+const handleXp = async (request, env, cors) => {
+    const c = await needXp(request, env, cors);
+    if (c.error) return c.error;
+    return json(200, await xpState(c), cors);
+};
+const handleXpDaily = async (request, env, cors) => {
+    const c = await needXp(request, env, cors);
+    if (c.error) return c.error;
+    const day = xpDay();
+    let got = 0;
+    if (c.row.last_daily !== day) {
+        await c.d.prepare('UPDATE xp SET xp = xp + ?, total = total + ?, last_daily = ? WHERE login = ? AND (last_daily IS NULL OR last_daily != ?)')
+            .bind(DAILY_XP, DAILY_XP, day, c.me, day).run();
+        c.row.xp += DAILY_XP; c.row.total += DAILY_XP; c.row.last_daily = day; got = DAILY_XP;
+    }
+    return json(200, Object.assign({got}, await xpState(c)), cors);
+};
+const handleXpWin = async (request, env, cors) => {
+    const c = await needXp(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const game = cleanText(body.game, 40);
+    if (!game) return json(400, {error: 'Which game?'}, cors);
+    const day = xpDay();
+    const w = await c.d.prepare('SELECT n FROM xp_wins WHERE login = ? AND day = ?').bind(c.me, day).first();
+    if (w && w.n >= WINS_PER_DAY) return json(200, Object.assign({got: 0, message: 'You got all your win XP for today. Come back tomorrow!'}, await xpState(c)), cors);
+    await c.d.batch([
+        c.d.prepare('INSERT INTO xp_wins (login, day, n) VALUES (?, ?, 1) ON CONFLICT(login, day) DO UPDATE SET n = n + 1').bind(c.me, day),
+        c.d.prepare('UPDATE xp SET xp = xp + ?, total = total + ? WHERE login = ?').bind(WIN_XP, WIN_XP, c.me)
+    ]);
+    c.row.xp += WIN_XP; c.row.total += WIN_XP;
+    if (Math.random() < 0.05) await c.d.prepare('DELETE FROM xp_wins WHERE day < ?').bind(day).run();
+    return json(200, Object.assign({got: WIN_XP}, await xpState(c)), cors);
+};
+const handleCatalogBuy = async (request, env, cors) => {
+    const c = await needXp(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const item = CATALOG[body.item] ? body.item : null;
+    if (!item) return json(400, {error: 'That isn\'t in the Catalog.'}, cors);
+    if (await c.d.prepare('SELECT 1 FROM xp_owned WHERE login = ? AND item = ?').bind(c.me, item).first()) return json(200, Object.assign({message: 'You already have it.'}, await xpState(c)), cors);
+    const price = CATALOG[item].price;
+    const r = await c.d.prepare('UPDATE xp SET xp = xp - ? WHERE login = ? AND xp >= ?').bind(price, c.me, price).run();
+    if (!r.meta || !r.meta.changes) return json(400, {error: 'You need ' + price + ' XP for that.'}, cors);
+    await c.d.prepare('INSERT OR IGNORE INTO xp_owned (login, item, created) VALUES (?, ?, ?)').bind(c.me, item, Date.now()).run();
+    c.row.xp -= price;
+    c.equipped[CATALOG[item].kind] = item; // wear it straight away
+    await c.d.prepare('UPDATE xp SET equipped = ? WHERE login = ?').bind(JSON.stringify(c.equipped), c.me).run();
+    return json(200, Object.assign({message: 'You got ' + CATALOG[item].name + '!'}, await xpState(c)), cors);
+};
+const handleCatalogEquip = async (request, env, cors) => {
+    const c = await needXp(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request);
+    const kinds = ['look', 'storelook', 'name', 'frame', 'mx'];
+    const kind = kinds.indexOf(body.kind) >= 0 ? body.kind : null;
+    if (!kind) return json(400, {error: 'Pick what to change.'}, cors);
+    if (body.item) {
+        if (!CATALOG[body.item] || CATALOG[body.item].kind !== kind) return json(400, {error: 'That doesn\'t go there.'}, cors);
+        if (!await c.d.prepare('SELECT 1 FROM xp_owned WHERE login = ? AND item = ?').bind(c.me, body.item).first()) return json(400, {error: 'Get it in the Catalog first.'}, cors);
+        c.equipped[kind] = body.item;
+    } else delete c.equipped[kind];
+    await c.d.prepare('UPDATE xp SET equipped = ? WHERE login = ?').bind(JSON.stringify(c.equipped), c.me).run();
+    return json(200, await xpState(c), cors);
+};
+// what other people see: name colour and profile frame
+const handleXpPublic = async (env, cors, url) => {
+    const d = await xpDb(env);
+    if (!d) return json(200, {people: {}}, cors);
+    const logins = String(url.searchParams.get('logins') || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean).slice(0, 50);
+    if (!logins.length) return json(200, {people: {}}, cors);
+    const rows = (await d.prepare('SELECT login, total, equipped FROM xp WHERE login IN (' + logins.map(() => '?').join(',') + ')').bind(...logins).all()).results || [];
+    const people = {};
+    for (const r of rows) {
+        let e = {};
+        try { e = JSON.parse(r.equipped || '{}'); } catch (err) { e = {}; }
+        people[r.login] = {name: e.name || null, frame: e.frame || null, total: r.total};
+    }
+    return json(200, {people}, cors);
+};
+
+// ---------------------------------------------------------------- sign in an app (MX Launcher) with a code
+// The app shows a code; you approve it on Stick Hubs while signed in; the app gets its own sign-in.
+const LINK_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const handleLinkStart = async (request, env, cors) => {
+    let code = '';
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    for (const b of bytes) code += LINK_LETTERS[b % LINK_LETTERS.length];
+    const poll = randomId(32);
+    const body = await readBody(request);
+    const app = cleanText(body.app, 30) || 'an app';
+    await env.DUO_KV.put(`link:${code}`, JSON.stringify({poll, app, created: Date.now()}), {expirationTtl: 600});
+    return json(200, {code, poll, expires: 600}, cors);
+};
+const handleLinkInfo = async (env, cors, url) => {
+    const code = String(url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const v = code && await env.DUO_KV.get(`link:${code}`);
+    if (!v) return json(404, {error: 'That code is old or wrong. Get a new one from the app.'}, cors);
+    const o = JSON.parse(v);
+    return json(200, {code, app: o.app}, cors);
+};
+const handleLinkApprove = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return json(401, {error: 'Sign in first.'}, cors);
+    const body = await readBody(request);
+    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const v = code && await env.DUO_KV.get(`link:${code}`);
+    if (!v) return json(404, {error: 'That code is old or wrong. Get a new one from the app.'}, cors);
+    const o = JSON.parse(v);
+    const token = randomId(40);
+    await Promise.all([
+        env.DUO_KV.put(`sess:${await sha256(token)}`, user.id, {expirationTtl: SESSION_DAYS * 24 * 60 * 60}),
+        env.DUO_KV.put(`linkp:${o.poll}`, JSON.stringify({token, login: user.login, name: user.displayName || user.login, avatar: user.githubAvatar || ''}), {expirationTtl: 300}),
+        env.DUO_KV.delete(`link:${code}`)
+    ]);
+    return json(200, {ok: true, app: o.app}, cors);
+};
+const handleLinkPoll = async (request, env, cors) => {
+    const body = await readBody(request);
+    const poll = String(body.poll || '');
+    if (!/^[a-z0-9]{20,80}$/i.test(poll)) return json(400, {error: 'Bad request.'}, cors);
+    const v = await env.DUO_KV.get(`linkp:${poll}`);
+    if (!v) return json(200, {waiting: true}, cors);
+    await env.DUO_KV.delete(`linkp:${poll}`);
+    const o = JSON.parse(v);
+    return json(200, {session: o.token, login: o.login, name: o.name, avatar: o.avatar}, cors);
+};
+
 async function route (request, env) {
     {
         const origin = request.headers.get('Origin') || '';
@@ -2236,6 +2425,9 @@ async function route (request, env) {
             const gm = /^\/groups\/([a-z0-9]{6,16})\/messages$/.exec(path);
             if (gm) return handleGroupMessages(request, env, cors, gm[1], url);
             if (path === '/badges') return handleBadges(request, env, cors, url);
+            if (path === '/xp') return handleXp(request, env, cors);
+            if (path === '/xp/public') return handleXpPublic(env, cors, url);
+            if (path === '/link/info') return handleLinkInfo(env, cors, url);
             const sc = /^\/scores\/([a-z0-9-]{2,30})$/.exec(path);
             if (sc) return handleScores(request, env, cors, base, sc[1], url);
             const cw = /^\/chat\/with\/([A-Za-z0-9-]{1,39})$/.exec(path);
@@ -2281,6 +2473,13 @@ async function route (request, env) {
         const ga = /^\/groups\/(add|rename|remove|leave|report)$/.exec(path);
         if (ga) return handleGroupAction(request, env, cors, ga[1]);
         if (path === '/badges/claim') return handleBadgeClaim(request, env, cors);
+        if (path === '/xp/daily') return handleXpDaily(request, env, cors);
+        if (path === '/xp/win') return handleXpWin(request, env, cors);
+        if (path === '/catalog/buy') return handleCatalogBuy(request, env, cors);
+        if (path === '/catalog/equip') return handleCatalogEquip(request, env, cors);
+        if (path === '/link/start') return handleLinkStart(request, env, cors);
+        if (path === '/link/approve') return handleLinkApprove(request, env, cors);
+        if (path === '/link/poll') return handleLinkPoll(request, env, cors);
         if (path === '/scores') return handleScoreSubmit(request, env, cors);
         if (path === '/chat/report') return handleChatReport(request, env, cors);
         if (path === '/owner/reports') return handleOwnerReports(request, env, cors);
