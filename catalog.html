@@ -122,6 +122,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="classic.css">
 <script src="theme.js"></script>
+<script src="w7icons.js"></script>
 <style>
 .cat-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-top: 18px; }
 .cat-xp { display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg, #fff7c9, #ffd84a); color: #4a3500; border: 1px solid #c99a10; border-radius: 14px; padding: 10px 18px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
@@ -130,7 +131,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .cat-how { color: var(--muted); font-size: 14px; max-width: 46ch; }
 .cat-how b { color: var(--text); }
 .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 22px; border-bottom: 2px solid rgba(127,127,127,.3); }
-.cat-tabs button { font: 800 15px var(--body); color: var(--text); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; margin-bottom: -2px; cursor: pointer; }
+.cat-tabs button { display: inline-flex; align-items: center; gap: 7px; font: 800 15px var(--body); color: var(--text); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; margin-bottom: -2px; cursor: pointer; }
 .cat-tabs button[aria-selected="true"] { border-bottom-color: var(--gold); color: var(--gold); }
 .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 18px; }
 .cat-item { background: var(--panel); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; border: 2px solid transparent; }
@@ -140,14 +141,14 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .cat-in h3 { font-size: 19px; }
 .cat-in p { color: var(--muted); font-size: 13px; }
 .cat-in .row { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
-.cat-price { font-weight: 800; color: var(--gold); }
-.cat-btn { font: 800 14px var(--body); color: #fff; border: 0; border-radius: 9px; padding: 8px 14px; cursor: pointer; background: linear-gradient(180deg, #4aa3ef, #1f66c2); box-shadow: 0 2px 0 #12407c; }
+.cat-price { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: var(--gold); }
+.cat-btn { display: inline-flex; align-items: center; gap: 5px; font: 800 14px var(--body); color: #fff; border: 0; border-radius: 9px; padding: 8px 14px; cursor: pointer; background: linear-gradient(180deg, #4aa3ef, #1f66c2); box-shadow: 0 2px 0 #12407c; }
 .cat-btn.wear { background: linear-gradient(180deg, #5bc46b, #2b8a3e); box-shadow: 0 2px 0 #185226; }
 .cat-btn.off { background: #5a5f6e; box-shadow: none; }
 .cat-btn:disabled { opacity: .5; cursor: default; }
-.cat-msg { margin-top: 14px; min-height: 1.4em; font-weight: 700; }
+.cat-msg { display: flex; align-items: center; gap: 7px; margin-top: 14px; min-height: 1.4em; font-weight: 700; }
 .cat-msg.err { color: #ff7a6a; }
-.cat-signin { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: var(--panel); }
+.cat-signin i, .cat-signin svg { vertical-align: -4px; } .cat-signin { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: var(--panel); }
 /* previews */
 .pv-win { width: 150px; height: 92px; border-radius: 6px 6px 2px 2px; overflow: hidden; border: 1px solid rgba(0,0,0,.4); display: flex; flex-direction: column; }
 .pv-win .bar { height: 18px; } .pv-win .body { flex: 1; display: flex; gap: 5px; padding: 7px; } .pv-win .body i { flex: 1; border-radius: 2px; }
@@ -156,7 +157,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .pv-store .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 7px; }
 .pv-store .g i { border-radius: 4px; }
 .pv-name { font: 800 22px var(--body); }
-.pv-ava { width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(160deg, #5fb4f0, #e9f6ff); display: grid; place-items: center; font-size: 34px; }
+.pv-ava { width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(160deg, #5fb4f0, #e9f6ff); display: grid; place-items: center; overflow: hidden; }
 .pv-mx { width: 160px; height: 96px; border-radius: 8px; overflow: hidden; display: grid; grid-template-rows: 18px 1fr; border: 1px solid rgba(0,0,0,.4); }
 .pv-mx .t { font: 800 10px var(--body); color: #fff; padding: 3px 7px; }
 .pv-mx .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; }
@@ -167,17 +168,17 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 <body>
 <aside class="sm-side"><a class="sm-brand" href="index.html" title="Ruprecht says hi! Go to Stick Hubs home"><svg width="34" height="40" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 34 L12 54 M20 34 L28 54 M20 15 V34 M20 20 L31 27" stroke="#ffcf3f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M31 27 L38 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="9" r="7.5" fill="#ffcf3f"/></svg><span><b>STICK HUBS</b><small>Powering imagination</small></span></a><button class="sm-toggle" type="button" aria-expanded="false" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Menu</button><nav class="sm-nav" aria-label="Main"><a class="sm-link" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 M6 9.5 V20 H18 V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Home</a><a class="sm-link" href="youtube.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9.2 L15 12 L10 14.8 Z" fill="currentColor"/></svg>YouTube</a><a class="sm-link" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7 10.5 v4 M5 12.5 h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="11.5" r="1.4" fill="currentColor"/><circle cx="18" cy="14" r="1.4" fill="currentColor"/></svg>Game Hub</a><a class="sm-link" href="forum.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 H20 V15 H10 L5 19 V15 H4 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Forum</a><a class="sm-link" href="community.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19 c0-4 3-6 6-6 s6 2 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 13.5 c3 0 5 2 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Community</a><a class="sm-link" href="books.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5 C9.5 5 6.5 4.5 3.5 5 V18.5 C6.5 18 9.5 18.5 12 20 C14.5 18.5 17.5 18 20.5 18.5 V5 C17.5 4.5 14.5 5 12 6.5 Z M12 6.5 V20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Books</a><a class="sm-link" href="store.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 H20 L19 20 H5 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 10 V6.5 a3.5 3.5 0 0 1 7 0 V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Web Store</a><a class="sm-link" href="catalog.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5 V4.5 a1 1 0 0 1 1-1 H12.5 L20.5 11.5 L12 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg>Catalog</a><a class="sm-link" href="online.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#2fa84f"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Online<span class="sm-online-n" data-online-count></span></a></nav><div class="sm-foot">Made in Scratch · free to play</div></aside><div class="sm-page">
 <main><section><div class="wrap">
-  <h2>🏷️ Catalog</h2>
+  <h2 style="display:flex;align-items:center;gap:10px"><i data-w7="tag" data-size="34"></i>Catalog</h2>
   <p class="intro">Spend your XP on new looks for Stick Hubs, the Web Store and MX Launcher, and add-ons for your profile. Everything here is free: you only pay with XP you earn by playing.</p>
   <div class="cat-top">
-    <div class="cat-xp"><span style="font-size:30px">⭐</span><div><b id="cat-xp">0</b><small>XP to spend</small></div></div>
+    <div class="cat-xp"><i data-w7="star" data-size="40"></i><div><b id="cat-xp">0</b><small>XP to spend</small></div></div>
     <p class="cat-how"><b>How to get XP:</b> win a game in MX Launcher, like Age of Heroes or Brick Battle: <b>+5 XP</b> (up to 10 wins a day). Sign in to Stick Hubs each day: <b>+1 XP</b>.</p>
   </div>
-  <div class="cat-signin" id="cat-signin" hidden>🔒 <b>Sign in to get XP and use the Catalog.</b> <a href="#" id="cat-signin-btn">Sign in with GitHub</a></div>
+  <div class="cat-signin" id="cat-signin" hidden><i data-w7="lock" data-size="20"></i> <b>Sign in to get XP and use the Catalog.</b> <a href="#" id="cat-signin-btn">Sign in with GitHub</a></div>
   <div class="cat-tabs" role="tablist" id="cat-tabs">
-    <button role="tab" data-tab="looks">🎨 Stick Hubs looks</button>
-    <button role="tab" data-tab="store">🛍️ Web Store looks</button>
-    <button role="tab" data-tab="addons">✨ Add-ons</button>
+    <button role="tab" data-tab="looks"><i data-w7="palette" data-size="20"></i> Stick Hubs looks</button>
+    <button role="tab" data-tab="store"><i data-w7="bag" data-size="20"></i> Web Store looks</button>
+    <button role="tab" data-tab="addons"><i data-w7="addon" data-size="20"></i> Add-ons</button>
   </div>
   <p class="cat-msg" id="cat-msg" aria-live="polite"></p>
   <div class="cat-grid" id="cat-grid"></div>
@@ -196,7 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return '<span class="pv-win" style="background:' + desk + '"><span class="bar" style="background:' + bar + '"></span><span class="body" style="background:' + body + '"><i style="background:' + inner + '"></i><i style="background:' + inner + '"></i></span></span>';
   };
   var STORE = function (top, bg, tile, label) {
-    return '<span class="pv-store" style="background:' + bg + '"><span class="t" style="background:' + top + '">🛍️ ' + label + '</span><span class="g"><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i></span></span>';
+    return '<span class="pv-store" style="background:' + bg + '"><span class="t" style="background:' + top + '">' + W7.svg('bag', 12) + ' ' + label + '</span><span class="g"><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i><i style="background:' + tile + '"></i></span></span>';
   };
   var MX = function (top, bg) {
     return '<span class="pv-mx" style="background:' + bg + '"><span class="t" style="background:' + top + '">MX Launcher</span><span class="g"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
@@ -212,9 +213,9 @@ document.addEventListener('DOMContentLoaded', function () {
     ['store-classic', 'storelook', 'Classic', 40, 'The Web Store like Windows 98.', STORE('linear-gradient(90deg,#000080,#1084d0)', '#008080', '#c0c0c0', 'Web Store')],
     ['name-gold', 'name', 'Gold name', 40, 'Your name shines gold on your profile.', '<span class="pv-name xn-gold">YourName</span>'],
     ['name-rainbow', 'name', 'Rainbow name', 100, 'Your name in moving rainbow colours.', '<span class="pv-name xn-rainbow">YourName</span>'],
-    ['frame-bronze', 'frame', 'Bronze frame', 25, 'A bronze ring around your profile picture.', '<span class="xf-bronze"><span class="pv-ava">🙂</span></span>'],
-    ['frame-silver', 'frame', 'Silver frame', 60, 'A silver ring around your profile picture.', '<span class="xf-silver"><span class="pv-ava">🙂</span></span>'],
-    ['frame-gold', 'frame', 'Gold frame', 120, 'A glowing gold ring. Only real champions have this.', '<span class="xf-gold"><span class="pv-ava">🙂</span></span>'],
+    ['frame-bronze', 'frame', 'Bronze frame', 25, 'A bronze ring around your profile picture.', '<span class="xf-bronze"><span class="pv-ava">' + W7.svg('user', 46) + '</span></span>'],
+    ['frame-silver', 'frame', 'Silver frame', 60, 'A silver ring around your profile picture.', '<span class="xf-silver"><span class="pv-ava">' + W7.svg('user', 46) + '</span></span>'],
+    ['frame-gold', 'frame', 'Gold frame', 120, 'A glowing gold ring. Only real champions have this.', '<span class="xf-gold"><span class="pv-ava">' + W7.svg('user', 46) + '</span></span>'],
     ['mx-blue', 'mx', 'MX Launcher: Blue', 35, 'Paints MX Launcher blue. Shows up when you sign in to MX.', MX('linear-gradient(180deg,#3b8cf5,#0047c2)', 'linear-gradient(180deg,#0b2a66,#0a1a3a)')],
     ['mx-black', 'mx', 'MX Launcher: Black', 35, 'Paints MX Launcher jet black.', MX('linear-gradient(180deg,#2b2b2b,#000)', '#0a0a0a')]
   ];
@@ -224,7 +225,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var state = SH.xpCached() || { xp: 0, owned: [], equipped: {} };
   var busy = false;
 
-  function say(text, err) { var m = $('cat-msg'); m.textContent = text || ''; m.className = 'cat-msg' + (err ? ' err' : ''); }
+  function say(text, err) {
+    var m = $('cat-msg'); m.className = 'cat-msg' + (err ? ' err' : '');
+    m.innerHTML = text ? W7.svg(err ? 'warning' : 'check', 18) + ' <span></span>' : '';
+    if (text) m.lastChild.textContent = text;
+  }
   function draw() {
     $('cat-xp').textContent = state.xp || 0;
     Array.prototype.forEach.call(document.querySelectorAll('#cat-tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
@@ -234,11 +239,11 @@ document.addEventListener('DOMContentLoaded', function () {
       var on = owned && state.equipped && state.equipped[it[1]] === it[0];
       var btn;
       if (!signed) btn = '<button class="cat-btn" data-act="signin">Sign in</button>';
-      else if (on) btn = '<button class="cat-btn off" data-act="off" data-id="' + it[0] + '" title="Take it off">✓ Wearing</button>';
+      else if (on) btn = '<button class="cat-btn off" data-act="off" data-id="' + it[0] + '" title="Take it off">' + W7.svg('check', 14) + ' Wearing</button>';
       else if (owned) btn = '<button class="cat-btn wear" data-act="wear" data-id="' + it[0] + '">Wear</button>';
       else btn = '<button class="cat-btn" data-act="buy" data-id="' + it[0] + '"' + ((state.xp || 0) < it[3] ? ' title="You need ' + it[3] + ' XP"' : '') + '>Get</button>';
       return '<div class="cat-item' + (on ? ' on' : '') + '"><div class="cat-prev">' + it[5] + '</div><div class="cat-in"><h3>' + it[2] + '</h3><p>' + it[4] + '</p>' +
-        '<div class="row"><span class="cat-price">' + (owned ? '✔ Yours' : '⭐ ' + it[3] + ' XP') + '</span>' + btn + '</div></div></div>';
+        '<div class="row"><span class="cat-price">' + (owned ? W7.svg('check', 15) + ' Yours' : W7.svg('star', 15) + ' ' + it[3] + ' XP') + '</span>' + btn + '</div></div></div>';
     }).join('');
   }
   function find(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i][0] === id) return ITEMS[i]; return null; }
@@ -257,7 +262,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var job = act === 'buy' ? SH.buy(it[0]) : act === 'wear' ? SH.equip(it[1], it[0]) : SH.equip(it[1], null);
     job.then(function (st) {
       state = st;
-      if (act === 'buy' || act === 'wear') { wearLook(it); say(act === 'buy' ? '🎉 You got ' + it[2] + '! You\'re wearing it now.' : 'Now wearing ' + it[2] + '.'); }
+      if (act === 'buy' || act === 'wear') { wearLook(it); say(act === 'buy' ? 'You got ' + it[2] + '! You\'re wearing it now.' : 'Now wearing ' + it[2] + '.'); }
       else { if (it[1] === 'look' && window.StickTheme) StickTheme.set('light'); say('Took off ' + it[2] + '.'); }
     }).catch(function (err) { say(err.message, true); })
       .then(function () { busy = false; draw(); });

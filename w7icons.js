@@ -1,0 +1,84 @@
+// Windows 7 style icons for Stick Hubs, the Web Store and MX Launcher (like Windhawk's Resource Redirect
+// with the Windows 7 icon theme): glossy gradients, soft outlines, a shine on top. No emoji.
+// W7.svg('star', 20) gives the <svg> as text; <i data-w7="star"></i> in a page is swapped for the icon.
+(function () {
+  var G = function (id, a, b, c) {
+    return '<linearGradient id="w7' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/>' +
+      (c ? '<stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/>' : '<stop offset="1" stop-color="' + b + '"/>') + '</linearGradient>';
+  };
+  var DEFS = '<defs>' +
+    G('Gold', '#fff4a8', '#ffcf2e', '#e08f00') + G('Green', '#a6ea86', '#3cb22c', '#1f7d18') + G('Blue', '#a8d8ff', '#2f8ae5', '#1452a8') +
+    G('Red', '#ffa392', '#e2412d', '#a01a10') + G('Steel', '#fbfcfd', '#bcc5cf', '#7a8693') + G('Folder', '#ffeaa8', '#f7cf5c', '#e0a51c') +
+    G('Wood', '#f3cf96', '#d79a4e', '#a8651f') + G('Orange', '#ffd29a', '#ff9a2e', '#d2620a') + G('Paper', '#ffffff', '#dbe6f3') +
+    G('Skin', '#ffe3c4', '#f5c08e') + G('Shirt', '#8fd0ff', '#2f7fd6', '#1a4f9c') +
+    '<linearGradient id="w7Shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+    '</defs>';
+  var I = {
+    star: '<path d="M16 2.5 L20.1 11 L29.4 12.2 L22.6 18.6 L24.3 27.8 L16 23.3 L7.7 27.8 L9.4 18.6 L2.6 12.2 L11.9 11 Z" fill="url(#w7Gold)" stroke="#a86a00" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M16 5.5 L19 11.8 L25.6 12.8 L16 15 L6.4 12.8 L13 11.8 Z" fill="url(#w7Shine)"/>',
+    tag: '<path d="M3.5 4.5 a1.5 1.5 0 0 1 1.5-1.5 H15 L29 17 L17 29 L3 15 Z" fill="url(#w7Orange)" stroke="#9a4a05" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<circle cx="9.5" cy="9.5" r="2.6" fill="#fff" stroke="#9a4a05"/><path d="M5 5 H14.5 L20 10.5 L9 12 Z" fill="url(#w7Shine)" opacity=".8"/>' +
+      '<path d="M13 16 L19 22 M16 13 L22 19" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>',
+    key: '<circle cx="10" cy="11" r="7" fill="url(#w7Gold)" stroke="#a06400" stroke-width="1.2"/><circle cx="8.5" cy="9.5" r="2.4" fill="#fff" stroke="#a06400"/>' +
+      '<path d="M15 16 L27 28 L27 24 L24.5 24 L24.5 21.5 L22 21.5 L22 19 L19 16" fill="url(#w7Gold)" stroke="#a06400" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M5 8 a6 5 0 0 1 10 0" fill="none" stroke="#fff" stroke-width="1.4" opacity=".7"/>',
+    lock: '<path d="M10 14 V10 a6 6 0 0 1 12 0 V14" fill="none" stroke="url(#w7Steel)" stroke-width="3.6"/><path d="M10 14 V10 a6 6 0 0 1 12 0 V14" fill="none" stroke="#5d6873" stroke-width=".8"/>' +
+      '<rect x="6" y="13.5" width="20" height="15" rx="2.5" fill="url(#w7Gold)" stroke="#9a6000" stroke-width="1.2"/><rect x="7.5" y="15" width="17" height="5" rx="1.5" fill="url(#w7Shine)"/>' +
+      '<circle cx="16" cy="20.5" r="2.2" fill="#6b4200"/><path d="M15 21 H17 L17.6 25.5 H14.4 Z" fill="#6b4200"/>',
+    palette: '<path d="M16 3.5 C8 3.5 3 9.5 3 16 C3 23.5 9 28.5 15.5 28.5 C18.5 28.5 19 26.5 18 24.8 C16.8 22.8 18 21 20.2 21 H23.5 C26.8 21 29 18.6 29 15.5 C29 8.5 23 3.5 16 3.5 Z" fill="url(#w7Wood)" stroke="#7a4512" stroke-width="1.2"/>' +
+      '<circle cx="9" cy="17" r="2.6" fill="#e2412d" stroke="#7a1a10" stroke-width=".7"/><circle cx="10.5" cy="10.5" r="2.6" fill="#ffcf2e" stroke="#8a6000" stroke-width=".7"/>' +
+      '<circle cx="16.5" cy="8" r="2.6" fill="#3cb22c" stroke="#1f5d18" stroke-width=".7"/><circle cx="22.5" cy="11" r="2.6" fill="#2f8ae5" stroke="#123f80" stroke-width=".7"/>' +
+      '<circle cx="23" cy="24.5" r="3" fill="#7a4512" opacity=".25"/><path d="M7 8 C10 5 14 4.5 18 5" fill="none" stroke="#fff" stroke-width="1.4" opacity=".6"/>',
+    bag: '<path d="M11 11 V8.5 a5 5 0 0 1 10 0 V11" fill="none" stroke="#1a4f9c" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M5 10 H27 L25.5 29 H6.5 Z" fill="url(#w7Blue)" stroke="#10407e" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 11.5 H25.5 L25.2 16 H6.8 Z" fill="url(#w7Shine)"/>' +
+      '<circle cx="11" cy="13.5" r="1.3" fill="#0d3466"/><circle cx="21" cy="13.5" r="1.3" fill="#0d3466"/>',
+    addon: '<path d="M4 9 H11 C10 6.5 11.2 4 14 4 S18 6.5 17 9 H24 V15.5 C26.5 14.5 29 15.7 29 18.5 S26.5 22.5 24 21.5 V28 H4 Z" fill="url(#w7Green)" stroke="#185f12" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M5.5 10.5 H11.8 L12.5 9 M15.5 9 L16.2 10.5 H22.5 V14 L5.5 15 Z" fill="url(#w7Shine)"/>',
+    user: '<circle cx="16" cy="10.5" r="6.2" fill="url(#w7Skin)" stroke="#a86b3a" stroke-width="1.1"/><path d="M10 9.5 C10 4.5 22 4.5 22 9.5 C20 7.5 12 7.5 10 9.5 Z" fill="#7a4a1e"/>' +
+      '<path d="M4.5 29 C4.5 21 10 18 16 18 S27.5 21 27.5 29 Z" fill="url(#w7Shirt)" stroke="#123f80" stroke-width="1.1"/><path d="M8 23 C10 20.5 13 19.5 16 19.5 S22 20.5 24 23 Z" fill="url(#w7Shine)"/>',
+    trophy: '<path d="M9 4 H23 V11 a7 7 0 0 1 -14 0 Z" fill="url(#w7Gold)" stroke="#9a6000" stroke-width="1.2"/>' +
+      '<path d="M9 6.5 H5 V9 a5 5 0 0 0 5 5 M23 6.5 H27 V9 a5 5 0 0 1 -5 5" fill="none" stroke="#c58a00" stroke-width="2"/>' +
+      '<path d="M14 17.5 H18 V22 H14 Z" fill="url(#w7Gold)" stroke="#9a6000"/><path d="M9.5 22 H22.5 L24 28 H8 Z" fill="url(#w7Wood)" stroke="#6b3a10" stroke-linejoin="round"/>' +
+      '<path d="M10.5 5.5 H15 V12 C12 12 10.5 10 10.5 8 Z" fill="url(#w7Shine)"/>',
+    warning: '<path d="M16 3.5 L29.5 27.5 H2.5 Z" fill="url(#w7Gold)" stroke="#9a6000" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M16 6.5 L25 22 H7 Z" fill="url(#w7Shine)" opacity=".5"/><path d="M16 11 V19.5" stroke="#3a2600" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="23.6" r="1.8" fill="#3a2600"/>',
+    check: '<circle cx="16" cy="16" r="13" fill="url(#w7Green)" stroke="#185f12" stroke-width="1.2"/><path d="M5 13 a11 9 0 0 1 22 0 Z" fill="url(#w7Shine)"/>' +
+      '<path d="M9.5 16.5 L14 21 L22.5 11.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    error: '<circle cx="16" cy="16" r="13" fill="url(#w7Red)" stroke="#7a1208" stroke-width="1.2"/><path d="M5 13 a11 9 0 0 1 22 0 Z" fill="url(#w7Shine)"/>' +
+      '<path d="M11 11 L21 21 M21 11 L11 21" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>',
+    folder: '<path d="M3 8 a1.5 1.5 0 0 1 1.5-1.5 H12 L14.5 9 H27.5 a1.5 1.5 0 0 1 1.5 1.5 V26 H3 Z" fill="#d89a1c" stroke="#9a6400" stroke-width="1.1"/>' +
+      '<path d="M2.5 13 H29.5 L28 27 H4 Z" fill="url(#w7Folder)" stroke="#9a6400" stroke-width="1.1" stroke-linejoin="round"/><path d="M3.5 14 H28.5 L28.2 17 H3.8 Z" fill="url(#w7Shine)"/>',
+    refresh: '<path d="M25.5 12.5 A10 10 0 0 0 7.5 10.5" fill="none" stroke="url(#w7Green)" stroke-width="4.2" stroke-linecap="round"/><path d="M27.5 5 L26.5 14 L18.5 12 Z" fill="#2f9a24" stroke="#185f12"/>' +
+      '<path d="M6.5 19.5 A10 10 0 0 0 24.5 21.5" fill="none" stroke="url(#w7Blue)" stroke-width="4.2" stroke-linecap="round"/><path d="M4.5 27 L5.5 18 L13.5 20 Z" fill="#2476cf" stroke="#10407e"/>',
+    play: '<circle cx="16" cy="16" r="13" fill="url(#w7Green)" stroke="#185f12" stroke-width="1.2"/><path d="M5 13 a11 9 0 0 1 22 0 Z" fill="url(#w7Shine)"/><path d="M12.5 9.5 L23 16 L12.5 22.5 Z" fill="#fff"/>',
+    signout: '<path d="M5 3.5 H19 V28.5 H5 Z" fill="url(#w7Wood)" stroke="#6b3a10" stroke-width="1.2"/><circle cx="16" cy="16.5" r="1.3" fill="#ffd84a" stroke="#7a4a00" stroke-width=".6"/>' +
+      '<path d="M19 16 H28 M24.5 12 L28.5 16 L24.5 20" fill="none" stroke="#c8322c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    globe: '<circle cx="16" cy="16" r="13" fill="url(#w7Blue)" stroke="#10407e" stroke-width="1.2"/>' +
+      '<path d="M9 8 C12 9 11 12 14 13 S13 18 10 18 S6 21 7 24 M20 5.5 C19 8 21 9 23 9.5 S26 13 24 15 S21 19 23 22" fill="none" stroke="#5fcf4a" stroke-width="3" stroke-linecap="round" opacity=".9"/>' +
+      '<path d="M5 13 a11 9 0 0 1 22 0 Z" fill="url(#w7Shine)"/>',
+    bell: '<path d="M16 3.5 a2 2 0 0 1 2 2 V6.5 C22.5 7.5 24.5 11 24.5 15.5 V20.5 L27.5 24.5 H4.5 L7.5 20.5 V15.5 C7.5 11 9.5 7.5 14 6.5 V5.5 a2 2 0 0 1 2-2 Z" fill="url(#w7Gold)" stroke="#9a6000" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M12.5 26 a3.5 3.5 0 0 0 7 0 Z" fill="#c58a00" stroke="#9a6000"/><path d="M10 15 C10 11 12 9 16 8.5 C13 10 12 12.5 12 16 Z" fill="url(#w7Shine)"/>',
+    gear: '<path d="M14 2.5 H18 L18.7 6.2 L21.7 7.4 L24.8 5.3 L27.6 8.1 L25.5 11.2 L26.7 14.2 L30.4 14.9 V18.9 L26.7 19.6 L25.5 22.6 L27.6 25.7 L24.8 28.5 L21.7 26.4 L18.7 27.6 L18 31.3 H14 L13.3 27.6 L10.3 26.4 L7.2 28.5 L4.4 25.7 L6.5 22.6 L5.3 19.6 L1.6 18.9 V14.9 L5.3 14.2 L6.5 11.2 L4.4 8.1 L7.2 5.3 L10.3 7.4 L13.3 6.2 Z" transform="translate(0 -0.9)" fill="url(#w7Steel)" stroke="#5d6873" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<circle cx="16" cy="16" r="5" fill="#eef2f6" stroke="#5d6873" stroke-width="1.1"/><path d="M6 12 C8 7 12 5 16 5 C12 7 9 9 8 13 Z" fill="url(#w7Shine)"/>',
+    gift: '<rect x="4" y="12" width="24" height="16" rx="1.5" fill="url(#w7Red)" stroke="#7a1208" stroke-width="1.1"/><rect x="3" y="9" width="26" height="5" rx="1.2" fill="url(#w7Red)" stroke="#7a1208"/>' +
+      '<path d="M14 9 H18 V28 H14 Z" fill="url(#w7Gold)" stroke="#9a6000" stroke-width=".8"/><path d="M16 9 C12 3 6 5 9 9 M16 9 C20 3 26 5 23 9" fill="none" stroke="#e5a400" stroke-width="2"/>' +
+      '<rect x="4" y="10" width="24" height="2" fill="url(#w7Shine)"/>'
+  };
+  function svg(name, size, cls) {
+    if (!I[name]) return '';
+    size = size || 16;
+    return '<svg class="w7' + (cls ? ' ' + cls : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false" style="vertical-align:middle;flex:none">' + DEFS + I[name] + '</svg>';
+  }
+  function paint(root) {
+    var list = (root || document).querySelectorAll('i[data-w7]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      el.outerHTML = svg(el.getAttribute('data-w7'), +el.getAttribute('data-size') || 16, el.className);
+    }
+  }
+  window.W7 = {svg: svg, paint: paint, names: Object.keys(I)};
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { paint(); });
+    else paint();
+  }
+})();

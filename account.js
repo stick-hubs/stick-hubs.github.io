@@ -2,6 +2,11 @@
 // and gives pages window.SH to talk to the Stick Hubs server.
 (function () {
   var SESSION_KEY = 'stick-hubs-session';
+  // Windows 7 style icons (no emoji): w7icons.js draws them; until it loads, <i data-w7> stands in
+  if (!window.W7 && !document.querySelector('script[src$="w7icons.js"]')) {
+    var w7s = document.createElement('script'); w7s.src = 'w7icons.js'; w7s.async = true; document.head.appendChild(w7s);
+  }
+  function ico(name, size) { return window.W7 ? W7.svg(name, size || 16) : '<i data-w7="' + name + '" data-size="' + (size || 16) + '"></i>'; }
   var CACHE_KEY = 'stick-hubs-account';
   var configPromise = null;
 
@@ -119,7 +124,7 @@
       gear.href = 'account.html#appearance';
       gear.title = 'Settings: change how Stick Hubs looks';
       gear.setAttribute('aria-label', gear.title);
-      gear.textContent = '⚙';
+      gear.innerHTML = ico('gear', 18);
       side.insertBefore(gear, chip);
     } else if (!profile && gear) gear.remove();
     renderFriends(!!profile);
@@ -178,7 +183,7 @@
     if (!bell) {
       bell = document.createElement('div');
       bell.className = 'sm-bell';
-      bell.innerHTML = '<button type="button" class="sm-account sm-bell-btn" aria-label="Notifications" title="Notifications">🔔<b class="sm-badge" hidden></b></button>' +
+      bell.innerHTML = '<button type="button" class="sm-account sm-bell-btn" aria-label="Notifications" title="Notifications">' + ico('bell', 18) + '<b class="sm-badge" hidden></b></button>' +
         '<div class="sm-bell-panel" hidden><div class="sm-bell-head"><b>Notifications</b><span><button type="button" class="sm-bell-all">Mark all read</button> · <button type="button" class="sm-bell-clear">Clear</button></span></div><ul class="sm-bell-list"><li class="sm-bell-empty">Loading…</li></ul></div>';
       var friends = side.querySelector('.sm-friends');
       side.insertBefore(bell, friends || side.querySelector('.sm-account'));
@@ -241,7 +246,7 @@
     if (!SH.session()) return Promise.resolve(null);
     return post('/xp/win', {game: String(game || 'a game')}).then(function (st) {
       keepXp(st);
-      toast(st.got ? '🏆 You won! +' + st.got + ' XP' : (st.message || ''));
+      toast(st.got ? 'You won! +' + st.got + ' XP' : (st.message || ''), st.got ? 'trophy' : 'star');
       return st;
     });
   };
@@ -253,14 +258,15 @@
         .then(function (b) { return b.people || {}; }).catch(function () { return {}; });
     });
   };
-  function toast(text) {
+  function toast(text, icon) {
     if (!text) return;
     var t = document.createElement('div');
     t.className = 'sh-toast';
-    t.textContent = text;
+    t.innerHTML = (icon ? ico(icon, 20) + ' ' : '') + '<span></span>';
+    t.lastChild.textContent = text;
     t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:10px;' +
       'background:linear-gradient(180deg,#fff7c9,#ffd84a);color:#4a3500;font:600 15px Segoe UI,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);' +
-      'border:1px solid #c99a10;transition:opacity .4s';
+      'border:1px solid #c99a10;transition:opacity .4s;display:flex;align-items:center;gap:8px';
     document.body.appendChild(t);
     setTimeout(function () { t.style.opacity = '0'; }, 2600);
     setTimeout(function () { t.remove(); }, 3100);
@@ -273,8 +279,8 @@
     var c = SH.xpCached();
     var b = chip.querySelector('.sm-xp');
     if (!c) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('span'); b.className = 'sm-xp'; b.style.cssText = 'margin-left:6px;padding:1px 7px;border-radius:9px;background:#ffd84a;color:#4a3500;font-size:12px;font-weight:700'; chip.appendChild(b); }
-    b.textContent = '⭐ ' + c.xp;
+    if (!b) { b = document.createElement('span'); b.className = 'sm-xp'; b.style.cssText = 'display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:9px;background:#ffd84a;color:#4a3500;font-size:12px;font-weight:700'; chip.appendChild(b); }
+    b.innerHTML = ico('star', 13) + ' ' + c.xp;
     b.title = c.xp + ' XP to spend in the Catalog';
   }
   function dailyXp() {
@@ -282,7 +288,7 @@
     if (c && c.day === today()) { renderXp(); return; }
     post('/xp/daily').then(function (st) {
       keepXp(st);
-      if (st.got) toast('⭐ +' + st.got + ' XP for coming back today!');
+      if (st.got) toast('+' + st.got + ' XP for coming back today!', 'star');
     }).catch(function () {});
   }
   // games played on a Stick Hubs page can tell us they were won
