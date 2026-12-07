@@ -607,3 +607,13 @@ html[data-skin="classic"] .btn:active { box-shadow: inset 1px 1px 0 #808080, ins
 html[data-skin="classic"] .sm-link[aria-current="page"] { box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #ffffff; }
 html[data-skin="classic"] .band, html[data-skin="classic"] .hero, html[data-skin="classic"] footer { background: #c0c0c0; }
 html[data-skin="classic"] p { color: #000; }
+
+/* ---- Catalog add-ons: name colours and profile frames (bought with XP) ---- */
+.xn-gold { color: #f2b705 !important; text-shadow: 0 0 6px rgba(255, 196, 0, .55), 0 1px 0 #7a5600; }
+.xn-rainbow { background: linear-gradient(90deg, #ff4d4d, #ffa64d, #ffe14d, #5ce65c, #4db8ff, #a64dff, #ff4d4d) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; animation: xn-rainbow 4s linear infinite; }
+@keyframes xn-rainbow { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .xn-rainbow { animation: none; } }
+.xf-bronze > *, img.xf-bronze { border-radius: 50%; box-shadow: 0 0 0 3px #c07a3c, 0 0 0 6px #6b3b12 !important; }
+.xf-silver > *, img.xf-silver { border-radius: 50%; box-shadow: 0 0 0 3px #e6e9ef, 0 0 0 6px #8a93a3, 0 0 10px rgba(255,255,255,.5) !important; }
+.xf-gold > *, img.xf-gold { border-radius: 50%; box-shadow: 0 0 0 3px #ffd84a, 0 0 0 6px #b8860b, 0 0 18px rgba(255, 200, 0, .8) !important; }

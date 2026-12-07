@@ -46,7 +46,7 @@
         return fetch(server + path, {method: options.method || 'GET', headers: headers, body: options.body})
           .then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (body) {
-              if (r.status === 401) { write(SESSION_KEY, null); write(CACHE_KEY, null); }
+              if (r.status === 401) { write(SESSION_KEY, null); write(CACHE_KEY, null); write('stick-hubs-xp', null); }
               if (!r.ok) throw new Error(body.error || ('Error ' + r.status));
               return body;
             });
@@ -65,7 +65,7 @@
       });
     },
     signOut: function () {
-      var done = function () { write(SESSION_KEY, null); write(CACHE_KEY, null); renderChip(); };
+      var done = function () { write(SESSION_KEY, null); write(CACHE_KEY, null); write('stick-hubs-xp', null); renderChip(); };
       return SH.api('/auth/logout', {method: 'POST'}).then(done, done);
     },
     claimBadge: function (id) {
@@ -123,6 +123,7 @@
       side.insertBefore(gear, chip);
     } else if (!profile && gear) gear.remove();
     renderFriends(!!profile);
+    if (SH.renderXp) SH.renderXp();
   }
 
   // A "Friends" button next to the account button, with a red badge for new messages and requests.
@@ -218,6 +219,78 @@
     }).catch(function (e) { list.innerHTML = '<li class="sm-bell-empty">' + escHtml(e.message) + '</li>'; });
   }
 
+
+  // ---------------------------------------------------------------- XP and the Catalog
+  // Win a game = 5 XP (up to 10 wins a day), sign in each day = 1 XP. Spend XP in the Catalog.
+  var XP_KEY = 'stick-hubs-xp';
+  function keepXp(st) {
+    if (st && typeof st.xp === 'number') write(XP_KEY, {xp: st.xp, total: st.total, owned: st.owned || [], equipped: st.equipped || {}, day: st.dailyClaimed ? today() : null});
+    renderXp();
+    if (window.StickTheme && StickTheme.refresh) StickTheme.refresh();
+    try { window.dispatchEvent(new CustomEvent('stickhubs-xp', {detail: st})); } catch (e) {}
+    return st;
+  }
+  function today() { return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); }
+  function post(path, body) { return SH.api(path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body || {})}); }
+  SH.xpCached = function () { return SH.session() ? readJson(XP_KEY) : null; };
+  SH.owns = function (item) { var c = SH.xpCached(); return !!(c && c.owned && c.owned.indexOf(item) >= 0); };
+  SH.xp = function () { return SH.api('/xp').then(keepXp); };
+  SH.buy = function (item) { return post('/catalog/buy', {item: item}).then(keepXp); };
+  SH.equip = function (kind, item) { return post('/catalog/equip', {kind: kind, item: item || null}).then(keepXp); };
+  SH.win = function (game) {
+    if (!SH.session()) return Promise.resolve(null);
+    return post('/xp/win', {game: String(game || 'a game')}).then(function (st) {
+      keepXp(st);
+      toast(st.got ? '🏆 You won! +' + st.got + ' XP' : (st.message || ''));
+      return st;
+    });
+  };
+  // the name colours and profile frames people bought, for showing on profiles
+  SH.xpLooks = function (logins) {
+    return SH.server().then(function (server) {
+      if (!server || !logins.length) return {};
+      return fetch(server + '/xp/public?logins=' + encodeURIComponent(logins.join(','))).then(function (r) { return r.json(); })
+        .then(function (b) { return b.people || {}; }).catch(function () { return {}; });
+    });
+  };
+  function toast(text) {
+    if (!text) return;
+    var t = document.createElement('div');
+    t.className = 'sh-toast';
+    t.textContent = text;
+    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:10px;' +
+      'background:linear-gradient(180deg,#fff7c9,#ffd84a);color:#4a3500;font:600 15px Segoe UI,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);' +
+      'border:1px solid #c99a10;transition:opacity .4s';
+    document.body.appendChild(t);
+    setTimeout(function () { t.style.opacity = '0'; }, 2600);
+    setTimeout(function () { t.remove(); }, 3100);
+  }
+  SH.toast = toast;
+  SH.renderXp = renderXp;
+  function renderXp() {
+    var chip = document.querySelector('.sm-side .sm-account:not(.sm-friends):not(.sm-bell-btn):not(.sm-settings)');
+    if (!chip) return;
+    var c = SH.xpCached();
+    var b = chip.querySelector('.sm-xp');
+    if (!c) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('span'); b.className = 'sm-xp'; b.style.cssText = 'margin-left:6px;padding:1px 7px;border-radius:9px;background:#ffd84a;color:#4a3500;font-size:12px;font-weight:700'; chip.appendChild(b); }
+    b.textContent = '⭐ ' + c.xp;
+    b.title = c.xp + ' XP to spend in the Catalog';
+  }
+  function dailyXp() {
+    var c = SH.xpCached();
+    if (c && c.day === today()) { renderXp(); return; }
+    post('/xp/daily').then(function (st) {
+      keepXp(st);
+      if (st.got) toast('⭐ +' + st.got + ' XP for coming back today!');
+    }).catch(function () {});
+  }
+  // games played on a Stick Hubs page can tell us they were won
+  window.addEventListener('stickhubs-win', function (e) { SH.win(e.detail && e.detail.game); });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'stickhubs-win') return;
+    SH.win(e.data.game);
+  });
   function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   ready(function () {
     SH.server().then(function (server) {
@@ -225,6 +298,7 @@
       if (SH.session()) {
         renderChip();
         SH.me().then(function () {
+          dailyXp();
           try { if (localStorage.getItem('stick-hubs-welcome') === '1') return; } catch (e) { return; }
           SH.api('/badges/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ badge: 'welcome' }) })
             .then(function () { try { localStorage.setItem('stick-hubs-welcome', '1'); } catch (e) {} }).catch(function () {});
