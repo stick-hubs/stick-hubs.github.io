@@ -1,4 +1,4 @@
-/* Save Latin Script code as a BluePixel game (.sl2): a tiny project with one hidden sprite that holds the code.
+/* Save Helvetic Script code as a BluePixel game (.sl2): a tiny project with one hidden sprite that holds the code.
    Run32Game.make(code, name) -> Blob. 2D and 3D games both use .sl2. */
 (function (root) {
   'use strict';
@@ -38,7 +38,7 @@
           costumes: [{ name: 'blank', bitmapResolution: 1, dataFormat: 'svg', assetId: BLANK_MD5, md5ext: BLANK_MD5 + '.svg', rotationCenterX: 1, rotationCenterY: 1 }],
           sounds: [], volume: 100, layerOrder: 1, visible: true, x: 0, y: 0, size: 100, direction: 90, draggable: false, rotationStyle: 'all around' }
       ],
-      monitors: [], extensions: [], meta: { semver: '3.0.0', vm: '0.2.0', agent: 'Latin Script', name: name || 'My Game' }
+      monitors: [], extensions: [], meta: { semver: '3.0.0', vm: '0.2.0', agent: 'Helvetic Script', name: name || 'My Game' }
     };
     var z = zip([
       { name: 'project.json', data: JSON.stringify(project) },

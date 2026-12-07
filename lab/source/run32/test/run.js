@@ -59,7 +59,7 @@ const compileErr = (re) => r => r.compile && r.compile.some(m => re.test(m));
   await expect('every', 'let n = 0\nevery 0.02 { n += 1 }\nafter 0.07 { print(n >= 2) }', ['true'], { wait: 120 });
   await expect('runaway loop', 'fn f() { while true { } }\nf()', r => r.err && /never stops/.test(r.err.message), { wait: 4500 });
   await expect('unknown event', 'on strat { }', compileErr(/Did you mean "on start"/));
-  await expect('keyword name', 'let class = 1', compileErr(/"class" is a Latin Script keyword/));
+  await expect('keyword name', 'let class = 1', compileErr(/"class" is a Helvetic Script keyword/));
   await expect('unclosed', 'fn f() {\n print(1)', compileErr(/never closed/));
   await expect('unreachable', 'fn f() -> int {\n return 1\n print(2)\n}', r => r.warnings && r.warnings.some(w => /never runs/.test(w)));
   await expect('extern js', 'extern Math\nprint(Math.max(1, 9))', ['9']);

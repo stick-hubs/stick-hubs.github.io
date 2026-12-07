@@ -1,7 +1,7 @@
-/* Latin Script 3D: boxes, balls, 3D stickmen, a camera, light, fog and simple physics, drawn with WebGL.
+/* Helvetic Script 3D: boxes, balls, 3D stickmen, a camera, light, fog and simple physics, drawn with WebGL.
    Works in two places:
-     - the Latin Script playground (latin.html), like stage2d.js: new Run32Stage3D(canvas), stage.api(), stage.start(rt)
-     - BluePixel .sl2 games: the same names (Box, Ball, camera, world …) are added to every sprite's Latin Script,
+     - the Helvetic Script playground (helvetic.html), like stage2d.js: new Run32Stage3D(canvas), stage.api(), stage.start(rt)
+     - BluePixel .sl2 games: the same names (Box, Ball, camera, world …) are added to every sprite's Helvetic Script,
        and the 3D view is drawn on top of the BluePixel stage the first time a game uses it.
    Units are metres-ish: x goes right, y goes up, z comes towards you. Angles are in degrees.
    yaw 0 faces into the screen (-z); turn(90) turns right. */
@@ -370,7 +370,7 @@
     part(limb(0.05 * k, 0.74 * k, 0, -sw, 8, 0.74 * k)); part(limb(-0.05 * k, 0.74 * k, 0, sw, -8, 0.74 * k)); // legs
   }
 
-  // ---------------------------------------------------------------- the names Latin Script code can use
+  // ---------------------------------------------------------------- the names Helvetic Script code can use
   function makeApi(world, hooks) {
     hooks = hooks || {};
     var touch = hooks.touch || function () {};
@@ -443,7 +443,7 @@
     };
     return api;
   }
-  // types so the Latin Script checker knows these names
+  // types so the Helvetic Script checker knows these names
   var GLOBALS3D = {
     Box: { fn: 'rest', ret: 'any' }, Ball: { fn: 'rest', ret: 'any' }, Cylinder: { fn: 'rest', ret: 'any' }, Cone: { fn: 'rest', ret: 'any' },
     Stickman3D: { fn: 'rest', ret: 'any' }, Ground: { fn: 'rest', ret: 'any' }, Tree: { fn: 'rest', ret: 'any' }, thingAt: { fn: 'rest', ret: 'any' },
@@ -668,7 +668,7 @@
       this.cv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:1;';
       this.hud = document.createElement('canvas'); this.hud.width = 960; this.hud.height = 720;
       this.hud.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:2;';
-      try { this.r = new Renderer(this.cv); } catch (e) { console.warn('[Latin Script 3D]', e.message); return; }
+      try { this.r = new Renderer(this.cv); } catch (e) { console.warn('[Helvetic Script 3D]', e.message); return; }
     }
     var parent = stageCanvas.parentNode;
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';

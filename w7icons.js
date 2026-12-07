@@ -60,6 +60,15 @@
       '<path d="M12.5 26 a3.5 3.5 0 0 0 7 0 Z" fill="#c58a00" stroke="#9a6000"/><path d="M10 15 C10 11 12 9 16 8.5 C13 10 12 12.5 12 16 Z" fill="url(#w7Shine)"/>',
     gear: '<path d="M14 2.5 H18 L18.7 6.2 L21.7 7.4 L24.8 5.3 L27.6 8.1 L25.5 11.2 L26.7 14.2 L30.4 14.9 V18.9 L26.7 19.6 L25.5 22.6 L27.6 25.7 L24.8 28.5 L21.7 26.4 L18.7 27.6 L18 31.3 H14 L13.3 27.6 L10.3 26.4 L7.2 28.5 L4.4 25.7 L6.5 22.6 L5.3 19.6 L1.6 18.9 V14.9 L5.3 14.2 L6.5 11.2 L4.4 8.1 L7.2 5.3 L10.3 7.4 L13.3 6.2 Z" transform="translate(0 -0.9)" fill="url(#w7Steel)" stroke="#5d6873" stroke-width="1.1" stroke-linejoin="round"/>' +
       '<circle cx="16" cy="16" r="5" fill="#eef2f6" stroke="#5d6873" stroke-width="1.1"/><path d="M6 12 C8 7 12 5 16 5 C12 7 9 9 8 13 Z" fill="url(#w7Shine)"/>',
+    help: '<circle cx="16" cy="16" r="13" fill="url(#w7Blue)" stroke="#10407e" stroke-width="1.2"/><path d="M5 13 a11 9 0 0 1 22 0 Z" fill="url(#w7Shine)"/>' +
+      '<path d="M12 12.5 a4 4 0 1 1 5.5 3.7 C16.4 16.7 16 17.5 16 19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="23.5" r="1.9" fill="#fff"/>',
+    save: '<path d="M4 5.5 a1.5 1.5 0 0 1 1.5-1.5 H23 L28 9 V26.5 a1.5 1.5 0 0 1 -1.5 1.5 H5.5 A1.5 1.5 0 0 1 4 26.5 Z" fill="url(#w7Blue)" stroke="#10407e" stroke-width="1.2"/>' +
+      '<rect x="9" y="4" width="13" height="8" fill="url(#w7Steel)" stroke="#5d6873" stroke-width=".8"/><rect x="18" y="5.5" width="2.5" height="5" fill="#2f3b47"/>' +
+      '<rect x="8" y="16" width="16" height="12" rx="1" fill="url(#w7Paper)" stroke="#7d93ad" stroke-width=".8"/><path d="M10.5 19.5 H21.5 M10.5 22.5 H21.5 M10.5 25.5 H18" stroke="#9fb3c9" stroke-width="1.2"/>',
+    gamepad: '<path d="M9 9 H23 C27.5 9 30 13 30 18.5 C30 23.5 27.5 26 25 26 C22.5 26 21.5 22.5 19.5 21.5 H12.5 C10.5 22.5 9.5 26 7 26 C4.5 26 2 23.5 2 18.5 C2 13 4.5 9 9 9 Z" fill="url(#w7Steel)" stroke="#4d5966" stroke-width="1.2"/>' +
+      '<path d="M8.5 13.5 V19.5 M5.5 16.5 H11.5" stroke="#2f3b47" stroke-width="2.6" stroke-linecap="round"/><circle cx="22" cy="14.5" r="1.9" fill="#3cb22c" stroke="#185f12" stroke-width=".6"/>' +
+      '<circle cx="25.5" cy="18" r="1.9" fill="#e2412d" stroke="#7a1208" stroke-width=".6"/><circle cx="18.5" cy="18" r="1.9" fill="#2f8ae5" stroke="#10407e" stroke-width=".6"/><circle cx="22" cy="21.5" r="1.9" fill="#ffcf2e" stroke="#8a6000" stroke-width=".6"/>' +
+      '<path d="M6 11.5 C9 10 23 10 26 11.5 L25 13 H7 Z" fill="url(#w7Shine)"/>',
     gift: '<rect x="4" y="12" width="24" height="16" rx="1.5" fill="url(#w7Red)" stroke="#7a1208" stroke-width="1.1"/><rect x="3" y="9" width="26" height="5" rx="1.2" fill="url(#w7Red)" stroke="#7a1208"/>' +
       '<path d="M14 9 H18 V28 H14 Z" fill="url(#w7Gold)" stroke="#9a6000" stroke-width=".8"/><path d="M16 9 C12 3 6 5 9 9 M16 9 C20 3 26 5 23 9" fill="none" stroke="#e5a400" stroke-width="2"/>' +
       '<rect x="4" y="10" width="24" height="2" fill="url(#w7Shine)"/>'

@@ -285,8 +285,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
       scaffolding.appendTo(appElement);
 
       const vm = scaffolding.vm;
-      // BluePixel 2.0: run the Latin Script / JavaScript code saved in .sl2 projects
-      try { if (window.Run32Bridge) Run32Bridge.install(vm, {onLog: e => console.log('[Latin Script]', e && (e.text || e.message || e))}); } catch (e) { console.warn('Latin Script could not start', e); }
+      // BluePixel 2.0: run the Helvetic Script / JavaScript code saved in .sl2 projects
+      try { if (window.Run32Bridge) Run32Bridge.install(vm, {onLog: e => console.log('[Helvetic Script]', e && (e.text || e.message || e))}); } catch (e) { console.warn('Helvetic Script could not start', e); }
       window.scaffolding = scaffolding;
       window.vm = scaffolding.vm;
       window.Scratch = {

@@ -1,4 +1,4 @@
-/* Latin Script in BluePixel: runs each sprite's Latin Script (or JavaScript) code on the BluePixel / Scratch engine.
+/* Helvetic Script in BluePixel: runs each sprite's Helvetic Script (or JavaScript) code on the BluePixel / Scratch engine.
    Works in the BluePixel editor and in the game player.
      Run32Bridge.install(vm, {onLog(entry), onState(running)})
      Run32Bridge.getCode(target) / setCode(target, code, lang)
@@ -44,7 +44,7 @@
   function scratchKey(k) { k = String(k).toLowerCase(); return KEY_NAMES[k] || k; }
   function run32Key(k) { k = String(k).toLowerCase(); return k.replace(/ arrow$/, ''); }
 
-  // BluePixel's own features (physics, ragdolls, effects, online, touch) are built as block functions; Latin Script calls them directly.
+  // BluePixel's own features (physics, ragdolls, effects, online, touch) are built as block functions; Helvetic Script calls them directly.
   function prim(rt, target, op, args) {
     var f = rt._primitives && rt._primitives[op];
     if (!f) throw new Error('This BluePixel feature isn\'t available here (' + op + ')');
@@ -406,7 +406,7 @@
       var k = run32Key(key);
       self.fire('key', function (a) { return !a.length || String(a[0]).toLowerCase() === k || a[0] === 'any'; }, [k]);
     });
-    // clones made by blocks also run their sprite's Latin Script code ("on cloned")
+    // clones made by blocks also run their sprite's Helvetic Script code ("on cloned")
     rt.on('targetWasCreated', function (clone, original) {
       if (!self.running || !original || !hasCode(original)) return;
       if (!self.programs.some(function (p) { return p.target === original; })) return;

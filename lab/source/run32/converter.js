@@ -1,6 +1,6 @@
-// BluePixel 2.0: turn a sprite's blocks into Latin Script code.
+// BluePixel 2.0: turn a sprite's blocks into Helvetic Script code.
 // convertTarget(target) -> {code, converted: [topBlockIds], skipped: [{opcode, topId}]}
-// Scripts with blocks Latin Script can't do yet are left as blocks (they keep running).
+// Scripts with blocks Helvetic Script can't do yet are left as blocks (they keep running).
 
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const KEYWORDS = ['let', 'const', 'fn', 'return', 'if', 'else', 'while', 'for', 'in', 'break', 'continue', 'match', 'class', 'extends', 'self', 'super',

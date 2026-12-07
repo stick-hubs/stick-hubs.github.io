@@ -1,4 +1,4 @@
-/* Latin Script runtime: the small helpers that compiled Latin Script code uses (__rt), plus running a program.
+/* Helvetic Script runtime: the small helpers that compiled Helvetic Script code uses (__rt), plus running a program.
    Run32.run(source, {print, api, self, onError}) compiles and runs code. Games add their own API (see stage2d.js). */
 (function (root) {
   'use strict';
@@ -138,7 +138,7 @@
     return rt;
   }
 
-  // Turn a JavaScript error into a Latin Script line number using the compiler's line map.
+  // Turn a JavaScript error into a Helvetic Script line number using the compiler's line map.
   function errorLine(e, lineMap, offset) {
     if (e && e.line) return e.line;
     var stack = (e && e.stack) || '';

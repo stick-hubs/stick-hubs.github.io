@@ -1,4 +1,4 @@
-/* Latin Script: a better JavaScript, made for Stick Hubs.
+/* Helvetic Script: a better JavaScript, made for Stick Hubs.
    Run32.compile(source, options) -> { js, errors: [{line, col, message, hint}], ok }
    The output is plain JavaScript: an async function that takes the runtime (`__rt`). */
 (function (root) {
@@ -106,7 +106,7 @@
       }
       var p = null;
       for (var k = 0; k < PUNCT.length; k++) if (src.substr(i, PUNCT[k].length) === PUNCT[k]) { p = PUNCT[k]; break; }
-      if (!p) throw new R32Error('Latin Script doesn\'t know the character "' + ch + '"', { line: l, col: c });
+      if (!p) throw new R32Error('Helvetic Script doesn\'t know the character "' + ch + '"', { line: l, col: c });
       if (p === '(' || p === '[' || p === '{') depth.push(p);
       if (p === ')' || p === ']' || p === '}') depth.pop();
       push('op', p, l, c);
@@ -134,7 +134,7 @@
     ident: function (what) {
       var t = this.peek();
       if (t.type === 'id') return this.next();
-      if (t.type === 'kw') throw new R32Error('"' + t.value + '" is a Latin Script keyword, so it can\'t be used as ' + (what || 'a name'), t, 'Pick another name, like "my' + t.value[0].toUpperCase() + t.value.slice(1) + '"');
+      if (t.type === 'kw') throw new R32Error('"' + t.value + '" is a Helvetic Script keyword, so it can\'t be used as ' + (what || 'a name'), t, 'Pick another name, like "my' + t.value[0].toUpperCase() + t.value.slice(1) + '"');
       throw new R32Error('Expected ' + (what || 'a name') + ', but found ' + this.describe(t), t);
     },
     endStmt: function () {
@@ -507,9 +507,9 @@
       var s = typeof ty === 'string' ? ty : ty.name;
       if (BASIC.indexOf(s) >= 0) return s;
       if (s === 'list') return { arr: 'any' };
-      if (s === 'number') { errs.push(new R32Error('Latin Script calls numbers int (whole numbers) or float (decimals)', ty.tok, 'Use int, float, or num for either')); return 'num'; }
-      if (s === 'string') { errs.push(new R32Error('In Latin Script, text is called str', ty.tok, 'Use str')); return 'str'; }
-      if (s === 'boolean') { errs.push(new R32Error('In Latin Script, true/false is called bool', ty.tok, 'Use bool')); return 'bool'; }
+      if (s === 'number') { errs.push(new R32Error('Helvetic Script calls numbers int (whole numbers) or float (decimals)', ty.tok, 'Use int, float, or num for either')); return 'num'; }
+      if (s === 'string') { errs.push(new R32Error('In Helvetic Script, text is called str', ty.tok, 'Use str')); return 'str'; }
+      if (s === 'boolean') { errs.push(new R32Error('In Helvetic Script, true/false is called bool', ty.tok, 'Use bool')); return 'bool'; }
       if (classes[s]) return { cls: s };
       var near = closest(s, BASIC.concat(Object.keys(classes)));
       errs.push(new R32Error('Unknown type "' + s + '"', ty.tok, near ? 'Did you mean "' + near + '"?' : ''));
@@ -521,7 +521,7 @@
     return 'any';
   }
 
-  // Methods on built-in types, with nicer Latin Script names (left) for JavaScript names (right).
+  // Methods on built-in types, with nicer Helvetic Script names (left) for JavaScript names (right).
   var STR_METHODS = { upper: ['toUpperCase', 'str'], lower: ['toLowerCase', 'str'], trim: ['trim', 'str'], split: ['split', { arr: 'str' }], has: ['includes', 'bool'], includes: ['includes', 'bool'],
     startsWith: ['startsWith', 'bool'], endsWith: ['endsWith', 'bool'], replace: ['replaceAll', 'str'], slice: ['slice', 'str'], indexOf: ['indexOf', 'int'], repeat: ['repeat', 'str'],
     charAt: ['charAt', 'str'], padStart: ['padStart', 'str'], padEnd: ['padEnd', 'str'], toInt: ['__toInt', 'int'], toFloat: ['__toFloat', 'float'] };
@@ -969,7 +969,7 @@
     }
     if (op === '==' || op === '!=') {
       var sa = strip(a), sb = strip(b);
-      if (a !== 'null' && b !== 'null' && !(numeric(sa) && numeric(sb)) && !fits(sa, sb, this.classes) && !fits(sb, sa, this.classes)) this.warn(tname(a) + ' and ' + tname(b) + ' are never equal', tok, sa === 'str' || sb === 'str' ? 'Latin Script never turns text into numbers by itself. Use int(…) or str(…)' : '');
+      if (a !== 'null' && b !== 'null' && !(numeric(sa) && numeric(sb)) && !fits(sa, sb, this.classes) && !fits(sb, sa, this.classes)) this.warn(tname(a) + ' and ' + tname(b) + ' are never equal', tok, sa === 'str' || sb === 'str' ? 'Helvetic Script never turns text into numbers by itself. Use int(…) or str(…)' : '');
       return 'bool';
     }
     if (op === 'and' || op === 'or' || op === '&&' || op === '||') {
