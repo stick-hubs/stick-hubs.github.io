@@ -10,7 +10,7 @@
   var MAP = {
     'games': 'hub', 'hub-play': 'hub', 'forum': 'forum', 'community': 'community', 'friends': 'community',
     'youtube': 'youtube', 'store': 'store', 'store-submit': 'store', 'books': 'books', 'swiss': 'swiss', 'swiss-bot': 'swiss',
-    'bluepixel': 'bluepixel', 'stick-lab': 'bluepixel', 'animation': 'bluepixel', 'iccup': 'iccup', 'leaderboards': 'leaderboards',
+    'bluepixel': 'bluepixel', 'stick-lab': 'bluepixel', 'animation': 'bluepixel', 'leaderboards': 'leaderboards',
     'profile': 'profile', 'account': 'profile', 'play': 'stick-legions', 'play-v16': 'stick-legions', 'stick-legions': 'stick-legions',
     'league': 'league', 'hollow': 'hollow', 'battle-chess': 'battle-chess', 'sort-it': 'sort-it', 'age-of-war': 'age-of-war',
     'zombie-survival': 'zombie-survival', 'eagle-storm': 'eagle-storm', 'physics': 'physics', 'physics-classic': 'physics',
