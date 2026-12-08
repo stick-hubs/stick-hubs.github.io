@@ -506,7 +506,7 @@ const handleLogout = async (request, env, cors) => {
 const handleMe = async (request, env, cors, base) => {
     const user = await sessionUser(request, env);
     if (!user) return json(401, {error: 'Please sign in again.'}, cors);
-    if (request.method === 'GET') return json(200, {profile: publicProfile(user, base), id: user.id}, cors);
+    if (request.method === 'GET') return json(200, {profile: publicProfile(user, base), id: user.id, age: ageInfo(user)}, cors);
     let body;
     try {
         body = await request.json();
@@ -2531,6 +2531,364 @@ const handleLinkPoll = async (request, env, cors) => {
     return json(200, {session: o.token, login: o.login, name: o.name, avatar: o.avatar}, cors);
 };
 
+
+// ------------------------------------------------------------ Age (asked once, the first time you sign in)
+// Only the birth year and month are kept. Under 13 can't see Twitch (Twitch is 13+).
+const ageInfo = user => {
+    if (!user.bornYM) return {set: false};
+    const [y, m] = user.bornYM.split('-').map(Number);
+    const now = new Date(Date.now() + 7 * 3600 * 1000);
+    let years = now.getUTCFullYear() - y;
+    if (now.getUTCMonth() + 1 < m) years--;
+    return {set: true, years, teen: years >= 13};
+};
+const handleMeAge = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return json(401, {error: 'Please sign in again.'}, cors);
+    if (user.bornYM && !isOwner(request, env)) return json(400, {error: 'Your age is already saved. Ask the Stick Hubs owner if it\'s wrong.'}, cors);
+    const body = await readBody(request);
+    const y = parseInt(body && body.year, 10), m = parseInt(body && body.month, 10);
+    const thisYear = new Date().getUTCFullYear();
+    if (!(y >= thisYear - 100 && y <= thisYear - 3) || !(m >= 1 && m <= 12)) return json(400, {error: 'Please pick the month and year you were born.'}, cors);
+    const next = {...user, bornYM: `${y}-${String(m).padStart(2, '0')}`};
+    await env.DUO_KV.put(`user:${user.id}`, JSON.stringify(next));
+    return json(200, {age: ageInfo(next)}, cors);
+};
+
+// ------------------------------------------------------------ Schwätzli: the Stick Hubs social wall (like Pinterest)
+// Pictures and videos are posted by link (nothing is uploaded). A robot (Workers AI) looks at every picture and
+// video thumbnail first: only pictures it is sure are fine for kids get posted. Two reports hide a post or comment.
+const SZ_POSTS_PER_DAY = 20, SZ_COMMENTS_PER_DAY = 80;
+let szReady = null;
+const szDb = env => {
+    if (!env.SH_DB) return null;
+    if (!szReady) {
+        szReady = socialDb(env).then(() => env.SH_DB.batch([
+            'CREATE TABLE IF NOT EXISTS sz_posts (id TEXT PRIMARY KEY, login TEXT NOT NULL, name TEXT, kind TEXT NOT NULL, url TEXT, thumb TEXT, title TEXT, body TEXT, created INTEGER NOT NULL, likes INTEGER NOT NULL DEFAULT 0, comments INTEGER NOT NULL DEFAULT 0, reports INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)',
+            'CREATE INDEX IF NOT EXISTS sz_posts_new ON sz_posts (hidden, created)',
+            'CREATE INDEX IF NOT EXISTS sz_posts_by ON sz_posts (login, created)',
+            'CREATE TABLE IF NOT EXISTS sz_likes (post TEXT NOT NULL, login TEXT NOT NULL, PRIMARY KEY (post, login))',
+            'CREATE TABLE IF NOT EXISTS sz_comments (id TEXT PRIMARY KEY, post TEXT NOT NULL, login TEXT NOT NULL, name TEXT, body TEXT NOT NULL, created INTEGER NOT NULL, reports INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)',
+            'CREATE INDEX IF NOT EXISTS sz_comments_post ON sz_comments (post, created)',
+            'CREATE TABLE IF NOT EXISTS sz_boards (id TEXT PRIMARY KEY, login TEXT NOT NULL, name TEXT NOT NULL, created INTEGER NOT NULL)',
+            'CREATE TABLE IF NOT EXISTS sz_saves (board TEXT NOT NULL, post TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (board, post))',
+            'CREATE TABLE IF NOT EXISTS sz_reports (target TEXT NOT NULL, login TEXT NOT NULL, PRIMARY KEY (target, login))'
+        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
+            szReady = null;
+            throw e;
+        });
+    }
+    return szReady.then(() => env.SH_DB);
+};
+const szNeed = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return {error: json(401, {error: 'Sign in to use Schwätzli.'}, cors)};
+    const d = await szDb(env);
+    if (!d) return {error: json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors)};
+    return {user, d, me: lc(user.login)};
+};
+const szBad = text => {
+    BAD_WORDS.lastIndex = 0;
+    return BAD_WORDS.test(String(text || ''));
+};
+
+// Fetch a picture (https only, a real picture, at most 4 MB).
+const szFetchImage = async url => {
+    let u;
+    try { u = new URL(url); } catch (e) { return {error: 'That isn\'t a link.'}; }
+    if (u.protocol !== 'https:' || u.username || u.password) return {error: 'Use a link that starts with https://'};
+    if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/i.test(u.hostname)) return {error: 'That link can\'t be used.'};
+    let r;
+    try {
+        r = await fetch(u.toString(), {headers: {'user-agent': 'StickHubsSchwatzli/1.0 (+https://stick-hubs.github.io/schwatzli.html)', accept: 'image/*'}, redirect: 'follow', cf: {cacheTtl: 300}});
+    } catch (e) {
+        return {error: 'Schwätzli couldn\'t open that link.'};
+    }
+    if (!r.ok) return {error: 'Schwätzli couldn\'t open that picture (error ' + r.status + ').'};
+    const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!/^image\/(jpeg|png|gif|webp)$/.test(type)) return {error: 'That link isn\'t a picture. Right-click the picture and pick "Copy image address".'};
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.length > 4 * 1024 * 1024) return {error: 'That picture is too big (over 4 MB).'};
+    if (buf.length < 500) return {error: 'That picture is too small.'};
+    return {bytes: buf, type, url: r.url || u.toString()};
+};
+
+// The robot: a picture model says whether a picture is fine for kids. If it isn't sure, or isn't working, the answer is no.
+const SZ_ROBOT_ASK = 'You check pictures for a website for children aged 8 to 14. Reply with exactly one word. ' +
+    'Reply SAFE only if the picture is clearly fine for children. Reply UNSAFE if it shows or suggests any of these: nudity or underwear, ' +
+    'sexual content, kissing, violence, blood or injuries, weapons, drugs, alcohol, smoking or vaping, gambling, scary or disturbing things, ' +
+    'hateful or extremist symbols, rude gestures, bad words, or personal information such as a phone number, an address or a school name.';
+const szRobot = async (env, bytes) => {
+    if (!env.AI) return {ok: false, why: 'The picture-checking robot isn\'t switched on yet.'};
+    const image = Array.from(bytes);
+    const answer = async () => {
+        try {
+            const r = await env.AI.run('@cf/llava-hf/llava-1.5-7b-hf', {image, prompt: SZ_ROBOT_ASK, max_tokens: 8});
+            return String((r && (r.description || r.response)) || '');
+        } catch (e) {
+            // Fall back to Llama 3.2 Vision (it needs a one-time "agree" to Meta's licence).
+            const ask = () => env.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {messages: [{role: 'user', content: SZ_ROBOT_ASK}], image, max_tokens: 8});
+            try {
+                const r = await ask();
+                return String((r && r.response) || '');
+            } catch (e2) {
+                if (/agree/i.test(String(e2 && e2.message))) {
+                    await env.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {prompt: 'agree'}).catch(() => null);
+                    const r = await ask().catch(() => null);
+                    return String((r && r.response) || '');
+                }
+                return '';
+            }
+        }
+    };
+    const said = (await answer()).trim().toUpperCase();
+    if (!said) return {ok: false, why: 'The picture-checking robot couldn\'t look at that picture. Try another one.'};
+    const ok = /^\W*SAFE\b/.test(said) && !/UNSAFE|NOT SAFE/.test(said);
+    return {ok, why: ok ? '' : 'Schwätzli\'s robot thinks this picture isn\'t right for Stick Hubs. Try another one.'};
+};
+
+const szPostOut = (p, liked) => ({id: p.id, login: p.login, name: p.name || p.login, kind: p.kind, url: p.url, thumb: p.thumb, title: p.title || '', body: p.body || '',
+    created: p.created, likes: p.likes, comments: p.comments, liked: !!liked});
+
+const handleSzFeed = async (request, env, cors, url) => {
+    const d = await szDb(env);
+    if (!d) return json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors);
+    const user = await sessionUser(request, env);
+    const me = user ? lc(user.login) : '';
+    const before = parseInt(url.searchParams.get('before') || '0', 10) || 9e15;
+    const by = lc(url.searchParams.get('login') || '');
+    const board = (url.searchParams.get('board') || '').slice(0, 20);
+    const q = cleanText(url.searchParams.get('q') || '', 60);
+    let rows;
+    if (board) {
+        rows = (await d.prepare(`SELECT p.* FROM sz_saves s JOIN sz_posts p ON p.id = s.post WHERE s.board = ? AND p.hidden = 0 AND s.created < ? ORDER BY s.created DESC LIMIT 40`).bind(board, before).all()).results || [];
+    } else if (by) {
+        rows = (await d.prepare('SELECT * FROM sz_posts WHERE login = ? AND hidden = 0 AND created < ? ORDER BY created DESC LIMIT 40').bind(by, before).all()).results || [];
+    } else if (q) {
+        const like = '%' + q.replace(/[%_]/g, '') + '%';
+        rows = (await d.prepare('SELECT * FROM sz_posts WHERE hidden = 0 AND created < ? AND (title LIKE ? OR body LIKE ? OR name LIKE ?) ORDER BY created DESC LIMIT 40').bind(before, like, like, like).all()).results || [];
+    } else {
+        rows = (await d.prepare('SELECT * FROM sz_posts WHERE hidden = 0 AND created < ? ORDER BY created DESC LIMIT 40').bind(before).all()).results || [];
+    }
+    let liked = new Set();
+    if (me && rows.length) {
+        const ids = rows.map(r => r.id);
+        const got = (await d.prepare(`SELECT post FROM sz_likes WHERE login = ? AND post IN (${ids.map(() => '?').join(',')})`).bind(me, ...ids).all()).results || [];
+        liked = new Set(got.map(g => g.post));
+    }
+    let boardInfo = null;
+    if (board) boardInfo = await d.prepare('SELECT id, login, name FROM sz_boards WHERE id = ?').bind(board).first();
+    return json(200, {posts: rows.map(p => szPostOut(p, liked.has(p.id))), more: rows.length === 40, board: boardInfo}, cors);
+};
+
+const handleSzPost = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    const kind = ['image', 'video', 'text'].includes(body.kind) ? body.kind : null;
+    if (!kind) return json(400, {error: 'Pick a picture, a video or words.'}, cors);
+    const title = cleanText(body.title, 100), text = String(body.body || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 500).trim();
+    if (szBad(`${title} ${text}`)) return json(400, {error: 'That has a word that isn\'t allowed on Stick Hubs.'}, cors);
+    if (kind === 'text' && !text && !title) return json(400, {error: 'Write something first.'}, cors);
+    const today = Date.now() - 864e5;
+    const n = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_posts WHERE login = ? AND created > ?').bind(c.me, today).first();
+    if (n && n.n >= SZ_POSTS_PER_DAY) return json(429, {error: 'That\'s ' + SZ_POSTS_PER_DAY + ' posts today. Come back tomorrow!'}, cors);
+    let link = null, thumb = null, finalTitle = title;
+    if (kind === 'image') {
+        const img = await szFetchImage(String(body.url || ''));
+        if (img.error) return json(400, {error: img.error}, cors);
+        const robot = await szRobot(env, img.bytes);
+        if (!robot.ok) return json(400, {error: robot.why, robot: true}, cors);
+        link = img.url; thumb = img.url;
+    } else if (kind === 'video') {
+        const id = swissYouTube(String(body.url || '').trim());
+        if (!id) return json(400, {error: 'Paste a YouTube video link, like https://www.youtube.com/watch?v=...'}, cors);
+        let info = null;
+        try {
+            const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+            if (r.ok) info = await r.json();
+        } catch (e) { info = null; }
+        if (!info) return json(400, {error: 'That YouTube video can\'t be found, or it can\'t be shown on other websites.'}, cors);
+        if (szBad(`${info.title} ${info.author_name}`)) return json(400, {error: 'That video\'s title has a word that isn\'t allowed on Stick Hubs.'}, cors);
+        thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+        const img = await szFetchImage(thumb);
+        if (img.error) return json(400, {error: 'Schwätzli couldn\'t check that video\'s picture.'}, cors);
+        const robot = await szRobot(env, img.bytes);
+        if (!robot.ok) return json(400, {error: 'Schwätzli\'s robot thinks this video isn\'t right for Stick Hubs. Try another one.', robot: true}, cors);
+        link = `https://www.youtube.com/watch?v=${id}`;
+        if (!finalTitle) finalTitle = cleanText(info.title, 100);
+    }
+    const post = {id: randomId(12), login: c.me, name: c.user.displayName || c.user.login, kind, url: link, thumb, title: finalTitle, body: text, created: Date.now()};
+    await c.d.prepare('INSERT INTO sz_posts (id, login, name, kind, url, thumb, title, body, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(post.id, post.login, post.name, post.kind, post.url, post.thumb, post.title, post.body, post.created).run();
+    return json(200, {post: szPostOut({...post, likes: 0, comments: 0}, false)}, cors);
+};
+
+const handleSzLike = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    const id = String(body.post || '').slice(0, 20);
+    const p = await c.d.prepare('SELECT id FROM sz_posts WHERE id = ? AND hidden = 0').bind(id).first();
+    if (!p) return json(404, {error: 'That post is gone.'}, cors);
+    const had = await c.d.prepare('SELECT 1 AS x FROM sz_likes WHERE post = ? AND login = ?').bind(id, c.me).first();
+    if (had) await c.d.batch([c.d.prepare('DELETE FROM sz_likes WHERE post = ? AND login = ?').bind(id, c.me), c.d.prepare('UPDATE sz_posts SET likes = MAX(0, likes - 1) WHERE id = ?').bind(id)]);
+    else await c.d.batch([c.d.prepare('INSERT OR IGNORE INTO sz_likes (post, login) VALUES (?, ?)').bind(id, c.me), c.d.prepare('UPDATE sz_posts SET likes = likes + 1 WHERE id = ?').bind(id)]);
+    const now = await c.d.prepare('SELECT likes FROM sz_posts WHERE id = ?').bind(id).first();
+    return json(200, {liked: !had, likes: now ? now.likes : 0}, cors);
+};
+
+const handleSzComments = async (request, env, cors, url) => {
+    const d = await szDb(env);
+    if (!d) return json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors);
+    const id = (url.searchParams.get('post') || '').slice(0, 20);
+    const rows = (await d.prepare('SELECT id, login, name, body, created FROM sz_comments WHERE post = ? AND hidden = 0 ORDER BY created LIMIT 200').bind(id).all()).results || [];
+    return json(200, {comments: rows}, cors);
+};
+const handleSzComment = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    const id = String(body.post || '').slice(0, 20);
+    const text = cleanText(body.body, 300);
+    if (!text) return json(400, {error: 'Write a comment first.'}, cors);
+    if (szBad(text)) return json(400, {error: 'That has a word that isn\'t allowed on Stick Hubs.'}, cors);
+    const p = await c.d.prepare('SELECT id FROM sz_posts WHERE id = ? AND hidden = 0').bind(id).first();
+    if (!p) return json(404, {error: 'That post is gone.'}, cors);
+    const n = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_comments WHERE login = ? AND created > ?').bind(c.me, Date.now() - 864e5).first();
+    if (n && n.n >= SZ_COMMENTS_PER_DAY) return json(429, {error: 'That\'s a lot of comments today. Come back tomorrow!'}, cors);
+    const cm = {id: randomId(12), post: id, login: c.me, name: c.user.displayName || c.user.login, body: text, created: Date.now()};
+    await c.d.batch([
+        c.d.prepare('INSERT INTO sz_comments (id, post, login, name, body, created) VALUES (?, ?, ?, ?, ?, ?)').bind(cm.id, cm.post, cm.login, cm.name, cm.body, cm.created),
+        c.d.prepare('UPDATE sz_posts SET comments = comments + 1 WHERE id = ?').bind(id)
+    ]);
+    return json(200, {comment: cm}, cors);
+};
+// Two reports from different people hide a post or comment until the owner looks.
+const handleSzReport = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    const isComment = !!body.comment;
+    const id = String(body.comment || body.post || '').slice(0, 20);
+    const table = isComment ? 'sz_comments' : 'sz_posts';
+    const row = await c.d.prepare(`SELECT id, login FROM ${table} WHERE id = ?`).bind(id).first();
+    if (!row) return json(404, {error: 'That\'s gone already.'}, cors);
+    const r = await c.d.prepare('INSERT OR IGNORE INTO sz_reports (target, login) VALUES (?, ?)').bind(id, c.me).run();
+    if (r.meta && r.meta.changes) await c.d.prepare(`UPDATE ${table} SET reports = reports + 1, hidden = CASE WHEN reports + 1 >= 2 THEN 1 ELSE hidden END WHERE id = ?`).bind(id).run();
+    return json(200, {ok: true, message: 'Thanks! If two people report it, it gets hidden.'}, cors);
+};
+const handleSzDelete = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    const id = String(body.post || body.comment || '').slice(0, 20);
+    const owner = isOwner(request, env);
+    if (body.comment) {
+        const cm = await c.d.prepare('SELECT post, login FROM sz_comments WHERE id = ?').bind(id).first();
+        if (!cm || (cm.login !== c.me && !owner)) return json(403, {error: 'You can only delete your own comments.'}, cors);
+        await c.d.batch([c.d.prepare('DELETE FROM sz_comments WHERE id = ?').bind(id), c.d.prepare('UPDATE sz_posts SET comments = MAX(0, comments - 1) WHERE id = ?').bind(cm.post)]);
+        return json(200, {ok: true}, cors);
+    }
+    const p = await c.d.prepare('SELECT login FROM sz_posts WHERE id = ?').bind(id).first();
+    if (!p || (p.login !== c.me && !owner)) return json(403, {error: 'You can only delete your own posts.'}, cors);
+    await c.d.batch([
+        c.d.prepare('DELETE FROM sz_posts WHERE id = ?').bind(id), c.d.prepare('DELETE FROM sz_likes WHERE post = ?').bind(id),
+        c.d.prepare('DELETE FROM sz_comments WHERE post = ?').bind(id), c.d.prepare('DELETE FROM sz_saves WHERE post = ?').bind(id)
+    ]);
+    return json(200, {ok: true}, cors);
+};
+// Boards: your own collections of posts (yours or other people's).
+const handleSzBoards = async (request, env, cors, url) => {
+    const d = await szDb(env);
+    if (!d) return json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors);
+    let who = lc(url.searchParams.get('login') || '');
+    if (!who) { const u = await sessionUser(request, env); who = u ? lc(u.login) : ''; }
+    if (!who) return json(200, {boards: []}, cors);
+    const rows = (await d.prepare(`SELECT b.id, b.name, b.login, (SELECT COUNT(*) FROM sz_saves s WHERE s.board = b.id) AS n,
+        (SELECT p.thumb FROM sz_saves s JOIN sz_posts p ON p.id = s.post WHERE s.board = b.id AND p.hidden = 0 AND p.thumb IS NOT NULL ORDER BY s.created DESC LIMIT 1) AS cover
+        FROM sz_boards b WHERE b.login = ? ORDER BY b.created`).bind(who).all()).results || [];
+    return json(200, {boards: rows}, cors);
+};
+const handleSzBoard = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    if (body.delete) {
+        const b = await c.d.prepare('SELECT login FROM sz_boards WHERE id = ?').bind(String(body.delete).slice(0, 20)).first();
+        if (!b || b.login !== c.me) return json(403, {error: 'That isn\'t your board.'}, cors);
+        await c.d.batch([c.d.prepare('DELETE FROM sz_boards WHERE id = ?').bind(String(body.delete)), c.d.prepare('DELETE FROM sz_saves WHERE board = ?').bind(String(body.delete))]);
+        return json(200, {ok: true}, cors);
+    }
+    const name = cleanText(body.name, 40);
+    if (!name) return json(400, {error: 'Give your board a name.'}, cors);
+    if (szBad(name)) return json(400, {error: 'That name has a word that isn\'t allowed on Stick Hubs.'}, cors);
+    const n = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_boards WHERE login = ?').bind(c.me).first();
+    if (n && n.n >= 30) return json(400, {error: 'You have 30 boards already.'}, cors);
+    const id = randomId(10);
+    await c.d.prepare('INSERT INTO sz_boards (id, login, name, created) VALUES (?, ?, ?, ?)').bind(id, c.me, name, Date.now()).run();
+    return json(200, {board: {id, name, login: c.me, n: 0}}, cors);
+};
+const handleSzSave = async (request, env, cors) => {
+    const c = await szNeed(request, env, cors);
+    if (c.error) return c.error;
+    const body = await readBody(request) || {};
+    const board = String(body.board || '').slice(0, 20), post = String(body.post || '').slice(0, 20);
+    const b = await c.d.prepare('SELECT login FROM sz_boards WHERE id = ?').bind(board).first();
+    if (!b || b.login !== c.me) return json(403, {error: 'That isn\'t your board.'}, cors);
+    const had = await c.d.prepare('SELECT 1 AS x FROM sz_saves WHERE board = ? AND post = ?').bind(board, post).first();
+    if (had) await c.d.prepare('DELETE FROM sz_saves WHERE board = ? AND post = ?').bind(board, post).run();
+    else await c.d.prepare('INSERT OR IGNORE INTO sz_saves (board, post, created) VALUES (?, ?, ?)').bind(board, post, Date.now()).run();
+    return json(200, {saved: !had}, cors);
+};
+
+// ------------------------------------------------------------ Twitch (13+): live streams, through Twitch's free API
+// Needs a free Twitch app: TWITCH_CLIENT_ID (variable) and TWITCH_CLIENT_SECRET (secret) in Cloudflare.
+const twitchToken = async env => {
+    const cached = await env.DUO_KV.get('twitch:token');
+    if (cached) return cached;
+    const r = await fetch('https://id.twitch.tv/oauth2/token', {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded'},
+        body: `client_id=${encodeURIComponent(env.TWITCH_CLIENT_ID)}&client_secret=${encodeURIComponent(env.TWITCH_CLIENT_SECRET)}&grant_type=client_credentials`});
+    if (!r.ok) throw new Error('twitch token ' + r.status);
+    const t = await r.json();
+    await env.DUO_KV.put('twitch:token', t.access_token, {expirationTtl: Math.max(600, Math.min(86400 * 30, (t.expires_in || 3600) - 300))});
+    return t.access_token;
+};
+const twitchApi = async (env, path) => {
+    const go = async () => fetch('https://api.twitch.tv/helix/' + path, {headers: {'client-id': env.TWITCH_CLIENT_ID, authorization: 'Bearer ' + await twitchToken(env)}});
+    let r = await go();
+    if (r.status === 401) { await env.DUO_KV.delete('twitch:token'); r = await go(); }
+    if (!r.ok) throw new Error('twitch ' + r.status);
+    return r.json();
+};
+const handleTwitch = async (request, env, cors, url) => {
+    const user = await sessionUser(request, env);
+    if (!user) return json(401, {error: 'Sign in to watch Twitch.'}, cors);
+    const age = ageInfo(user);
+    if (!age.set) return json(403, {error: 'Tell Stick Hubs your age first.', needAge: true}, cors);
+    if (!age.teen) return json(403, {error: 'Twitch is for people 13 and older.', tooYoung: true}, cors);
+    if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return json(200, {ready: false, streams: []}, cors);
+    const q = cleanText(url.searchParams.get('q') || '', 50);
+    if (q && szBad(q)) return json(200, {ready: true, streams: []}, cors);
+    // Only streams Twitch hasn't marked mature or given content warnings to, and without bad words in the title.
+    const keep = s => !s.is_mature && !(s.content_classification_labels || []).length && !szBad(`${s.title} ${s.user_name} ${s.game_name}`);
+    try {
+        let streams;
+        if (q) {
+            const found = await twitchApi(env, 'search/channels?live_only=true&first=40&query=' + encodeURIComponent(q));
+            const ids = (found.data || []).slice(0, 40).map(ch => ch.id);
+            streams = ids.length ? ((await twitchApi(env, 'streams?first=40&' + ids.map(id => 'user_id=' + id).join('&'))).data || []) : [];
+        } else {
+            streams = (await twitchApi(env, 'streams?first=60')).data || [];
+        }
+        const out = streams.filter(keep).slice(0, 36).map(s => ({login: s.user_login, name: s.user_name, title: s.title, game: s.game_name, viewers: s.viewer_count,
+            thumb: String(s.thumbnail_url || '').replace('{width}', '440').replace('{height}', '248'), lang: s.language}));
+        return json(200, {ready: true, streams: out}, {...cors, 'cache-control': 'private, max-age=60'});
+    } catch (e) {
+        return json(502, {error: 'Couldn\'t reach Twitch. Try again in a minute.'}, cors);
+    }
+};
+
 async function route (request, env) {
     {
         const origin = request.headers.get('Origin') || '';
@@ -2569,6 +2927,10 @@ async function route (request, env) {
             if (path === '/swiss/search') return handleSwissSearch(env, cors, url);
             if (path === '/swiss/stats') return handleSwissStats(env, cors);
             if (path === '/swiss/media') return handleSwissMedia(env, cors, url);
+            if (path === '/sz/feed') return handleSzFeed(request, env, cors, url);
+            if (path === '/sz/comments') return handleSzComments(request, env, cors, url);
+            if (path === '/sz/boards') return handleSzBoards(request, env, cors, url);
+            if (path === '/twitch/streams') return handleTwitch(request, env, cors, url);
             if (path === '/ws/load') return handleWsLoad(request, env, cors);
             if (path === '/store/apps') return handleStoreApps(request, env, cors, base, url);
             const si = /^\/store\/img\/([a-z0-9]{4,20})\/([0-3])$/.exec(path);
@@ -2611,6 +2973,14 @@ async function route (request, env) {
         if (path === '/xp/daily') return handleXpDaily(request, env, cors);
         if (path === '/xp/win') return handleXpWin(request, env, cors);
         if (path === '/catalog/buy') return handleCatalogBuy(request, env, cors);
+        if (path === '/me/age') return handleMeAge(request, env, cors);
+        if (path === '/sz/post') return handleSzPost(request, env, cors);
+        if (path === '/sz/like') return handleSzLike(request, env, cors);
+        if (path === '/sz/comment') return handleSzComment(request, env, cors);
+        if (path === '/sz/report') return handleSzReport(request, env, cors);
+        if (path === '/sz/delete') return handleSzDelete(request, env, cors);
+        if (path === '/sz/board') return handleSzBoard(request, env, cors);
+        if (path === '/sz/save') return handleSzSave(request, env, cors);
         if (path === '/catalog/equip') return handleCatalogEquip(request, env, cors);
         if (path === '/link/start') return handleLinkStart(request, env, cors);
         if (path === '/link/approve') return handleLinkApprove(request, env, cors);

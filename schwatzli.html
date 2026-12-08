@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schwätzli · Stick Hubs</title>
+<meta name="description" content="Schwätzli: share pictures, videos and thoughts on Stick Hubs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root { --gold: #ffcf3f; --ember: #e2603c; --text: #f4ecdf; --muted: #b9ab9a; --earth: #17110f; --panel: #241c26; --panel2: #1e1714;
+  --display: "Lilita One", "Arial Black", system-ui, sans-serif; --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--earth); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: .5px; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--gold); }
+section { padding-block: 40px; }
+section h2 { font-size: 30px; color: var(--gold); }
+.intro { color: var(--muted); margin-top: 6px; max-width: 62ch; }
+.band { background: var(--panel2); }
+.hero { background: linear-gradient(160deg, #1d1530 0%, #5a2a3a 60%, #b8503a 100%); }
+.hero .wrap { padding-block: 48px; }
+.eyebrow { display: inline-block; font-weight: 800; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--earth); background: var(--gold); padding: 3px 10px; border-radius: 4px; }
+.hero h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1; color: var(--gold); text-shadow: 0 4px 0 #1a0f05; margin-top: 12px; }
+.hero p { color: #f1dcc8; margin-top: 12px; max-width: 46ch; font-size: 17px; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 19px; color: #fff; text-decoration: none; border-radius: 12px;
+  padding: 10px 18px; border: 3px solid var(--gold); background: linear-gradient(180deg, #d84530, #8f2414); box-shadow: 0 4px 0 #4a120a; }
+.btn.play { background: linear-gradient(180deg, #ff9a1f, #d96b00); box-shadow: 0 4px 0 #6b3400; }
+.btn.ghost { background: transparent; box-shadow: none; border-color: #6b5a50; font-size: 17px; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+.card { background: var(--panel); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.card .in { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.card h3 { font-size: 22px; color: #fff; }
+.card p { color: var(--muted); font-size: 14px; }
+.card .meta { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--ember); }
+.card .btns { margin-top: auto; padding-top: 6px; }
+.card .btn { font-size: 16px; padding: 8px 14px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+.tile { display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--panel); border-radius: 14px; padding: 18px; border: 2px solid transparent; }
+.tile:hover { border-color: var(--gold); }
+.tile b { font-family: var(--display); font-weight: 400; font-size: 22px; color: #fff; }
+.tile span { color: var(--muted); font-size: 14px; }
+.tile svg { width: 28px; height: 28px; color: var(--gold); }
+.news { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 12px; }
+.news li { background: var(--panel); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.news .v { font-family: var(--display); font-size: 20px; color: var(--gold); }
+.news .d { display: block; font-size: 12px; color: var(--muted); font-family: var(--body); font-weight: 700; }
+.topics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 20px; }
+.topic { background: var(--panel); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.topic h3 { font-size: 21px; color: #fff; }
+.topic p { color: var(--muted); font-size: 14px; }
+.topic .btns { margin-top: auto; }
+.rules { margin-top: 16px; background: #2d2118; border-left: 4px solid var(--ember); padding: 14px 18px; border-radius: 0 10px 10px 0; color: #f1dcc8; }
+.rules ul { margin: 6px 0 0; padding-left: 20px; }
+.copy { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.copy code { background: #0d0908; color: var(--gold); padding: 8px 12px; border-radius: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.copy button { font: 800 14px var(--body); color: #fff; background: #2b2030; border: 2px solid var(--gold); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+footer { border-top: 1px solid #3a2e2a; padding-block: 22px 36px; color: var(--muted); font-size: 14px; }
+footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; border-radius: 999px; background: #ffcf3f; color: #1a0f05; font-weight: 800; text-decoration: none; }
+.grid.feature { grid-template-columns: 1.3fr 1fr; align-items: stretch; }
+@media (max-width: 900px) { .grid, .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .grid, .grid.feature, .tiles, .topics { grid-template-columns: 1fr; } .news li { grid-template-columns: 1fr; } }
+
+.btn.live { background: #e0283a; color: #fff; border-color: #e0283a; letter-spacing: .08em; }
+.btn.live:hover { background: #f23a4c; }
+.live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fff; margin-right: 8px; animation: livePulse 1.2s ease-in-out infinite; }
+@keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.sm-link[href="youtube.html"] svg { color: #ff5466; }
+.btn.yt-btn svg { width: 24px; height: 17px; margin-right: 8px; vertical-align: -3px; }
+.btn.yt-btn svg path:first-child { fill: #fff; }
+.btn.yt-btn svg path:last-child { fill: #e0283a; }
+/* ---- Stick Manx vertical menu ---- */
+:root { --side-w: 228px; --side-bg: #120d14; --side-line: #2c2230; }
+.sm-side { position: fixed; top: 0; left: 0; bottom: 0; width: var(--side-w); background: var(--side-bg); border-right: 1px solid var(--side-line);
+  display: flex; flex-direction: column; gap: 6px; padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); z-index: 20; }
+.sm-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 4px 8px 16px; }
+.sm-brand b { font-family: "Lilita One", "Arial Black", sans-serif; font-weight: 400; font-size: 23px; color: #ffcf3f; letter-spacing: .5px; line-height: 1; white-space: nowrap; }
+.sm-brand small { display: block; font: 700 11px/1.3 "Nunito", system-ui, sans-serif; color: #b9ab9a; letter-spacing: .5px; }
+.sm-nav { display: flex; flex-direction: column; gap: 4px; }
+.sm-link { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: #e9dfd2; text-decoration: none;
+  font: 800 16px/1 "Nunito", system-ui, sans-serif; }
+.sm-link svg { width: 22px; height: 22px; flex: 0 0 22px; color: #b9ab9a; }
+.sm-link:hover { background: #221a26; }
+.sm-link[aria-current="page"] { background: #2b2030; color: #fff; box-shadow: inset 4px 0 0 #ffcf3f; }
+.sm-link[aria-current="page"] svg { color: #ffcf3f; }
+.sm-link:focus-visible, .sm-cta:focus-visible, .sm-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sm-cta { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 12px; text-decoration: none;
+  font: 400 18px/1 "Lilita One", "Arial Black", sans-serif; color: #fff; background: linear-gradient(180deg, #ff9a1f, #d96b00); border: 2px solid #ffcf3f; }
+.sm-foot { font: 600 12px/1.4 "Nunito", system-ui, sans-serif; color: #8d8073; padding: 4px 8px 0; }
+.sm-toggle { display: none; }
+.sm-page { margin-left: var(--side-w); min-width: 0; }
+@media (max-width: 820px) {
+  .sm-side { position: sticky; top: 0; bottom: auto; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-right: 0; border-bottom: 1px solid var(--side-line); }
+  .sm-brand { padding: 0; }
+  .sm-toggle { display: inline-flex; margin-left: auto; align-items: center; gap: 8px; background: #2b2030; color: #fff; border: 2px solid #ffcf3f; border-radius: 10px;
+    padding: 8px 12px; font: 800 15px/1 "Nunito", system-ui, sans-serif; cursor: pointer; }
+  .sm-nav, .sm-cta, .sm-foot { display: none; flex-basis: 100%; }
+  .sm-side.open .sm-nav { display: flex; padding-top: 12px; }
+  .sm-side.open .sm-cta { display: flex; margin-top: 10px; }
+  .sm-page { margin-left: 0; }
+}
+</style>
+<script src="lang.js" defer></script>
+<script src="account.js" defer></script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="canonical" href="https://stick-hubs.github.io/schwatzli.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stick Manx">
+<meta property="og:title" content="Schwätzli · Stick Hubs">
+<meta property="og:description" content="Schwätzli: share pictures, videos and thoughts on Stick Hubs.">
+<meta property="og:url" content="https://stick-hubs.github.io/schwatzli.html">
+<meta property="og:image" content="https://stick-hubs.github.io/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="classic.css">
+<script src="theme.js"></script>
+<script src="w7icons.js"></script>
+<style>
+.sz-head { display: flex; align-items: center; gap: 12px; }
+.sz-head img { width: 48px; height: 48px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.sz-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.sz-bar form { flex: 1 1 260px; display: flex; max-width: 480px; }
+.sz-bar input { flex: 1; min-width: 0; padding: 9px 14px; font: 15px var(--body); border: 1px solid #c9a3a0; border-radius: 20px; background: #fff; color: #1f2d3d; }
+.sz-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.sz-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 18px; border: 1px solid #d8c2bf; background: linear-gradient(180deg, #fff, #f7ecea); cursor: pointer; font: 700 14px var(--body); color: #4a2320; }
+.sz-tab.on { background: linear-gradient(180deg, #ff6a5c, #e0231a 50%, #c0160e 51%, #e8382a); color: #fff; border-color: #7a0a04; }
+.sz-new { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 22px; border: 1px solid #7a0a04; cursor: pointer; color: #fff; font: 800 15px var(--body);
+  background: linear-gradient(180deg, #ff6a5c, #e0231a 50%, #c0160e 51%, #e8382a); box-shadow: 0 2px 6px rgba(160, 20, 10, .35); }
+.sz-wall { column-width: 236px; column-gap: 14px; margin-top: 18px; }
+.sz-card { break-inside: avoid; display: block; margin: 0 0 14px; border-radius: 16px; overflow: hidden; background: var(--panel); cursor: pointer; text-decoration: none; color: inherit;
+  box-shadow: 0 1px 4px rgba(0,0,0,.12); transition: transform .12s, box-shadow .12s; }
+.sz-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+.sz-card .m { position: relative; display: block; background: #e9e4e2; }
+.sz-card .m img { width: 100%; display: block; min-height: 80px; }
+.sz-card .pl { position: absolute; inset: 0; display: grid; place-items: center; }
+.sz-card .note { display: block; padding: 18px 16px; font: 700 17px/1.35 var(--body); color: #fff; background: linear-gradient(160deg, #ff7a5c, #e0231a); white-space: pre-wrap; word-break: break-word; }
+.sz-card .note.n1 { background: linear-gradient(160deg, #5fb4f0, #1d5fa8); } .sz-card .note.n2 { background: linear-gradient(160deg, #6fd36f, #1f8a2a); }
+.sz-card .note.n3 { background: linear-gradient(160deg, #ffd24a, #e08a00); color: #3a2600; } .sz-card .note.n4 { background: linear-gradient(160deg, #b388f0, #6a3ab8); }
+.sz-card .in { display: block; padding: 9px 12px 11px; }
+.sz-card .t { display: block; font-weight: 800; font-size: 15px; line-height: 1.3; }
+.sz-card .who { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.sz-card .who span { display: inline-flex; align-items: center; gap: 3px; }
+.sz-more { text-align: center; margin: 10px 0 30px; }
+.sz-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 8px; border: 1px solid #b9cbe0; cursor: pointer; font: 700 14px var(--body); color: #1f2d3d;
+  background: linear-gradient(180deg, #fff, #e9f1fb 50%, #dce8f6 51%, #eef4fc); text-decoration: none; }
+.sz-btn.red { color: #fff; border-color: #7a0a04; background: linear-gradient(180deg, #ff6a5c, #e0231a 50%, #c0160e 51%, #e8382a); }
+.sz-btn.on { color: #fff; border-color: #7a0a04; background: linear-gradient(180deg, #ff6a5c, #c0160e); }
+.sz-btn:disabled { opacity: .55; cursor: default; }
+.sz-msg { margin-top: 16px; color: var(--muted); }
+.sz-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-top: 18px; }
+.sz-board { cursor: pointer; text-decoration: none; color: inherit; }
+.sz-board .cv { display: block; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #f4dcd8, #e9c3bd); display: grid; place-items: center; }
+.sz-board .cv img { width: 100%; height: 100%; object-fit: cover; }
+.sz-board b { display: block; margin-top: 6px; font-size: 16px; } .sz-board small { color: var(--muted); }
+/* the big view and the posting window */
+.sz-over { position: fixed; inset: 0; z-index: 900; background: rgba(15, 8, 8, .72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.sz-over[hidden] { display: none; }
+.sz-view { position: relative; width: min(1000px, 100%); max-height: 94vh; display: flex; background: #fff; color: #1f2d3d; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.sz-view .vm { flex: 1 1 58%; min-width: 0; background: #111; display: grid; place-items: center; max-height: 94vh; }
+.sz-view .vm img { max-width: 100%; max-height: 94vh; display: block; }
+.sz-view .vm iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.sz-view .vm .note { width: 100%; min-height: 300px; display: grid; place-items: center; padding: 30px; font: 800 24px/1.4 var(--body); color: #fff; text-align: center; white-space: pre-wrap; word-break: break-word; }
+.sz-view .vi { flex: 1 1 42%; min-width: 0; display: flex; flex-direction: column; padding: 18px 18px 14px; overflow: auto; max-height: 94vh; }
+.sz-view h3 { margin: 4px 0 6px; font-size: 22px; line-height: 1.25; }
+.sz-view .by { color: #5b6b7f; font-size: 14px; } .sz-view .by a { font-weight: 700; }
+.sz-view .bd { margin: 10px 0; white-space: pre-wrap; word-break: break-word; }
+.sz-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+.sz-acts select { padding: 7px 8px; border: 1px solid #b9cbe0; border-radius: 8px; font: 14px var(--body); max-width: 170px; }
+.sz-cm { border-top: 1px solid #e3e8ef; padding-top: 10px; flex: 1; }
+.sz-cm .c { margin: 0 0 10px; font-size: 14px; } .sz-cm .c b { margin-right: 6px; } .sz-cm .c small { color: #8a97a8; margin-left: 6px; }
+.sz-cm .c button { border: 0; background: none; color: #8a97a8; cursor: pointer; font-size: 12px; padding: 0 4px; }
+.sz-cm form { display: flex; gap: 6px; margin-top: 8px; }
+.sz-cm input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid #b9cbe0; border-radius: 18px; font: 14px var(--body); }
+.sz-x { position: absolute; top: 10px; right: 12px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; font-size: 24px; line-height: 1; background: rgba(255,255,255,.92); color: #222; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.sz-form { position: relative; width: min(520px, 100%); background: linear-gradient(180deg, #fff, #fbf1ef); color: #1f2d3d; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.sz-form .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: #fff; font: 800 17px var(--body); background: linear-gradient(180deg, #ff6a5c, #e0231a 50%, #c0160e 51%, #e8382a); }
+.sz-form .bdy { padding: 16px 18px 18px; display: grid; gap: 10px; }
+.sz-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sz-kind { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 2px solid #e3d3d0; background: #fff; cursor: pointer; font: 700 13px var(--body); color: #4a2320; }
+.sz-kind.on { border-color: #e0231a; background: #fff3f1; }
+.sz-form label { font-weight: 700; font-size: 14px; display: grid; gap: 4px; }
+.sz-form input, .sz-form textarea { padding: 9px 12px; border: 1px solid #c9b5b2; border-radius: 8px; font: 15px var(--body); color: #1f2d3d; background: #fff; }
+.sz-form textarea { min-height: 80px; resize: vertical; }
+.sz-form .help { font-size: 12.5px; color: #7a6a68; font-weight: 400; }
+.sz-prev { border-radius: 10px; overflow: hidden; background: #f1e8e6; display: grid; place-items: center; max-height: 220px; }
+.sz-prev img { max-width: 100%; max-height: 220px; display: block; }
+.sz-err { color: #c8322c; font-weight: 700; min-height: 1.2em; display: flex; align-items: center; gap: 6px; }
+.sz-robot { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5b6b7f; background: #eef4fb; border-radius: 8px; padding: 8px 10px; }
+@media (max-width: 760px) {
+  .sz-wall { column-width: 150px; column-gap: 10px; }
+  .sz-view { flex-direction: column; overflow: auto; }
+  .sz-view .vm, .sz-view .vi { flex: none; max-height: none; }
+  .sz-new { margin-left: 0; }
+}
+</style>
+
+</head>
+<body>
+<aside class="sm-side"><a class="sm-brand" href="index.html" title="Ruprecht says hi! Go to Stick Hubs home"><svg width="34" height="40" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 34 L12 54 M20 34 L28 54 M20 15 V34 M20 20 L31 27" stroke="#ffcf3f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M31 27 L38 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="9" r="7.5" fill="#ffcf3f"/></svg><span><b>STICK HUBS</b><small>Powering imagination</small></span></a><button class="sm-toggle" type="button" aria-expanded="false" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Menu</button><nav class="sm-nav" aria-label="Main"><a class="sm-link" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 M6 9.5 V20 H18 V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Home</a><a class="sm-link" href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7 10.5 v4 M5 12.5 h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="11.5" r="1.4" fill="currentColor"/><circle cx="18" cy="14" r="1.4" fill="currentColor"/></svg>Game Hub</a><a class="sm-link" href="forum.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 H20 V15 H10 L5 19 V15 H4 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Forum</a><a class="sm-link" href="community.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19 c0-4 3-6 6-6 s6 2 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 13.5 c3 0 5 2 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Community</a><a class="sm-link" href="books.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5 C9.5 5 6.5 4.5 3.5 5 V18.5 C6.5 18 9.5 18.5 12 20 C14.5 18.5 17.5 18 20.5 18.5 V5 C17.5 4.5 14.5 5 12 6.5 Z M12 6.5 V20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Books</a><a class="sm-link" href="store.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 H20 L19 20 H5 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 10 V6.5 a3.5 3.5 0 0 1 7 0 V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Web Store</a><a class="sm-link" href="catalog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5 V4.5 a1 1 0 0 1 1-1 H12.5 L20.5 11.5 L12 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg>Catalog</a><a class="sm-link" href="online.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#2fa84f"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Online<span class="sm-online-n" data-online-count></span></a></nav><nav class="sm-social" aria-label="Social media"><span class="sm-social-h">Social Media</span><a class="sm-soc" href="schwatzli.html" aria-current="page"><img src="schwatzli-logo.svg" alt="" width="20" height="20">Schwätzli</a><a class="sm-soc" href="youtube.html"><img src="https://www.google.com/s2/favicons?sz=64&amp;domain=youtube.com" alt="" width="20" height="20">YouTube</a><a class="sm-soc sm-teen" href="twitch.html"><img src="https://www.google.com/s2/favicons?sz=64&amp;domain=twitch.tv" alt="" width="20" height="20">Twitch</a></nav><div class="sm-foot">Made in Scratch · free to play</div></aside><div class="sm-page">
+<main><section><div class="wrap">
+  <div class="sz-head"><img src="schwatzli-logo.svg" alt=""><div><h2 style="margin:0">Schwätzli</h2><p class="intro" style="margin:2px 0 0">"A little chat" in Swiss German. Share pictures, videos and thoughts with everyone on Stick Hubs.</p></div></div>
+  <div class="sz-bar">
+    <div class="sz-tabs" id="sz-tabs">
+      <button type="button" class="sz-tab" data-tab="all"><i data-w7="globe" data-size="16"></i>Everyone</button>
+      <button type="button" class="sz-tab" data-tab="mine"><i data-w7="user" data-size="16"></i>My posts</button>
+      <button type="button" class="sz-tab" data-tab="boards"><i data-w7="folder" data-size="16"></i>My boards</button>
+    </div>
+    <form id="sz-search" role="search"><input id="sz-q" type="search" placeholder="Search Schwätzli" aria-label="Search Schwätzli"></form>
+    <button type="button" class="sz-new" id="sz-new"><i data-w7="addon" data-size="18"></i>Post</button>
+  </div>
+  <p class="sz-msg" id="sz-msg" aria-live="polite"></p>
+  <div id="sz-area"></div>
+  <div class="sz-more" id="sz-more" hidden><button type="button" class="sz-btn">Show more</button></div>
+</div></section></main>
+<div class="sz-over" id="sz-view-over" hidden><div class="sz-view" id="sz-view" role="dialog" aria-modal="true"></div></div>
+<div class="sz-over" id="sz-form-over" hidden><div class="sz-form" role="dialog" aria-modal="true" aria-labelledby="sz-form-h">
+  <div class="hd"><img src="schwatzli-logo.svg" alt="" width="26" height="26"><span id="sz-form-h">New post</span></div>
+  <button type="button" class="sz-x" id="sz-form-x" aria-label="Close" style="top:7px;right:8px;width:30px;height:30px;font-size:20px">&times;</button>
+  <div class="bdy">
+    <div class="sz-kinds" id="sz-kinds">
+      <button type="button" class="sz-kind" data-kind="image"><i data-w7="picture" data-size="30"></i>Picture link</button>
+      <button type="button" class="sz-kind" data-kind="video"><i data-w7="film" data-size="30"></i>YouTube video</button>
+      <button type="button" class="sz-kind" data-kind="text"><i data-w7="news" data-size="30"></i>Words</button>
+    </div>
+    <label id="sz-url-l">Link <input id="sz-url" type="url" inputmode="url" autocomplete="off" placeholder="https://"><span class="help" id="sz-url-h"></span></label>
+    <div class="sz-prev" id="sz-prev" hidden></div>
+    <label>Title <input id="sz-title" maxlength="100" placeholder="Give it a title"></label>
+    <label>Say something <textarea id="sz-body" maxlength="500" placeholder="What's it about?"></textarea></label>
+    <div class="sz-robot"><i data-w7="search" data-size="18"></i><span>A robot checks every picture and video before it goes up, to keep Schwätzli right for kids.</span></div>
+    <p class="sz-err" id="sz-err" aria-live="polite"></p>
+    <button type="button" class="sz-btn red" id="sz-go" style="justify-content:center;padding:11px">Post it</button>
+  </div>
+</div></div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  function ago(t) {
+    var s = Math.max(1, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 86400 * 30) return Math.floor(s / 86400) + ' d ago'; return new Date(t).toLocaleDateString();
+  }
+  function ytId(u) { var m = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : null; }
+  function api(path, body) { return SH.api(path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : undefined); }
+  function getPublic(path) {
+    // reading works without signing in, but signed in it also tells you what you liked
+    if (SH.session()) return SH.api(path);
+    return SH.server().then(function (server) { return fetch(server + path).then(function (r) { return r.json(); }); });
+  }
+  var P = new URLSearchParams(location.search);
+  var st = {tab: P.get('board') ? 'board' : P.get('u') ? 'user' : 'all', board: P.get('board') || '', user: P.get('u') || '', q: '', posts: [], before: 0};
+  var posts = {}, myBoards = null;
+
+  function drawTabs() {
+    Array.prototype.forEach.call(document.querySelectorAll('.sz-tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === st.tab); });
+  }
+  function card(p) {
+    posts[p.id] = p;
+    var media;
+    if (p.kind === 'image') media = '<span class="m"><img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest(\'.sz-card\').remove()"></span>';
+    else if (p.kind === 'video') media = '<span class="m"><img src="' + esc(p.thumb) + '" alt="" loading="lazy"><span class="pl">' + W7.svg('play', 48) + '</span></span>';
+    else media = '<span class="note n' + (parseInt(p.id.slice(-2), 36) % 5) + '">' + esc(p.body || p.title).slice(0, 220) + '</span>';
+    return '<a class="sz-card" href="#p=' + esc(p.id) + '" data-id="' + esc(p.id) + '">' + media + '<span class="in">' + (p.title && p.kind !== 'text' ? '<span class="t">' + esc(p.title) + '</span>' : (p.kind === 'text' && p.title ? '<span class="t">' + esc(p.title) + '</span>' : '')) +
+      '<span class="who"><span>' + W7.svg('user', 14) + esc(p.name) + '</span><span>' + W7.svg('health', 14) + p.likes + ' ' + W7.svg('news', 14) + p.comments + '</span></span></span></a>';
+  }
+  function load(more) {
+    drawTabs();
+    $('sz-more').hidden = true;
+    if (st.tab === 'boards') return boards();
+    if ((st.tab === 'mine') && !SH.session()) { $('sz-area').innerHTML = ''; $('sz-msg').innerHTML = 'Sign in to see your posts. <a href="#" onclick="SH.signIn();return false">Sign in with GitHub</a>'; return; }
+    if (!more) { st.before = 0; $('sz-area').innerHTML = '<div class="sz-wall" id="sz-wall"></div>'; $('sz-msg').textContent = 'Loading…'; }
+    var me = SH.cached && SH.cached();
+    var q = '/sz/feed?before=' + (st.before || '') + (st.tab === 'mine' && me ? '&login=' + encodeURIComponent(me.login) : '') + (st.tab === 'user' ? '&login=' + encodeURIComponent(st.user) : '') +
+      (st.tab === 'board' ? '&board=' + encodeURIComponent(st.board) : '') + (st.q ? '&q=' + encodeURIComponent(st.q) : '');
+    getPublic(q).then(function (r) {
+      if (r.error) throw new Error(r.error);
+      var head = '';
+      if (st.tab === 'board' && r.board) head = 'Board: <b>' + esc(r.board.name) + '</b> by <a href="profile.html?u=' + esc(r.board.login) + '">' + esc(r.board.login) + '</a>';
+      if (st.tab === 'user') head = 'Posts by <a href="profile.html?u=' + esc(st.user) + '"><b>' + esc(st.user) + '</b></a>';
+      $('sz-msg').innerHTML = head || (r.posts.length || more ? '' : (st.q ? 'Nothing found for that. Try other words.' : st.tab === 'mine' ? 'You haven’t posted yet. Press Post to share something!' : 'No posts yet. Be the first: press Post!'));
+      $('sz-wall').insertAdjacentHTML('beforeend', r.posts.map(card).join(''));
+      if (r.posts.length) st.before = r.posts[r.posts.length - 1].created;
+      $('sz-more').hidden = !r.more;
+    }).catch(function (err) { $('sz-msg').textContent = err.message || 'Schwätzli isn’t answering. Try again in a minute.'; });
+  }
+  function boards() {
+    if (!SH.session()) { $('sz-area').innerHTML = ''; $('sz-msg').innerHTML = 'Sign in to make boards. <a href="#" onclick="SH.signIn();return false">Sign in with GitHub</a>'; return; }
+    $('sz-msg').textContent = 'Loading…';
+    api('/sz/boards').then(function (r) {
+      myBoards = r.boards;
+      $('sz-msg').textContent = r.boards.length ? '' : 'You have no boards yet. Open a post and press Save to make one.';
+      $('sz-area').innerHTML = '<div class="sz-boards">' + r.boards.map(function (b) {
+        return '<a class="sz-board" href="?board=' + esc(b.id) + '"><span class="cv">' + (b.cover ? '<img src="' + esc(b.cover) + '" alt="" referrerpolicy="no-referrer">' : W7.svg('folder', 64)) + '</span><b>' + esc(b.name) + '</b><small>' + b.n + ' saved</small></a>';
+      }).join('') + '</div>';
+    }).catch(function (err) { $('sz-msg').textContent = err.message; });
+  }
+  $('sz-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.sz-tab'); if (!b) return;
+    st.tab = b.getAttribute('data-tab'); st.q = ''; $('sz-q').value = '';
+    history.replaceState(null, '', location.pathname);
+    load();
+  });
+  $('sz-search').addEventListener('submit', function (e) { e.preventDefault(); st.q = $('sz-q').value.trim(); st.tab = 'all'; load(); });
+  $('sz-more').firstChild.onclick = function () { load(true); };
+
+  // ---- the big view of one post
+  function openPost(p) {
+    var media = p.kind === 'image' ? '<img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + '" referrerpolicy="no-referrer">'
+      : p.kind === 'video' ? '<iframe src="https://www.youtube-nocookie.com/embed/' + esc(ytId(p.url)) + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="' + esc(p.title) + '"></iframe>'
+      : '<div class="note" style="background:linear-gradient(160deg,#ff7a5c,#e0231a)">' + esc(p.body || p.title) + '</div>';
+    var me = SH.cached && SH.cached(), mine = me && me.login && me.login.toLowerCase() === p.login;
+    $('sz-view').innerHTML = '<button type="button" class="sz-x" id="sz-view-x" aria-label="Close">&times;</button><div class="vm">' + media + '</div><div class="vi">' +
+      '<div class="by">' + W7.svg('user', 16) + ' <a href="?u=' + esc(p.login) + '">' + esc(p.name) + '</a> · ' + ago(p.created) + '</div>' +
+      (p.title ? '<h3>' + esc(p.title) + '</h3>' : '') + (p.body && p.kind !== 'text' ? '<div class="bd">' + esc(p.body) + '</div>' : '') +
+      '<div class="sz-acts"><button type="button" class="sz-btn' + (p.liked ? ' on' : '') + '" id="sz-like">' + W7.svg('health', 16) + '<span>' + p.likes + '</span></button>' +
+      '<select id="sz-board-pick" aria-label="Save to a board"><option value="">Save to board…</option></select><button type="button" class="sz-btn red" id="sz-save">' + W7.svg('folder', 16) + 'Save</button>' +
+      (p.kind === 'image' ? '<a class="sz-btn" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + W7.svg('globe', 16) + 'Open</a>' : '') +
+      (mine ? '<button type="button" class="sz-btn" id="sz-del">Delete</button>' : '<button type="button" class="sz-btn" id="sz-rep">' + W7.svg('warning', 16) + 'Report</button>') + '</div>' +
+      '<p class="sz-err" id="sz-verr"></p><div class="sz-cm"><b>Comments</b><div id="sz-cms" style="margin-top:8px"><span style="color:#8a97a8">Loading…</span></div>' +
+      (SH.session() ? '<form id="sz-cf"><input id="sz-ct" maxlength="300" placeholder="Add a comment" aria-label="Add a comment"><button class="sz-btn red" type="submit">Send</button></form>' : '<p><a href="#" onclick="SH.signIn();return false">Sign in</a> to like, save and comment.</p>') + '</div></div>';
+    $('sz-view-over').hidden = false;
+    history.replaceState(null, '', location.pathname + location.search + '#p=' + p.id);
+    $('sz-view-x').onclick = closePost;
+    var verr = function (t) { $('sz-verr').innerHTML = t ? W7.svg('warning', 16) + '<span>' + esc(t) + '</span>' : ''; };
+    $('sz-like').onclick = function () {
+      if (!SH.session()) { SH.signIn(); return; }
+      api('/sz/like', {post: p.id}).then(function (r) { p.liked = r.liked; p.likes = r.likes; $('sz-like').classList.toggle('on', r.liked); $('sz-like').lastChild.textContent = r.likes; }).catch(function (e) { verr(e.message); });
+    };
+    // boards
+    var pick = $('sz-board-pick');
+    function fillBoards() {
+      pick.innerHTML = '<option value="">Save to board…</option>' + (myBoards || []).map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>'; }).join('') + '<option value="+">+ New board…</option>';
+    }
+    if (SH.session()) { if (myBoards) fillBoards(); else api('/sz/boards').then(function (r) { myBoards = r.boards; fillBoards(); }).catch(function () {}); } else fillBoards();
+    $('sz-save').onclick = function () {
+      if (!SH.session()) { SH.signIn(); return; }
+      var id = pick.value;
+      var go = function (bid) { api('/sz/save', {board: bid, post: p.id}).then(function (r) { verr(''); $('sz-save').lastChild.textContent = r.saved ? 'Saved!' : 'Removed'; }).catch(function (e) { verr(e.message); }); };
+      if (id === '+' || (!id && !(myBoards || []).length)) {
+        var name = prompt('Name your new board:', 'My favourites');
+        if (!name) return;
+        api('/sz/board', {name: name}).then(function (r) { myBoards = (myBoards || []).concat([r.board]); fillBoards(); pick.value = r.board.id; go(r.board.id); }).catch(function (e) { verr(e.message); });
+      } else if (!id) verr('Pick a board first.');
+      else go(id);
+    };
+    if ($('sz-rep')) $('sz-rep').onclick = function () {
+      if (!SH.session()) { SH.signIn(); return; }
+      api('/sz/report', {post: p.id}).then(function (r) { $('sz-rep').disabled = true; $('sz-rep').lastChild.textContent = 'Reported'; verr(''); }).catch(function (e) { verr(e.message); });
+    };
+    if ($('sz-del')) $('sz-del').onclick = function () {
+      if (!confirm('Delete this post?')) return;
+      api('/sz/delete', {post: p.id}).then(function () { closePost(); var c = document.querySelector('.sz-card[data-id="' + p.id + '"]'); if (c) c.remove(); }).catch(function (e) { verr(e.message); });
+    };
+    // comments
+    function drawComments() {
+      getPublic('/sz/comments?post=' + encodeURIComponent(p.id)).then(function (r) {
+        var me2 = SH.cached && SH.cached();
+        $('sz-cms').innerHTML = r.comments.length ? r.comments.map(function (c) {
+          var own = me2 && me2.login && me2.login.toLowerCase() === c.login;
+          return '<div class="c"><b><a href="?u=' + esc(c.login) + '">' + esc(c.name) + '</a></b>' + esc(c.body) + '<small>' + ago(c.created) + '</small>' +
+            (own ? '<button type="button" data-del="' + esc(c.id) + '">delete</button>' : (SH.session() ? '<button type="button" data-rep="' + esc(c.id) + '">report</button>' : '')) + '</div>';
+        }).join('') : '<span style="color:#8a97a8">No comments yet.</span>';
+      }).catch(function () { $('sz-cms').textContent = ''; });
+    }
+    drawComments();
+    $('sz-cms').onclick = function (e) {
+      var d = e.target.getAttribute('data-del'), rp = e.target.getAttribute('data-rep');
+      if (d) api('/sz/delete', {comment: d}).then(drawComments).catch(function (er) { verr(er.message); });
+      if (rp) api('/sz/report', {comment: rp}).then(function () { e.target.textContent = 'reported'; e.target.disabled = true; }).catch(function (er) { verr(er.message); });
+    };
+    if ($('sz-cf')) $('sz-cf').onsubmit = function (e) {
+      e.preventDefault();
+      var t = $('sz-ct').value.trim(); if (!t) return;
+      api('/sz/comment', {post: p.id, body: t}).then(function () { $('sz-ct').value = ''; verr(''); p.comments++; drawComments(); }).catch(function (er) { verr(er.message); });
+    };
+  }
+  function closePost() { $('sz-view-over').hidden = true; $('sz-view').innerHTML = ''; history.replaceState(null, '', location.pathname + location.search); }
+  $('sz-view-over').addEventListener('click', function (e) { if (e.target === $('sz-view-over')) closePost(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closePost(); closeForm(); } });
+  $('sz-area').addEventListener('click', function (e) {
+    var a = e.target.closest('.sz-card'); if (!a) return;
+    e.preventDefault();
+    openPost(posts[a.getAttribute('data-id')]);
+  });
+
+  // ---- posting
+  var kind = 'image';
+  var HELP = {image: 'Right-click a picture on a website and pick "Copy image address", then paste it here.', video: 'Paste a YouTube video link, like https://www.youtube.com/watch?v=...'};
+  function setKind(k) {
+    kind = k;
+    Array.prototype.forEach.call(document.querySelectorAll('.sz-kind'), function (b) { b.classList.toggle('on', b.getAttribute('data-kind') === k); });
+    $('sz-url-l').hidden = k === 'text';
+    $('sz-url-h').textContent = HELP[k] || '';
+    $('sz-url').placeholder = k === 'video' ? 'https://www.youtube.com/watch?v=...' : 'https://...jpg';
+    preview();
+  }
+  function preview() {
+    var u = $('sz-url').value.trim(), box = $('sz-prev');
+    if (kind === 'image' && /^https:\/\//.test(u)) { box.hidden = false; box.innerHTML = '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML=\'<span style=padding:16px>That link doesn\\u2019t show a picture.</span>\'">'; }
+    else if (kind === 'video' && ytId(u)) { box.hidden = false; box.innerHTML = '<img src="https://i.ytimg.com/vi/' + ytId(u) + '/hqdefault.jpg" alt="">'; }
+    else { box.hidden = true; box.innerHTML = ''; }
+  }
+  function openForm() {
+    if (!SH.session()) { SH.signIn(); return; }
+    $('sz-err').textContent = ''; $('sz-form-over').hidden = false; setKind(kind); $('sz-go').disabled = false; $('sz-go').textContent = 'Post it';
+    setTimeout(function () { (kind === 'text' ? $('sz-title') : $('sz-url')).focus(); }, 50);
+  }
+  function closeForm() { $('sz-form-over').hidden = true; }
+  $('sz-new').onclick = openForm;
+  $('sz-form-x').onclick = closeForm;
+  $('sz-form-over').addEventListener('click', function (e) { if (e.target === $('sz-form-over')) closeForm(); });
+  $('sz-kinds').addEventListener('click', function (e) { var b = e.target.closest('.sz-kind'); if (b) setKind(b.getAttribute('data-kind')); });
+  $('sz-url').addEventListener('input', preview);
+  $('sz-go').onclick = function () {
+    var btn = this, err = function (t) { $('sz-err').innerHTML = t ? W7.svg('warning', 16) + '<span>' + esc(t) + '</span>' : ''; };
+    var body = {kind: kind, url: $('sz-url').value.trim(), title: $('sz-title').value.trim(), body: $('sz-body').value.trim()};
+    if (kind !== 'text' && !body.url) { err(kind === 'video' ? 'Paste a YouTube link first.' : 'Paste a picture link first.'); return; }
+    if (kind === 'text' && !body.body && !body.title) { err('Write something first.'); return; }
+    btn.disabled = true; btn.textContent = kind === 'text' ? 'Posting…' : 'The robot is checking it…'; err('');
+    api('/sz/post', body).then(function (r) {
+      closeForm(); $('sz-url').value = ''; $('sz-title').value = ''; $('sz-body').value = ''; preview();
+      if (SH.toast) SH.toast('Posted on Schwätzli!', 'check');
+      st.tab = 'all'; st.q = ''; load();
+    }).catch(function (e) { err(e.message); btn.disabled = false; btn.textContent = 'Post it'; });
+  };
+
+  load();
+  var hp = /#p=([a-z0-9]{6,20})/.exec(location.hash);
+  if (hp) setTimeout(function () { if (posts[hp[1]]) openPost(posts[hp[1]]); }, 1200);
+});
+</script>
+<footer><div class="wrap"><img src="helvetic-logo.png" alt="" width="18" height="18" style="vertical-align:-4px;margin-right:5px;border-radius:3px">© 2026 Helvetic Software · Stick Hubs · Powering imagination</div></footer></div><script>
+(function () {
+  var side = document.querySelector('.sm-side'), btn = document.querySelector('.sm-toggle');
+  if (btn) btn.addEventListener('click', function () { var open = side.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+})();
+</script>
+<script src="presence.js" defer></script>
+</body>
+</html>

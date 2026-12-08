@@ -60,7 +60,7 @@
     },
     me: function () {
       if (!SH.session()) return Promise.resolve(null);
-      return SH.api('/me').then(function (body) { write(CACHE_KEY, body.profile); renderChip(); return body.profile; });
+      return SH.api('/me').then(function (body) { write(CACHE_KEY, body.profile); write(AGE_KEY, body.age || null); renderChip(); showTeen(); return body.profile; });
     },
     remember: function (profile) { write(CACHE_KEY, profile); renderChip(); },
     signIn: function () {
@@ -70,7 +70,7 @@
       });
     },
     signOut: function () {
-      var done = function () { write(SESSION_KEY, null); write(CACHE_KEY, null); write('stick-hubs-xp', null); renderChip(); };
+      var done = function () { write(SESSION_KEY, null); write(CACHE_KEY, null); write('stick-hubs-xp', null); write(AGE_KEY, null); renderChip(); showTeen(); };
       return SH.api('/auth/logout', {method: 'POST'}).then(done, done);
     },
     claimBadge: function (id) {
@@ -297,6 +297,45 @@
     if (e.origin !== location.origin || !e.data || e.data.type !== 'stickhubs-win') return;
     SH.win(e.data.game);
   });
+
+  // ---------------------------------------------------------------- age (asked once, the first time you sign in)
+  // Only the birth month and year are kept. Twitch is 13+, so its link only shows for people 13 and older.
+  var AGE_KEY = 'stick-hubs-age';
+  SH.age = function () { return SH.session() ? readJson(AGE_KEY) : null; };
+  function showTeen() {
+    var a = SH.age();
+    document.documentElement.classList.toggle('sh-teen', !!(a && a.teen));
+  }
+  showTeen();
+  function askAge() {
+    var a = SH.age();
+    if (!SH.session() || !a || a.set || document.getElementById('sh-age')) return;
+    var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var y = new Date().getFullYear(), years = '';
+    for (var i = y - 3; i >= y - 90; i--) years += '<option>' + i + '</option>';
+    var box = document.createElement('div');
+    box.id = 'sh-age';
+    box.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(10,20,40,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    box.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-age-h" style="width:100%;max-width:400px;background:linear-gradient(180deg,#fff,#eaf3fd);color:#1f2d3d;border:1px solid #7fa6d3;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;font:15px/1.5 Segoe UI,Tahoma,sans-serif">' +
+      '<div style="background:linear-gradient(180deg,#5fa2e6,#2a6ab8 50%,#1d5fa8 51%,#2f78c8);color:#fff;font-weight:700;padding:9px 14px;display:flex;align-items:center;gap:8px">' + ico('user', 20) + '<span id="sh-age-h">One quick question</span></div>' +
+      '<div style="padding:18px 20px 20px"><p style="margin:0 0 12px">When were you born? Stick Hubs uses this to keep things right for your age. Only the month and year are saved, and you can only set it once.</p>' +
+      '<div style="display:flex;gap:8px"><select id="sh-age-m" style="flex:1.4;padding:8px;border:1px solid #9fb3c9;border-radius:6px;font:inherit"><option value="">Month</option>' +
+      months.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('') + '</select>' +
+      '<select id="sh-age-y" style="flex:1;padding:8px;border:1px solid #9fb3c9;border-radius:6px;font:inherit"><option value="">Year</option>' + years + '</select></div>' +
+      '<p id="sh-age-err" style="margin:10px 0 0;color:#c8322c;font-weight:700;min-height:1.2em"></p>' +
+      '<button type="button" id="sh-age-ok" style="margin-top:6px;width:100%;padding:10px;border:1px solid #174f8c;border-radius:6px;color:#fff;font:700 15px Segoe UI,sans-serif;cursor:pointer;background:linear-gradient(180deg,#5fa2e6,#2a6ab8 50%,#1d5fa8 51%,#2f78c8)">Save</button></div></div>';
+    document.body.appendChild(box);
+    document.getElementById('sh-age-ok').onclick = function () {
+      var m = document.getElementById('sh-age-m').value, yy = document.getElementById('sh-age-y').value;
+      if (!m || !yy) { document.getElementById('sh-age-err').textContent = 'Pick your month and year.'; return; }
+      this.disabled = true;
+      SH.api('/me/age', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({year: +yy, month: +m})}).then(function (r) {
+        write(AGE_KEY, r.age); showTeen(); box.remove();
+        try { window.dispatchEvent(new CustomEvent('stickhubs-age', {detail: r.age})); } catch (e) {}
+      }).catch(function (err) { document.getElementById('sh-age-err').textContent = err.message; document.getElementById('sh-age-ok').disabled = false; });
+    };
+  }
+  SH.askAge = askAge;
   function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   ready(function () {
     SH.server().then(function (server) {
@@ -305,6 +344,7 @@
         renderChip();
         SH.me().then(function () {
           dailyXp();
+          askAge();
           try { if (localStorage.getItem('stick-hubs-welcome') === '1') return; } catch (e) { return; }
           SH.api('/badges/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ badge: 'welcome' }) })
             .then(function () { try { localStorage.setItem('stick-hubs-welcome', '1'); } catch (e) {} }).catch(function () {});

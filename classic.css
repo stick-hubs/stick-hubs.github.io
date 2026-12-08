@@ -617,3 +617,19 @@ html[data-skin="classic"] p { color: #000; }
 .xf-bronze > *, img.xf-bronze { border-radius: 50%; box-shadow: 0 0 0 3px #c07a3c, 0 0 0 6px #6b3b12 !important; }
 .xf-silver > *, img.xf-silver { border-radius: 50%; box-shadow: 0 0 0 3px #e6e9ef, 0 0 0 6px #8a93a3, 0 0 10px rgba(255,255,255,.5) !important; }
 .xf-gold > *, img.xf-gold { border-radius: 50%; box-shadow: 0 0 0 3px #ffd84a, 0 0 0 6px #b8860b, 0 0 18px rgba(255, 200, 0, .8) !important; }
+
+/* ---- Social Media menu, under the normal menu (Schwätzli, YouTube, Twitch) ---- */
+.sm-side .sm-social { order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; flex-basis: calc(100% + 40px); margin: 0 -20px; padding: 5px 20px;
+  background: linear-gradient(180deg, #f4f8fd, #e2ecf8); border-top: 1px solid #c3d4ea; border-bottom: 1px solid #b4c8e2; }
+.sm-social-h { font: bold 11px/1.5 var(--body); letter-spacing: .6px; text-transform: uppercase; color: #4a6688; margin-right: 4px; }
+.sm-soc { display: inline-flex; align-items: center; gap: 6px; font: bold 13px/1.4 var(--body); color: #1d4f91; text-decoration: none; padding: 2px 8px 2px 4px; border-radius: 14px; }
+.sm-soc img { width: 20px; height: 20px; border-radius: 4px; flex: none; }
+.sm-soc:hover { background: rgba(255, 255, 255, .8); box-shadow: 0 0 0 1px #9fbde0; text-decoration: none; }
+.sm-soc[aria-current="page"] { background: #fff; box-shadow: 0 0 0 1px #7fa6d3; color: #0b2a55; }
+.sm-teen { display: none !important; }
+html.sh-teen .sm-teen { display: inline-flex !important; }
+html[data-theme="dark"] .sm-side .sm-social { background: linear-gradient(180deg, #1c2a40, #142036); border-color: #2b3d57; }
+html[data-theme="dark"] .sm-social-h { color: #8fa8c8; }
+html[data-theme="dark"] .sm-soc { color: #a9d2ff; }
+html[data-theme="dark"] .sm-soc:hover { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1px #3d5476; }
+@media (max-width: 700px) { .sm-side .sm-social { margin: 0 -14px; padding: 5px 14px; flex-basis: calc(100% + 28px); } }

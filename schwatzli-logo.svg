@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Schwätzli: a glossy red speech bubble with the white Swiss cross -->
+<defs><linearGradient id="szR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".5" stop-color="#e0231a"/><stop offset=".51" stop-color="#c0160e"/><stop offset="1" stop-color="#e8382a"/></linearGradient>
+<linearGradient id="szS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<path d="M14 6 H50 a10 10 0 0 1 10 10 V40 a10 10 0 0 1 -10 10 H30 L17 60 L19 50 H14 a10 10 0 0 1 -10 -10 V16 a10 10 0 0 1 10 -10 Z" fill="url(#szR)" stroke="#7a0a04" stroke-width="2" stroke-linejoin="round"/>
+<path d="M28 15 H36 V24 H45 V32 H36 V41 H28 V32 H19 V24 H28 Z" fill="#fff"/>
+<path d="M7 16 a8 8 0 0 1 8 -8 H49 a8 8 0 0 1 8 8 V24 C40 30 24 30 7 24 Z" fill="url(#szS)"/>
+</svg>
