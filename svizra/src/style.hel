@@ -4,11 +4,11 @@ let ROOT_FS: num = 16
 let VW: num = 1024
 let VH: num = 768
 
-let INHERIT_KEYS = ["color", "fs", "fw", "fi", "ff", "ta", "lhF", "lhPx", "ws", "lst", "tt", "ul", "lt", "vis", "vars", "font"]
+let INHERIT_KEYS = ["color", "fs", "fw", "fi", "ff", "ta", "lhF", "lhPx", "ws", "lst", "tt", "ul", "lt", "vis", "vars", "font", "brk"]
 
 fn baseStyle() -> any {
   let st: any = {color: "#000", fs: 16, fw: "400", fi: false, ff: "\"Times New Roman\", Times, serif", ta: "left", lhF: 1.2, lhPx: -1,
-    ws: "normal", lst: "disc", tt: "none", ul: false, lt: false, vis: true, vars: {}}
+    ws: "normal", lst: "disc", tt: "none", ul: false, lt: false, vis: true, vars: {}, brk: false}
   finishStyle(st)
   return st
 }
@@ -369,6 +369,8 @@ fn applyDecl(st: any, ps: any, p: str, v0: str) {
     "white-space-collapse" => { if l == "preserve" { st.ws = "pre-wrap" } }
     "text-wrap" | "text-wrap-mode" => { if l == "nowrap" { st.ws = "nowrap" } }
     "text-transform" => { st.tt = l }
+    "overflow-wrap" | "word-wrap" => { st.brk = l == "break-word" or l == "anywhere" }
+    "word-break" => { if l == "break-all" or l == "break-word" { st.brk = true } }
     "list-style-type" => { st.lst = l }
     "list-style" => {
       for w in words(l) { if w == "none" or w == "disc" or w == "circle" or w == "square" or w == "decimal" or w.has("roman") or w.has("alpha") or w.has("latin") or w.has("decimal") { st.lst = w } }

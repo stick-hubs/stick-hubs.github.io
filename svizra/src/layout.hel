@@ -724,7 +724,8 @@ fn layoutInline(nodes: Node[], block: Node, x: num, y: num, w: num, out: any[]) 
     let last: any = line.length > 0 ? line[line.length - 1] : null
     let canBreak = last != null and (last.k == "s" or last.k == "a" or p.k == "a") and not (last.k == "s" and last.nb == true)
     if lw + p.w > room + 0.01 and canBreak { finish(false) }
-    if p.k == "w" and p.w > room and room > 20 {
+    // a word wider than the line: browsers only break it when the page asks, or it's wider than the window
+    if p.k == "w" and p.w > room and room > 20 and (p.st.brk == true or p.w > VW * 0.9) {
       // a word longer than the whole line: break it into pieces
       if line.length > 0 and room - lw <= 30 { finish(false) }
       let chunks = splitWord(p, room - lw, room)
