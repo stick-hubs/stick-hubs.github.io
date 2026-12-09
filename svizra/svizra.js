@@ -4061,56 +4061,118 @@ return (async function (__rt) {
     let v = px(t, st, w);
     return (nan(v) ? 100 : v);
   }
-  function gridCols(n, w, gap) {
+  function gridKinds(n, w, gap) {
     let st = n.st;
-    let raw = sv((st.r["grid-template-columns"] ?? "")).trim();
+    let raw = sv(st.r["grid-template-columns"]).trim();
     if (((((raw === "") || (raw === "none")) || (raw === "subgrid")) || raw.startsWith("masonry"))) {
-      return [w];
+      return [["fr", 1, 0]];
     }
     let tracks = expandRepeat(raw, w, gap, st);
     if ((tracks.length === 0)) {
-      return [w];
+      return [["fr", 1, 0]];
     }
-    let fixed = 0;
-    let frs = 0;
     let kind = [];
     for (const t of __rt.iter(tracks)) {
       __rt.guard();
       let tl = t.toLowerCase();
       if (tl.endsWith("fr")) {
-        let f = __rt.float((window.parseFloat(tl) || 1));
-        frs += f;
-        kind.push(["fr", f, 0]);
+        kind.push(["fr", __rt.float((window.parseFloat(tl) || 1)), 0]);
       } else if (tl.startsWith("minmax(")) {
         let parts = splitTop(t.slice(7, (-1)), ",");
         let lo = px(__rt.at(parts, 0), st, w);
         let hi = ((__rt.at(parts, 1) ?? "1fr")).trim().toLowerCase();
         if (hi.endsWith("fr")) {
-          let f = __rt.float((window.parseFloat(hi) || 1));
-          frs += f;
-          kind.push(["fr", f, orZero(lo)]);
+          kind.push(["fr", __rt.float((window.parseFloat(hi) || 1)), orZero(lo)]);
+        } else if ((((hi === "auto") || (hi === "max-content")) || (hi === "min-content"))) {
+          kind.push(["content", ((hi === "min-content") ? "min" : "auto"), (-1)]);
         } else {
           let hv = px(hi, st, w);
-          let v = (nan(hv) ? orZero(lo) : hv);
-          fixed += v;
-          kind.push(["px", v, 0]);
+          kind.push(["px", (nan(hv) ? orZero(lo) : hv)]);
         }
-      } else if (((((tl === "auto") || (tl === "min-content")) || (tl === "max-content")) || tl.startsWith("fit-content"))) {
-        frs += 1;
-        kind.push(["fr", 1, 0]);
+      } else if ((tl === "min-content")) {
+        kind.push(["content", "min", (-1)]);
+      } else if ((tl === "max-content")) {
+        kind.push(["content", "max", (-1)]);
+      } else if ((tl === "auto")) {
+        kind.push(["content", "auto", (-1)]);
+      } else if (tl.startsWith("fit-content(")) {
+        let cap = px(t.slice(12, (-1)), st, w);
+        kind.push(["content", "max", (nan(cap) ? (-1) : cap)]);
       } else {
         let v = px(t, st, w);
         if (nan(v)) {
-          frs += 1;
           kind.push(["fr", 1, 0]);
         } else {
-          fixed += v;
-          kind.push(["px", v, 0]);
+          kind.push(["px", v]);
         }
       }
     }
-    let room = Math.max(0, ((w - fixed) - (gap * ((tracks.length - 1)))));
-    return kind.map((k) => { return (__rt.eq(k[0], "px") ? k[1] : Math.max(k[2], ((frs > 0) ? ((room * k[1]) / frs) : 0))); });
+    return kind;
+  }
+  function gridSizes(kind, w, gap, needMax, needMin) {
+    let nc = kind.length;
+    let out = [];
+    let fixed = (gap * Math.max(0, (nc - 1)));
+    let frs = 0;
+    let autos = 0;
+    for (let i = 0, __end25 = nc; i < __end25; i++) {
+      __rt.guard();
+      let k = __rt.at(kind, i);
+      let v = 0;
+      if (__rt.eq(k[0], "px")) {
+        v = k[1];
+      }
+      if (__rt.eq(k[0], "content")) {
+        v = (__rt.eq(k[1], "min") ? __rt.at(needMin, i) : __rt.at(needMax, i));
+        if ((k[2] >= 0)) {
+          v = Math.min(v, k[2]);
+        }
+        if (__rt.eq(k[1], "auto")) {
+          autos += 1;
+        }
+      }
+      if (__rt.eq(k[0], "fr")) {
+        frs += k[1];
+      }
+      out.push(v);
+      fixed += v;
+    }
+    let room = (w - fixed);
+    if ((room < 0)) {
+      let give = 0;
+      for (let i = 0, __end26 = nc; i < __end26; i++) {
+        __rt.guard();
+        if ((__rt.eq(__rt.at(kind, i)[0], "content") && !__rt.eq(__rt.at(kind, i)[1], "min"))) {
+          give += Math.max(0, (__rt.at(out, i) - __rt.at(needMin, i)));
+        }
+      }
+      if ((give > 0)) {
+        let cut = Math.min((-room), give);
+        for (let i = 0, __end27 = nc; i < __end27; i++) {
+          __rt.guard();
+          if ((__rt.eq(__rt.at(kind, i)[0], "content") && !__rt.eq(__rt.at(kind, i)[1], "min"))) {
+            out[i] -= ((cut * Math.max(0, (__rt.at(out, i) - __rt.at(needMin, i)))) / give);
+          }
+        }
+      }
+      room = 0;
+    }
+    if ((frs > 0)) {
+      for (let i = 0, __end28 = nc; i < __end28; i++) {
+        __rt.guard();
+        if (__rt.eq(__rt.at(kind, i)[0], "fr")) {
+          out[i] = Math.max(__rt.at(kind, i)[2], ((room * __rt.at(kind, i)[1]) / frs));
+        }
+      }
+    } else if (((autos > 0) && (room > 0))) {
+      for (let i = 0, __end29 = nc; i < __end29; i++) {
+        __rt.guard();
+        if ((__rt.eq(__rt.at(kind, i)[0], "content") && __rt.eq(__rt.at(kind, i)[1], "auto"))) {
+          out[i] += (room / autos);
+        }
+      }
+    }
+    return out;
   }
   function gridAreas(n) {
     let raw = sv(n.st.r["grid-template-areas"]).trim();
@@ -4124,12 +4186,12 @@ return (async function (__rt) {
     }
     let map = ({});
     let cols = 0;
-    for (let r = 0, __end25 = rows.length; r < __end25; r++) {
+    for (let r = 0, __end30 = rows.length; r < __end30; r++) {
       __rt.guard();
       let line = String(rows[r]).slice(1, (-1));
       let names = words(line);
       cols = Math.max(cols, names.length);
-      for (let c = 0, __end26 = names.length; c < __end26; c++) {
+      for (let c = 0, __end31 = names.length; c < __end31; c++) {
         __rt.guard();
         let nm = __rt.at(names, c);
         if (((nm === ".") || nm.startsWith(".."))) {
@@ -4181,23 +4243,22 @@ return (async function (__rt) {
     let gapC = orZero(px(st.r["column-gap"], st, w));
     let gapR = orZero(px(st.r["row-gap"], st, w));
     let areas = gridAreas(n);
-    let cols = gridCols(n, w, gapC);
-    if ((!__rt.eq(areas, null) && (cols.length < areas.cols))) {
-      let each = (((w - (gapC * ((areas.cols - 1))))) / areas.cols);
-      cols = [];
-      for (let k = 0, __end27 = areas.cols; k < __end27; k++) {
+    let kinds = gridKinds(n, w, gapC);
+    if ((!__rt.eq(areas, null) && (kinds.length < areas.cols))) {
+      kinds = [];
+      for (let k = 0, __end32 = areas.cols; k < __end32; k++) {
         __rt.guard();
-        cols.push(Math.max(0, each));
+        kinds.push(["fr", 1, 0]);
       }
     }
-    let nc = cols.length;
+    let nc = kinds.length;
     let items = flexItems(n);
     let taken = ({});
-    let isFree = (r, c, rs, cs) => { if (((c + cs) > nc)) {   return false; } for (let rr = r, __end28 = (r + rs); rr < __end28; rr++) {   __rt.guard();   for (let cc = c, __end29 = (c + cs); cc < __end29; cc++) {     __rt.guard();     if (__rt.eq(taken[((__rt.str(rr) + ",") + __rt.str(cc))], true)) {       return false;     }   } } return true; };
-    let take = (r, c, rs, cs) => { for (let rr = r, __end30 = (r + rs); rr < __end30; rr++) {   __rt.guard();   for (let cc = c, __end31 = (c + cs); cc < __end31; cc++) {     __rt.guard();     taken[((__rt.str(rr) + ",") + __rt.str(cc))] = true;   } } };
+    let isFree = (r, c, rs, cs) => { if (((c + cs) > nc)) {   return false; } for (let rr = r, __end33 = (r + rs); rr < __end33; rr++) {   __rt.guard();   for (let cc = c, __end34 = (c + cs); cc < __end34; cc++) {     __rt.guard();     if (__rt.eq(taken[((__rt.str(rr) + ",") + __rt.str(cc))], true)) {       return false;     }   } } return true; };
+    let take = (r, c, rs, cs) => { for (let rr = r, __end35 = (r + rs); rr < __end35; rr++) {   __rt.guard();   for (let cc = c, __end36 = (c + cs); cc < __end36; cc++) {     __rt.guard();     taken[((__rt.str(rr) + ",") + __rt.str(cc))] = true;   } } };
     let places = [];
     let later = [];
-    for (let i = 0, __end32 = items.length; i < __end32; i++) {
+    for (let i = 0, __end37 = items.length; i < __end37; i++) {
       __rt.guard();
       let it = __rt.at(items, i);
       let ist = it.st;
@@ -4273,16 +4334,34 @@ return (async function (__rt) {
       }
       take(p[0], p[1], rs, cs);
     }
+    let needMax = [];
+    let needMin = [];
+    for (let k = 0, __end38 = nc; k < __end38; k++) {
+      __rt.guard();
+      needMax.push(0);
+      needMin.push(0);
+    }
+    if (kinds.some((k) => { return __rt.eq(k[0], "content"); })) {
+      for (let i = 0, __end39 = items.length; i < __end39; i++) {
+        __rt.guard();
+        let p = __rt.at(places, i);
+        if ((__rt.eq(p[3], 1) && __rt.eq(__rt.at(kinds, p[1])[0], "content"))) {
+          needMax[p[1]] = Math.max(__rt.at(needMax, p[1]), maxW(__rt.at(items, i), w));
+          needMin[p[1]] = Math.max(__rt.at(needMin, p[1]), minW(__rt.at(items, i), w));
+        }
+      }
+    }
+    let cols = gridSizes(kinds, w, gapC, needMax, needMin);
     let nrows = 0;
     let laid = [];
-    for (let i = 0, __end33 = items.length; i < __end33; i++) {
+    for (let i = 0, __end40 = items.length; i < __end40; i++) {
       __rt.guard();
       let it = __rt.at(items, i);
       let p = __rt.at(places, i);
       let c = p[1];
       let cs = p[3];
       let cw = (gapC * ((cs - 1)));
-      for (let k = c, __end34 = Math.min(nc, (c + cs)); k < __end34; k++) {
+      for (let k = c, __end41 = Math.min(nc, (c + cs)); k < __end41; k++) {
         __rt.guard();
         cw += __rt.at(cols, k);
       }
@@ -4313,12 +4392,12 @@ return (async function (__rt) {
       nrows = __rt.int(Math.max(nrows, (p[0] + p[2])));
     }
     let rowH = [];
-    for (let r = 0, __end35 = nrows; r < __end35; r++) {
+    for (let r = 0, __end42 = nrows; r < __end42; r++) {
       __rt.guard();
       rowH.push(0);
     }
     let fixedRows = words(sv(st.r["grid-template-rows"]));
-    for (let r = 0, __end36 = Math.min(nrows, fixedRows.length); r < __end36; r++) {
+    for (let r = 0, __end43 = Math.min(nrows, fixedRows.length); r < __end43; r++) {
       __rt.guard();
       let v = px(__rt.at(fixedRows, r), st, VH);
       if ((!nan(v))) {
@@ -4335,7 +4414,7 @@ return (async function (__rt) {
       __rt.guard();
       if ((it.rs > 1)) {
         let have = (gapR * ((it.rs - 1)));
-        for (let r = it.r, __end37 = (it.r + it.rs); r < __end37; r++) {
+        for (let r = it.r, __end44 = (it.r + it.rs); r < __end44; r++) {
           __rt.guard();
           have += __rt.at(rowH, r);
         }
@@ -4346,7 +4425,7 @@ return (async function (__rt) {
     }
     let rowY = [];
     let cy = y;
-    for (let r = 0, __end38 = nrows; r < __end38; r++) {
+    for (let r = 0, __end45 = nrows; r < __end45; r++) {
       __rt.guard();
       rowY.push(cy);
       cy += __rt.at(rowH, r);
@@ -4357,7 +4436,7 @@ return (async function (__rt) {
     for (const it of __rt.iter(laid)) {
       __rt.guard();
       let cellH = (gapR * ((it.rs - 1)));
-      for (let r = it.r, __end39 = (it.r + it.rs); r < __end39; r++) {
+      for (let r = it.r, __end46 = (it.r + it.rs); r < __end46; r++) {
         __rt.guard();
         cellH += __rt.at(rowH, r);
       }
@@ -4377,7 +4456,7 @@ return (async function (__rt) {
         }
       }
       let cx = x;
-      for (let k = 0, __end40 = it.c; k < __end40; k++) {
+      for (let k = 0, __end47 = it.c; k < __end47; k++) {
         __rt.guard();
         cx += (__rt.at(cols, k) + gapC);
       }
@@ -4434,7 +4513,7 @@ return (async function (__rt) {
     let mx = [];
     let mn = [];
     let fixed = [];
-    for (let i = 0, __end41 = nc; i < __end41; i++) {
+    for (let i = 0, __end48 = nc; i < __end48; i++) {
       __rt.guard();
       mx.push(0);
       mn.push(0);
@@ -4464,7 +4543,7 @@ return (async function (__rt) {
         } else {
           let each = (a / span);
           let eachMin = (b / span);
-          for (let k = c, __end42 = Math.min(nc, (c + span)); k < __end42; k++) {
+          for (let k = c, __end49 = Math.min(nc, (c + span)); k < __end49; k++) {
             __rt.guard();
             mx[k] = Math.max(__rt.at(mx, k), each);
             mn[k] = Math.max(__rt.at(mn, k), eachMin);
@@ -4473,7 +4552,7 @@ return (async function (__rt) {
         c += span;
       }
     }
-    for (let i = 0, __end43 = nc; i < __end43; i++) {
+    for (let i = 0, __end50 = nc; i < __end50; i++) {
       __rt.guard();
       if ((__rt.at(fixed, i) >= 0)) {
         mx[i] = Math.max(__rt.at(fixed, i), __rt.at(mn, i));
@@ -4516,7 +4595,7 @@ return (async function (__rt) {
     let mn = info.mn;
     let sumMax = 0;
     let sumMin = 0;
-    for (let i = 0, __end44 = nc; i < __end44; i++) {
+    for (let i = 0, __end51 = nc; i < __end51; i++) {
       __rt.guard();
       sumMax += __rt.at(mx, i);
       sumMin += __rt.at(mn, i);
@@ -4525,13 +4604,13 @@ return (async function (__rt) {
     let setW = (!nan(px(t.st.r["width"], t.st, w)));
     if ((sumMax <= avail)) {
       let extra = (avail - sumMax);
-      for (let i = 0, __end45 = nc; i < __end45; i++) {
+      for (let i = 0, __end52 = nc; i < __end52; i++) {
         __rt.guard();
         let add = 0;
         if (setW) {
           let flex = (info.fixed[i] < 0);
           let flexSum = 0;
-          for (let k = 0, __end46 = nc; k < __end46; k++) {
+          for (let k = 0, __end53 = nc; k < __end53; k++) {
             __rt.guard();
             if ((info.fixed[k] < 0)) {
               flexSum += __rt.at(mx, k);
@@ -4546,12 +4625,12 @@ return (async function (__rt) {
     } else if ((sumMin < avail)) {
       let extra = (avail - sumMin);
       let diff = (sumMax - sumMin);
-      for (let i = 0, __end47 = nc; i < __end47; i++) {
+      for (let i = 0, __end54 = nc; i < __end54; i++) {
         __rt.guard();
         widths.push((__rt.at(mn, i) + (((diff > 0) ? ((extra * ((__rt.at(mx, i) - __rt.at(mn, i)))) / diff) : 0))));
       }
     } else {
-      for (let i = 0, __end48 = nc; i < __end48; i++) {
+      for (let i = 0, __end55 = nc; i < __end55; i++) {
         __rt.guard();
         widths.push(((sumMin > 0) ? ((avail * __rt.at(mn, i)) / sumMin) : (avail / nc)));
       }
@@ -4577,7 +4656,7 @@ return (async function (__rt) {
         }
         let span = ((cell.tag === "#text") ? 1 : colspan(cell));
         let cw = (sp * ((span - 1)));
-        for (let k = c, __end49 = Math.min(nc, (c + span)); k < __end49; k++) {
+        for (let k = c, __end56 = Math.min(nc, (c + span)); k < __end56; k++) {
           __rt.guard();
           cw += __rt.at(widths, k);
         }
@@ -4779,7 +4858,7 @@ return (async function (__rt) {
     let stops = g.stops;
     let n = stops.length;
     let last = 0;
-    for (let i = 0, __end50 = n; i < __end50; i++) {
+    for (let i = 0, __end57 = n; i < __end57; i++) {
       __rt.guard();
       let sp = __rt.at(stops, i);
       let pos = sp[1];
@@ -4937,7 +5016,7 @@ return (async function (__rt) {
       return;
     }
     let sides = [[x, y, w, __rt.at(bw, 0)], [((x + w) - __rt.at(bw, 1)), y, __rt.at(bw, 1), h], [x, ((y + h) - __rt.at(bw, 2)), w, __rt.at(bw, 2)], [x, y, __rt.at(bw, 3), h]];
-    for (let k = 0, __end51 = 4; k < __end51; k++) {
+    for (let k = 0, __end58 = 4; k < __end58; k++) {
       __rt.guard();
       if (((__rt.at(bw, k) <= 0) || (__rt.at(bc, k) === ""))) {
         continue;
