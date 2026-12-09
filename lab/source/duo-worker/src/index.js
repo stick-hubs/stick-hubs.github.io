@@ -2679,10 +2679,13 @@ const szDb = env => {
             'CREATE TABLE IF NOT EXISTS sz_boards (id TEXT PRIMARY KEY, login TEXT NOT NULL, name TEXT NOT NULL, created INTEGER NOT NULL)',
             'CREATE TABLE IF NOT EXISTS sz_saves (board TEXT NOT NULL, post TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (board, post))',
             'CREATE TABLE IF NOT EXISTS sz_reports (target TEXT NOT NULL, login TEXT NOT NULL, PRIMARY KEY (target, login))'
-        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
-            szReady = null;
-            throw e;
-        });
+        ].map(sql => env.SH_DB.prepare(sql))))
+            // 13+ posts: added later, so older databases get the column here (it fails harmlessly once it exists)
+            .then(() => env.SH_DB.prepare('ALTER TABLE sz_posts ADD COLUMN teen INTEGER NOT NULL DEFAULT 0').run().catch(() => null))
+            .catch(e => {
+                szReady = null;
+                throw e;
+            });
     }
     return szReady.then(() => env.SH_DB);
 };
@@ -2693,6 +2696,9 @@ const szNeed = async (request, env, cors) => {
     if (!d) return {error: json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors)};
     return {user, d, me: lc(user.login)};
 };
+// Posts marked 13+ are only for signed-in people who are 13 or older
+const szTeenOk = user => !!(user && ageInfo(user).teen);
+const szCanSee = (post, user) => !post.teen || szTeenOk(user);
 const szBad = text => {
     BAD_WORDS.lastIndex = 0;
     return BAD_WORDS.test(String(text || ''));
@@ -2754,7 +2760,7 @@ const szRobot = async (env, bytes) => {
 };
 
 const szPostOut = (p, liked) => ({id: p.id, login: p.login, name: p.name || p.login, kind: p.kind, url: p.url, thumb: p.thumb, title: p.title || '', body: p.body || '',
-    created: p.created, likes: p.likes, comments: p.comments, liked: !!liked});
+    created: p.created, likes: p.likes, comments: p.comments, liked: !!liked, teen: !!p.teen});
 
 const handleSzFeed = async (request, env, cors, url) => {
     const d = await szDb(env);
@@ -2765,16 +2771,18 @@ const handleSzFeed = async (request, env, cors, url) => {
     const by = lc(url.searchParams.get('login') || '');
     const board = (url.searchParams.get('board') || '').slice(0, 20);
     const q = cleanText(url.searchParams.get('q') || '', 60);
+    // kids (and people who aren't signed in) don't get 13+ posts at all
+    const kids = szTeenOk(user) ? '' : ' AND p.teen = 0';
     let rows;
     if (board) {
-        rows = (await d.prepare(`SELECT p.* FROM sz_saves s JOIN sz_posts p ON p.id = s.post WHERE s.board = ? AND p.hidden = 0 AND s.created < ? ORDER BY s.created DESC LIMIT 40`).bind(board, before).all()).results || [];
+        rows = (await d.prepare(`SELECT p.* FROM sz_saves s JOIN sz_posts p ON p.id = s.post WHERE s.board = ? AND p.hidden = 0${kids} AND s.created < ? ORDER BY s.created DESC LIMIT 40`).bind(board, before).all()).results || [];
     } else if (by) {
-        rows = (await d.prepare('SELECT * FROM sz_posts WHERE login = ? AND hidden = 0 AND created < ? ORDER BY created DESC LIMIT 40').bind(by, before).all()).results || [];
+        rows = (await d.prepare(`SELECT p.* FROM sz_posts p WHERE p.login = ? AND p.hidden = 0${kids} AND p.created < ? ORDER BY p.created DESC LIMIT 40`).bind(by, before).all()).results || [];
     } else if (q) {
         const like = '%' + q.replace(/[%_]/g, '') + '%';
-        rows = (await d.prepare('SELECT * FROM sz_posts WHERE hidden = 0 AND created < ? AND (title LIKE ? OR body LIKE ? OR name LIKE ?) ORDER BY created DESC LIMIT 40').bind(before, like, like, like).all()).results || [];
+        rows = (await d.prepare(`SELECT p.* FROM sz_posts p WHERE p.hidden = 0${kids} AND p.created < ? AND (p.title LIKE ? OR p.body LIKE ? OR p.name LIKE ?) ORDER BY p.created DESC LIMIT 40`).bind(before, like, like, like).all()).results || [];
     } else {
-        rows = (await d.prepare('SELECT * FROM sz_posts WHERE hidden = 0 AND created < ? ORDER BY created DESC LIMIT 40').bind(before).all()).results || [];
+        rows = (await d.prepare(`SELECT p.* FROM sz_posts p WHERE p.hidden = 0${kids} AND p.created < ? ORDER BY p.created DESC LIMIT 40`).bind(before).all()).results || [];
     }
     let liked = new Set();
     if (me && rows.length) {
@@ -2796,6 +2804,8 @@ const handleSzPost = async (request, env, cors) => {
     const title = cleanText(body.title, 100), text = String(body.body || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 500).trim();
     if (szBad(`${title} ${text}`)) return json(400, {error: 'That has a word that isn\'t allowed on Stick Hubs.'}, cors);
     if (kind === 'text' && !text && !title) return json(400, {error: 'Write something first.'}, cors);
+    const teen = body.teen ? 1 : 0;
+    if (teen && !szTeenOk(c.user)) return json(403, {error: 'Only people 13 and older can make 13+ posts.'}, cors);
     const today = Date.now() - 864e5;
     const n = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_posts WHERE login = ? AND created > ?').bind(c.me, today).first();
     if (n && n.n >= SZ_POSTS_PER_DAY) return json(429, {error: 'That\'s ' + SZ_POSTS_PER_DAY + ' posts today. Come back tomorrow!'}, cors);
@@ -2824,9 +2834,9 @@ const handleSzPost = async (request, env, cors) => {
         link = `https://www.youtube.com/watch?v=${id}`;
         if (!finalTitle) finalTitle = cleanText(info.title, 100);
     }
-    const post = {id: randomId(12), login: c.me, name: c.user.displayName || c.user.login, kind, url: link, thumb, title: finalTitle, body: text, created: Date.now()};
-    await c.d.prepare('INSERT INTO sz_posts (id, login, name, kind, url, thumb, title, body, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(post.id, post.login, post.name, post.kind, post.url, post.thumb, post.title, post.body, post.created).run();
+    const post = {id: randomId(12), login: c.me, name: c.user.displayName || c.user.login, kind, url: link, thumb, title: finalTitle, body: text, created: Date.now(), teen};
+    await c.d.prepare('INSERT INTO sz_posts (id, login, name, kind, url, thumb, title, body, created, teen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(post.id, post.login, post.name, post.kind, post.url, post.thumb, post.title, post.body, post.created, teen).run();
     return json(200, {post: szPostOut({...post, likes: 0, comments: 0}, false)}, cors);
 };
 
@@ -2835,8 +2845,8 @@ const handleSzLike = async (request, env, cors) => {
     if (c.error) return c.error;
     const body = await readBody(request) || {};
     const id = String(body.post || '').slice(0, 20);
-    const p = await c.d.prepare('SELECT id FROM sz_posts WHERE id = ? AND hidden = 0').bind(id).first();
-    if (!p) return json(404, {error: 'That post is gone.'}, cors);
+    const p = await c.d.prepare('SELECT id, teen FROM sz_posts WHERE id = ? AND hidden = 0').bind(id).first();
+    if (!p || !szCanSee(p, c.user)) return json(404, {error: 'That post is gone.'}, cors);
     const had = await c.d.prepare('SELECT 1 AS x FROM sz_likes WHERE post = ? AND login = ?').bind(id, c.me).first();
     if (had) await c.d.batch([c.d.prepare('DELETE FROM sz_likes WHERE post = ? AND login = ?').bind(id, c.me), c.d.prepare('UPDATE sz_posts SET likes = MAX(0, likes - 1) WHERE id = ?').bind(id)]);
     else await c.d.batch([c.d.prepare('INSERT OR IGNORE INTO sz_likes (post, login) VALUES (?, ?)').bind(id, c.me), c.d.prepare('UPDATE sz_posts SET likes = likes + 1 WHERE id = ?').bind(id)]);
@@ -2848,6 +2858,8 @@ const handleSzComments = async (request, env, cors, url) => {
     const d = await szDb(env);
     if (!d) return json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors);
     const id = (url.searchParams.get('post') || '').slice(0, 20);
+    const post = await d.prepare('SELECT teen FROM sz_posts WHERE id = ?').bind(id).first();
+    if (post && post.teen && !szTeenOk(await sessionUser(request, env))) return json(200, {comments: []}, cors);
     const rows = (await d.prepare('SELECT id, login, name, body, created FROM sz_comments WHERE post = ? AND hidden = 0 ORDER BY created LIMIT 200').bind(id).all()).results || [];
     return json(200, {comments: rows}, cors);
 };
@@ -2859,8 +2871,8 @@ const handleSzComment = async (request, env, cors) => {
     const text = cleanText(body.body, 300);
     if (!text) return json(400, {error: 'Write a comment first.'}, cors);
     if (szBad(text)) return json(400, {error: 'That has a word that isn\'t allowed on Stick Hubs.'}, cors);
-    const p = await c.d.prepare('SELECT id FROM sz_posts WHERE id = ? AND hidden = 0').bind(id).first();
-    if (!p) return json(404, {error: 'That post is gone.'}, cors);
+    const p = await c.d.prepare('SELECT id, teen FROM sz_posts WHERE id = ? AND hidden = 0').bind(id).first();
+    if (!p || !szCanSee(p, c.user)) return json(404, {error: 'That post is gone.'}, cors);
     const n = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_comments WHERE login = ? AND created > ?').bind(c.me, Date.now() - 864e5).first();
     if (n && n.n >= SZ_COMMENTS_PER_DAY) return json(429, {error: 'That\'s a lot of comments today. Come back tomorrow!'}, cors);
     const cm = {id: randomId(12), post: id, login: c.me, name: c.user.displayName || c.user.login, body: text, created: Date.now()};
@@ -2908,11 +2920,13 @@ const handleSzDelete = async (request, env, cors) => {
 const handleSzBoards = async (request, env, cors, url) => {
     const d = await szDb(env);
     if (!d) return json(503, {error: 'Schwätzli isn\'t switched on yet.'}, cors);
+    const viewer = await sessionUser(request, env);
     let who = lc(url.searchParams.get('login') || '');
-    if (!who) { const u = await sessionUser(request, env); who = u ? lc(u.login) : ''; }
+    if (!who) who = viewer ? lc(viewer.login) : '';
     if (!who) return json(200, {boards: []}, cors);
+    const kids = szTeenOk(viewer) ? '' : ' AND p.teen = 0';
     const rows = (await d.prepare(`SELECT b.id, b.name, b.login, (SELECT COUNT(*) FROM sz_saves s WHERE s.board = b.id) AS n,
-        (SELECT p.thumb FROM sz_saves s JOIN sz_posts p ON p.id = s.post WHERE s.board = b.id AND p.hidden = 0 AND p.thumb IS NOT NULL ORDER BY s.created DESC LIMIT 1) AS cover
+        (SELECT p.thumb FROM sz_saves s JOIN sz_posts p ON p.id = s.post WHERE s.board = b.id AND p.hidden = 0${kids} AND p.thumb IS NOT NULL ORDER BY s.created DESC LIMIT 1) AS cover
         FROM sz_boards b WHERE b.login = ? ORDER BY b.created`).bind(who).all()).results || [];
     return json(200, {boards: rows}, cors);
 };
@@ -2942,6 +2956,8 @@ const handleSzSave = async (request, env, cors) => {
     const board = String(body.board || '').slice(0, 20), post = String(body.post || '').slice(0, 20);
     const b = await c.d.prepare('SELECT login FROM sz_boards WHERE id = ?').bind(board).first();
     if (!b || b.login !== c.me) return json(403, {error: 'That isn\'t your board.'}, cors);
+    const sp = await c.d.prepare('SELECT teen FROM sz_posts WHERE id = ?').bind(post).first();
+    if (!sp || !szCanSee(sp, c.user)) return json(404, {error: 'That post is gone.'}, cors);
     const had = await c.d.prepare('SELECT 1 AS x FROM sz_saves WHERE board = ? AND post = ?').bind(board, post).first();
     if (had) await c.d.prepare('DELETE FROM sz_saves WHERE board = ? AND post = ?').bind(board, post).run();
     else await c.d.prepare('INSERT OR IGNORE INTO sz_saves (board, post, created) VALUES (?, ?, ?)').bind(board, post, Date.now()).run();

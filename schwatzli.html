@@ -145,6 +145,14 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .sz-card .note.n1 { background: linear-gradient(160deg, #5fb4f0, #1d5fa8); } .sz-card .note.n2 { background: linear-gradient(160deg, #6fd36f, #1f8a2a); }
 .sz-card .note.n3 { background: linear-gradient(160deg, #ffd24a, #e08a00); color: #3a2600; } .sz-card .note.n4 { background: linear-gradient(160deg, #b388f0, #6a3ab8); }
 .sz-card .in { display: block; padding: 9px 12px 11px; }
+/* 13+ posts: a badge, and the tick box only shows for people who are 13 or older */
+.sz-card { position: relative; }
+.sz-13 { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 2px 8px; border-radius: 10px; font: 800 12px var(--body); color: #fff;
+  background: linear-gradient(180deg, #6a6f7a, #3d424c); border: 1px solid #2a2e36; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.sz-form .bdy label.sz-teen-opt, label.sz-teen-opt { display: none; align-items: flex-start; gap: 9px; margin: 2px 0 10px; font-size: 14px; line-height: 1.35; cursor: pointer; }
+html.sh-teen .sz-form .bdy label.sz-teen-opt, html.sh-teen label.sz-teen-opt { display: flex; }
+.sz-teen-opt input { width: 18px; height: 18px; margin-top: 1px; flex: none; }
+.sz-teen-opt small { display: block; color: var(--muted, #667); }
 .sz-card .t { display: block; font-weight: 800; font-size: 15px; line-height: 1.3; }
 .sz-card .who { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 13px; }
 .sz-card .who span { display: inline-flex; align-items: center; gap: 3px; }
@@ -234,6 +242,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
     <div class="sz-prev" id="sz-prev" hidden></div>
     <label>Title <input id="sz-title" maxlength="100" placeholder="Give it a title"></label>
     <label>Say something <textarea id="sz-body" maxlength="500" placeholder="What's it about?"></textarea></label>
+    <label class="sz-teen-opt"><input type="checkbox" id="sz-teen"><span><b>For 13+</b><small>Only people 13 and older will see this post. Kids won't see it.</small></span></label>
     <div class="sz-robot"><i data-w7="search" data-size="18"></i><span>A robot checks every picture and video before it goes up, to keep Schwätzli right for kids.</span></div>
     <p class="sz-err" id="sz-err" aria-live="polite"></p>
     <button type="button" class="sz-btn red" id="sz-go" style="justify-content:center;padding:11px">Post it</button>
@@ -268,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (p.kind === 'image') media = '<span class="m"><img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest(\'.sz-card\').remove()"></span>';
     else if (p.kind === 'video') media = '<span class="m"><img src="' + esc(p.thumb) + '" alt="" loading="lazy"><span class="pl">' + W7.svg('play', 48) + '</span></span>';
     else media = '<span class="note n' + (parseInt(p.id.slice(-2), 36) % 5) + '">' + esc(p.body || p.title).slice(0, 220) + '</span>';
-    return '<a class="sz-card" href="#p=' + esc(p.id) + '" data-id="' + esc(p.id) + '">' + media + '<span class="in">' + (p.title && p.kind !== 'text' ? '<span class="t">' + esc(p.title) + '</span>' : (p.kind === 'text' && p.title ? '<span class="t">' + esc(p.title) + '</span>' : '')) +
+    return '<a class="sz-card" href="#p=' + esc(p.id) + '" data-id="' + esc(p.id) + '">' + (p.teen ? '<span class="sz-13" title="For 13 and older">13+</span>' : '') + media + '<span class="in">' + (p.title && p.kind !== 'text' ? '<span class="t">' + esc(p.title) + '</span>' : (p.kind === 'text' && p.title ? '<span class="t">' + esc(p.title) + '</span>' : '')) +
       '<span class="who"><span>' + W7.svg('user', 14) + esc(p.name) + '</span><span>' + W7.svg('health', 14) + p.likes + ' ' + W7.svg('news', 14) + p.comments + '</span></span></span></a>';
   }
   function load(more) {
@@ -318,7 +327,7 @@ document.addEventListener('DOMContentLoaded', function () {
       : '<div class="note" style="background:linear-gradient(160deg,#ff7a5c,#e0231a)">' + esc(p.body || p.title) + '</div>';
     var me = SH.cached && SH.cached(), mine = me && me.login && me.login.toLowerCase() === p.login;
     $('sz-view').innerHTML = '<button type="button" class="sz-x" id="sz-view-x" aria-label="Close">&times;</button><div class="vm">' + media + '</div><div class="vi">' +
-      '<div class="by">' + W7.svg('user', 16) + ' <a href="?u=' + esc(p.login) + '">' + esc(p.name) + '</a> · ' + ago(p.created) + '</div>' +
+      '<div class="by">' + W7.svg('user', 16) + ' <a href="?u=' + esc(p.login) + '">' + esc(p.name) + '</a> · ' + ago(p.created) + (p.teen ? ' · <b>13+</b>' : '') + '</div>' +
       (p.title ? '<h3>' + esc(p.title) + '</h3>' : '') + (p.body && p.kind !== 'text' ? '<div class="bd">' + esc(p.body) + '</div>' : '') +
       '<div class="sz-acts"><button type="button" class="sz-btn' + (p.liked ? ' on' : '') + '" id="sz-like">' + W7.svg('health', 16) + '<span>' + p.likes + '</span></button>' +
       '<select id="sz-board-pick" aria-label="Save to a board"><option value="">Save to board…</option></select><button type="button" class="sz-btn red" id="sz-save">' + W7.svg('folder', 16) + 'Save</button>' +
@@ -421,12 +430,13 @@ document.addEventListener('DOMContentLoaded', function () {
   $('sz-url').addEventListener('input', preview);
   $('sz-go').onclick = function () {
     var btn = this, err = function (t) { $('sz-err').innerHTML = t ? W7.svg('warning', 16) + '<span>' + esc(t) + '</span>' : ''; };
-    var body = {kind: kind, url: $('sz-url').value.trim(), title: $('sz-title').value.trim(), body: $('sz-body').value.trim()};
+    var age = SH.age && SH.age();
+    var body = {kind: kind, url: $('sz-url').value.trim(), title: $('sz-title').value.trim(), body: $('sz-body').value.trim(), teen: !!(age && age.teen && $('sz-teen').checked)};
     if (kind !== 'text' && !body.url) { err(kind === 'video' ? 'Paste a YouTube link first.' : 'Paste a picture link first.'); return; }
     if (kind === 'text' && !body.body && !body.title) { err('Write something first.'); return; }
     btn.disabled = true; btn.textContent = kind === 'text' ? 'Posting…' : 'The robot is checking it…'; err('');
     api('/sz/post', body).then(function (r) {
-      closeForm(); $('sz-url').value = ''; $('sz-title').value = ''; $('sz-body').value = ''; preview();
+      closeForm(); $('sz-url').value = ''; $('sz-title').value = ''; $('sz-body').value = ''; $('sz-teen').checked = false; preview();
       if (SH.toast) SH.toast('Posted on Schwätzli!', 'check');
       st.tab = 'all'; st.q = ''; load();
     }).catch(function (e) { err(e.message); btn.disabled = false; btn.textContent = 'Post it'; });

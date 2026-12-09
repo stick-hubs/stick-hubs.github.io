@@ -129,6 +129,9 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .yt-bar input { flex: 1; min-width: 0; padding: 10px 14px; font: 16px var(--body); border: 1px solid #9fb3c9; border-radius: 22px 0 0 22px; border-right: 0; background: #fff; color: #1f2d3d; }
 .yt-bar button[type=submit] { padding: 0 18px; border: 1px solid #9fb3c9; border-radius: 0 22px 22px 0; cursor: pointer; background: linear-gradient(180deg, #ffffff, #e3ecf7); display: grid; place-items: center; }
 .yt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.yt-mode { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13.5px; color: #3d4b5c; }
+.yt-mode b { padding: 2px 9px; border-radius: 10px; color: #fff; font-size: 12px; background: linear-gradient(180deg, #4fb6ff, #1a74d0); border: 1px solid #12589f; }
+.yt-mode.teen b { background: linear-gradient(180deg, #6a6f7a, #3d424c); border-color: #2a2e36; }
 .yt-chip { padding: 6px 14px; border-radius: 16px; border: 1px solid #b9cbe0; background: linear-gradient(180deg, #fff, #e9f1fb); cursor: pointer; font: 600 14px var(--body); color: #1f2d3d; }
 .yt-chip.on { background: linear-gradient(180deg, #5fa2e6, #2a6ab8 50%, #1d5fa8 51%, #2f78c8); color: #fff; border-color: #174f8c; }
 .yt-player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
@@ -154,6 +157,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   <h2 style="display:flex;align-items:center;gap:10px"><img src="https://www.google.com/s2/favicons?sz=64&amp;domain=youtube.com" alt="" width="32" height="32">YouTube</h2>
   <p class="intro">Search and watch YouTube right here on Stick Hubs. Stick Hubs hides videos with bad words in their names.</p>
   <div class="yt-bar"><form id="yt-form" role="search"><input id="yt-q" type="search" placeholder="Search YouTube" aria-label="Search YouTube" autocomplete="off"><button type="submit" aria-label="Search"><i data-w7="search" data-size="22"></i></button></form></div>
+  <p class="yt-mode" id="yt-mode"></p>
   <div class="yt-chips" id="yt-chips"></div>
   <div class="yt-player" id="yt-player" hidden></div>
   <p class="yt-msg" id="yt-msg" aria-live="polite"></p>
@@ -167,6 +171,14 @@ document.addEventListener('DOMContentLoaded', function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   var TOPICS = ['Stick figure animation', 'Minecraft builds', 'Science for kids', 'Space', 'LEGO', 'Drawing tutorials', 'Coding for kids', 'Funny animals', 'Music'];
   var list = [], current = '';
+  // Kids (and people who aren't signed in) get a stricter filter that also hides scary and violent videos.
+  // Signed-in people who are 13 or older get the normal filter (it still blocks bad words and grown-up stuff).
+  var KIDS_ONLY = /\b(horror|scary|scariest|creepy|creepypasta|jump ?scares?|bloody|blood|guns?|shoot(ing|er|out)?|murder\w*|kill(s|ing|ed|er)?|dead|death|zombies?|ghosts?|haunted|demons?|cursed|exorcis\w*|war|warfare|fight(s|ing)?|knife|crime|pranks?|scream|nightmare|fnaf|five nights)\b/i;
+  var age = window.SH && SH.age ? SH.age() : null, teen = !!(age && age.teen);
+  function notForMe(t) { return YTSearch.bad.test(t) || (!teen && KIDS_ONLY.test(t)); }
+  $('yt-mode').className = 'yt-mode' + (teen ? ' teen' : '');
+  $('yt-mode').innerHTML = teen ? '<b>13+</b><span>You see videos for 13 and older too.</span>' :
+    '<b>Kids</b><span>Scary and grown-up videos are hidden.' + (window.SH && SH.session && SH.session() ? '' : ' People who are 13+ can sign in to see more.') + '</span>';
   $('yt-chips').innerHTML = TOPICS.map(function (t) { return '<button type="button" class="yt-chip" data-q="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
   function dur(s) { return s > 0 ? Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) : ''; }
   function search(q) {
@@ -174,10 +186,11 @@ document.addEventListener('DOMContentLoaded', function () {
     current = q;
     Array.prototype.forEach.call(document.querySelectorAll('.yt-chip'), function (c) { c.classList.toggle('on', c.getAttribute('data-q') === q); });
     try { history.replaceState(null, '', '?q=' + encodeURIComponent(q) + location.hash); } catch (e) {}
-    if (YTSearch.bad.test(q)) { $('yt-grid').innerHTML = ''; $('yt-msg').textContent = 'Let\u2019s search for something else.'; return; }
+    if (notForMe(q)) { $('yt-grid').innerHTML = ''; $('yt-msg').textContent = 'Let\u2019s search for something else.'; return; }
     $('yt-msg').textContent = 'Searching YouTube…'; $('yt-grid').innerHTML = '';
     YTSearch.search(q, 'videos').then(function (items) {
       if (current !== q) return;
+      items = items.filter(function (v) { return !notForMe((v.title || '') + ' ' + (v.channel || '')); });
       list = items;
       $('yt-msg').textContent = items.length ? '' : 'No videos found. Try other words.';
       $('yt-grid').innerHTML = items.map(function (v, i) {
