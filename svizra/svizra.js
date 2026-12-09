@@ -2468,6 +2468,8 @@ return (async function (__rt) {
         inner += (gap * Math.max(0, (items.length - 1)));
       } else if (((d === "table") || (d === "inline-table"))) {
         inner = tableMax(n, cw);
+      } else if (((d === "grid") || (d === "inline-grid"))) {
+        inner = gridWidth(n, cw, true);
       } else {
         inner = flowMax(n, cw);
       }
@@ -2559,6 +2561,8 @@ return (async function (__rt) {
       w = (((__rt.eq(st.bs, "border-box") ? (sw - hExtra(b)) : sw)) + ext);
     } else if (__rt.eq(st.ws, "nowrap")) {
       w = maxW(n, cw);
+    } else if ((__rt.eq(st.display, "grid") || __rt.eq(st.display, "inline-grid"))) {
+      w = (gridWidth(n, cw, false) + ext);
     } else {
       let inner = 0;
       for (const k of __rt.iter(flowKids(n))) {
@@ -3739,7 +3743,7 @@ return (async function (__rt) {
     }
     ops.push(({"k": "h", "kind": ((t === "select") ? "select" : "input"), "x": x, "y": y, "w": w, "h": h, "id": n.id, "form": form, "multi": (t === "textarea"), "type": ty, "font": st.font, "color": st.color}));
   }
-  function flexItems(n) {
+  function flexItems(n, hold) {
     let out = [];
     for (const k of __rt.iter(flowKids(n))) {
       __rt.guard();
@@ -3758,7 +3762,9 @@ return (async function (__rt) {
         continue;
       }
       if (isAbs(k)) {
-        holdAbs(k, (0 / 0), (0 / 0));
+        if (hold) {
+          holdAbs(k, (0 / 0), (0 / 0));
+        }
         continue;
       }
       out.push(k);
@@ -3773,7 +3779,7 @@ return (async function (__rt) {
   }
   function layoutFlex(n, x, y, w, out) {
     let st = n.st;
-    let items = flexItems(n);
+    let items = flexItems(n, true);
     let column = st.fd.startsWith("column");
     let gapC = orZero(px(st.r["column-gap"], st, w));
     let gapR = orZero(px(st.r["row-gap"], st, w));
@@ -4283,7 +4289,7 @@ return (async function (__rt) {
     }
     return [((start > 0) ? (start - 1) : (-1)), Math.max(1, span)];
   }
-  function layoutGrid(n, x, y, w, out) {
+  function gridPlan(n, w, hold) {
     let st = n.st;
     let gapC = orZero(px(st.r["column-gap"], st, w));
     let gapR = orZero(px(st.r["row-gap"], st, w));
@@ -4300,7 +4306,7 @@ return (async function (__rt) {
       }
     }
     let nc = kinds.length;
-    let items = flexItems(n);
+    let items = flexItems(n, hold);
     let taken = ({});
     let isFree = (r, c, rs, cs) => { if (((c + cs) > nc)) {   return false; } for (let rr = r, __end33 = (r + rs); rr < __end33; rr++) {   __rt.guard();   for (let cc = c, __end34 = (c + cs); cc < __end34; cc++) {     __rt.guard();     if (__rt.eq(taken[((__rt.str(rr) + ",") + __rt.str(cc))], true)) {       return false;     }   } } return true; };
     let take = (r, c, rs, cs) => { for (let rr = r, __end35 = (r + rs); rr < __end35; rr++) {   __rt.guard();   for (let cc = c, __end36 = (c + cs); cc < __end36; cc++) {     __rt.guard();     taken[((__rt.str(rr) + ",") + __rt.str(cc))] = true;   } } };
@@ -4382,6 +4388,17 @@ return (async function (__rt) {
       }
       take(p[0], p[1], rs, cs);
     }
+    return ({"kinds": kinds, "items": items, "places": places, "nc": nc, "gapC": gapC, "gapR": gapR});
+  }
+  function layoutGrid(n, x, y, w, out) {
+    let st = n.st;
+    let plan = gridPlan(n, w, true);
+    let kinds = plan.kinds;
+    let items = plan.items;
+    let places = plan.places;
+    let nc = plan.nc;
+    let gapC = plan.gapC;
+    let gapR = plan.gapR;
     let needMax = [];
     let needMin = [];
     for (let k = 0, __end38 = nc; k < __end38; k++) {
@@ -4513,6 +4530,31 @@ return (async function (__rt) {
     }
     return (cy - y);
   }
+  function gridWidth(n, cw, widest) {
+    let plan = gridPlan(n, cw, false);
+    let kinds = plan.kinds;
+    let total = (plan.gapC * Math.max(0, (plan.nc - 1)));
+    for (let c = 0, __end48 = plan.nc; c < __end48; c++) {
+      __rt.guard();
+      let k = __rt.at(kinds, c);
+      let need = 0;
+      for (let i = 0, __end49 = plan.items.length; i < __end49; i++) {
+        __rt.guard();
+        let p = plan.places[i];
+        if ((__rt.eq(p[1], c) && __rt.eq(p[3], 1))) {
+          need = Math.max(need, (widest ? maxW(plan.items[i], cw) : minW(plan.items[i], cw)));
+        }
+      }
+      if (__rt.eq(k[0], "px")) {
+        total += k[1];
+      } else if (__rt.eq(k[0], "fr")) {
+        total += (widest ? Math.max(need, k[2]) : k[2]);
+      } else {
+        total += ((k[2] >= 0) ? Math.min(need, k[2]) : need);
+      }
+    }
+    return total;
+  }
   function tableParts(t) {
     let rows = [];
     let caps = [];
@@ -4561,7 +4603,7 @@ return (async function (__rt) {
     let mx = [];
     let mn = [];
     let fixed = [];
-    for (let i = 0, __end48 = nc; i < __end48; i++) {
+    for (let i = 0, __end50 = nc; i < __end50; i++) {
       __rt.guard();
       mx.push(0);
       mn.push(0);
@@ -4591,7 +4633,7 @@ return (async function (__rt) {
         } else {
           let each = (a / span);
           let eachMin = (b / span);
-          for (let k = c, __end49 = Math.min(nc, (c + span)); k < __end49; k++) {
+          for (let k = c, __end51 = Math.min(nc, (c + span)); k < __end51; k++) {
             __rt.guard();
             mx[k] = Math.max(__rt.at(mx, k), each);
             mn[k] = Math.max(__rt.at(mn, k), eachMin);
@@ -4600,7 +4642,7 @@ return (async function (__rt) {
         c += span;
       }
     }
-    for (let i = 0, __end50 = nc; i < __end50; i++) {
+    for (let i = 0, __end52 = nc; i < __end52; i++) {
       __rt.guard();
       if ((__rt.at(fixed, i) >= 0)) {
         mx[i] = Math.max(__rt.at(fixed, i), __rt.at(mn, i));
@@ -4643,7 +4685,7 @@ return (async function (__rt) {
     let mn = info.mn;
     let sumMax = 0;
     let sumMin = 0;
-    for (let i = 0, __end51 = nc; i < __end51; i++) {
+    for (let i = 0, __end53 = nc; i < __end53; i++) {
       __rt.guard();
       sumMax += __rt.at(mx, i);
       sumMin += __rt.at(mn, i);
@@ -4652,13 +4694,13 @@ return (async function (__rt) {
     let setW = (!nan(px(t.st.r["width"], t.st, w)));
     if ((sumMax <= avail)) {
       let extra = (avail - sumMax);
-      for (let i = 0, __end52 = nc; i < __end52; i++) {
+      for (let i = 0, __end54 = nc; i < __end54; i++) {
         __rt.guard();
         let add = 0;
         if (setW) {
           let flex = (info.fixed[i] < 0);
           let flexSum = 0;
-          for (let k = 0, __end53 = nc; k < __end53; k++) {
+          for (let k = 0, __end55 = nc; k < __end55; k++) {
             __rt.guard();
             if ((info.fixed[k] < 0)) {
               flexSum += __rt.at(mx, k);
@@ -4673,12 +4715,12 @@ return (async function (__rt) {
     } else if ((sumMin < avail)) {
       let extra = (avail - sumMin);
       let diff = (sumMax - sumMin);
-      for (let i = 0, __end54 = nc; i < __end54; i++) {
+      for (let i = 0, __end56 = nc; i < __end56; i++) {
         __rt.guard();
         widths.push((__rt.at(mn, i) + (((diff > 0) ? ((extra * ((__rt.at(mx, i) - __rt.at(mn, i)))) / diff) : 0))));
       }
     } else {
-      for (let i = 0, __end55 = nc; i < __end55; i++) {
+      for (let i = 0, __end57 = nc; i < __end57; i++) {
         __rt.guard();
         widths.push(((sumMin > 0) ? ((avail * __rt.at(mn, i)) / sumMin) : (avail / nc)));
       }
@@ -4704,7 +4746,7 @@ return (async function (__rt) {
         }
         let span = ((cell.tag === "#text") ? 1 : colspan(cell));
         let cw = (sp * ((span - 1)));
-        for (let k = c, __end56 = Math.min(nc, (c + span)); k < __end56; k++) {
+        for (let k = c, __end58 = Math.min(nc, (c + span)); k < __end58; k++) {
           __rt.guard();
           cw += __rt.at(widths, k);
         }
@@ -4906,7 +4948,7 @@ return (async function (__rt) {
     let stops = g.stops;
     let n = stops.length;
     let last = 0;
-    for (let i = 0, __end57 = n; i < __end57; i++) {
+    for (let i = 0, __end59 = n; i < __end59; i++) {
       __rt.guard();
       let sp = __rt.at(stops, i);
       let pos = sp[1];
@@ -5064,7 +5106,7 @@ return (async function (__rt) {
       return;
     }
     let sides = [[x, y, w, __rt.at(bw, 0)], [((x + w) - __rt.at(bw, 1)), y, __rt.at(bw, 1), h], [x, ((y + h) - __rt.at(bw, 2)), w, __rt.at(bw, 2)], [x, y, __rt.at(bw, 3), h]];
-    for (let k = 0, __end58 = 4; k < __end58; k++) {
+    for (let k = 0, __end60 = 4; k < __end60; k++) {
       __rt.guard();
       if (((__rt.at(bw, k) <= 0) || (__rt.at(bc, k) === ""))) {
         continue;

@@ -1,7 +1,7 @@
 // Svizra part 5: flex boxes, grids and tables, then laying out and drawing a whole page.
 
 // ---------------------------------------------------------------- flex
-fn flexItems(n: Node) -> Node[] {
+fn flexItems(n: Node, hold: bool) -> Node[] {
   let out: Node[] = []
   for k in flowKids(n) {
     if k.tag == "#text" {
@@ -19,7 +19,7 @@ fn flexItems(n: Node) -> Node[] {
     }
     if isAbs(k) {
       // taken out of the flex line: placed later, on top
-      holdAbs(k, 0 / 0, 0 / 0)
+      if hold { holdAbs(k, 0 / 0, 0 / 0) }
       continue
     }
     out.push(k)
@@ -35,7 +35,7 @@ fn flexItems(n: Node) -> Node[] {
 
 fn layoutFlex(n: Node, x: num, y: num, w: num, out: any[]) -> num {
   let st: any = n.st
-  let items = flexItems(n)
+  let items = flexItems(n, true)
   let column = st.fd.startsWith("column")
   let gapC = orZero(px(st.r["column-gap"], st, w))
   let gapR = orZero(px(st.r["row-gap"], st, w))
@@ -430,7 +430,7 @@ fn lineSpan(v0: str, count: int) -> int[] {
   return [start > 0 ? start - 1 : -1, max(1, span)]
 }
 
-fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
+fn gridPlan(n: Node, w: num, hold: bool) -> any {
   let st: any = n.st
   let gapC = orZero(px(st.r["column-gap"], st, w))
   let gapR = orZero(px(st.r["row-gap"], st, w))
@@ -443,7 +443,7 @@ fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
     while kinds.length < areas.cols { kinds.push(["content", "auto", -1]) }
   }
   let nc = kinds.length
-  let items = flexItems(n)
+  let items = flexItems(n, hold)
   // where each item goes: [row, column, rows, columns]
   let taken: any = {}
   let isFree = (r: int, c: int, rs: int, cs: int) => {
@@ -517,6 +517,18 @@ fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
     }
     take(p[0], p[1], rs, cs)
   }
+  return {kinds: kinds, items: items, places: places, nc: nc, gapC: gapC, gapR: gapR}
+}
+
+fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
+  let st: any = n.st
+  let plan: any = gridPlan(n, w, true)
+  let kinds: any[] = plan.kinds
+  let items: Node[] = plan.items
+  let places: any[] = plan.places
+  let nc: int = plan.nc
+  let gapC: num = plan.gapC
+  let gapR: num = plan.gapR
   // how wide each column must be for what's in it
   let needMax: num[] = []
   let needMin: num[] = []
@@ -600,6 +612,25 @@ fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
     append(out, it.ops)
   }
   return cy - y
+}
+
+// a grid's narrowest and widest, worked out from its columns
+fn gridWidth(n: Node, cw: num, widest: bool) -> num {
+  let plan: any = gridPlan(n, cw, false)
+  let kinds: any[] = plan.kinds
+  let total: num = plan.gapC * max(0, plan.nc - 1)
+  for c in 0..plan.nc {
+    let k: any = kinds[c]
+    let need: num = 0
+    for i in 0..plan.items.length {
+      let p: any = plan.places[i]
+      if p[1] == c and p[3] == 1 { need = max(need, widest ? maxW(plan.items[i], cw) : minW(plan.items[i], cw)) }
+    }
+    if k[0] == "px" { total += k[1] }
+    else if k[0] == "fr" { total += widest ? max(need, k[2]) : k[2] }
+    else { total += k[2] >= 0 ? min(need, k[2]) : need }
+  }
+  return total
 }
 
 // ---------------------------------------------------------------- tables

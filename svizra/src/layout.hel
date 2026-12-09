@@ -247,6 +247,8 @@ fn maxW(n: Node, cw: num) -> num {
       inner += gap * max(0, items.length - 1)
     } else if d == "table" or d == "inline-table" {
       inner = tableMax(n, cw)
+    } else if d == "grid" or d == "inline-grid" {
+      inner = gridWidth(n, cw, true)
     } else {
       inner = flowMax(n, cw)
     }
@@ -319,6 +321,8 @@ fn minW(n: Node, cw: num) -> num {
     w = (st.bs == "border-box" ? sw - hExtra(b) : sw) + ext
   } else if st.ws == "nowrap" {
     w = maxW(n, cw)
+  } else if st.display == "grid" or st.display == "inline-grid" {
+    w = gridWidth(n, cw, false) + ext
   } else {
     let inner: num = 0
     for k in flowKids(n) { if not isAbs(k) { inner = max(inner, minW(k, cw)) } }
