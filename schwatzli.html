@@ -198,6 +198,13 @@ html.sh-teen .sz-form .bdy label.sz-teen-opt, html.sh-teen label.sz-teen-opt { d
 .sz-form input, .sz-form textarea { padding: 9px 12px; border: 1px solid #c9b5b2; border-radius: 8px; font: 15px var(--body); color: #1f2d3d; background: #fff; }
 .sz-form textarea { min-height: 80px; resize: vertical; }
 .sz-form .help { font-size: 12.5px; color: #7a6a68; font-weight: 400; }
+.sz-find { margin: -2px 0 4px; padding: 10px 12px; border-radius: 10px; background: #f3f8ff; border: 1px solid #c9dcf2; font-size: 13px; line-height: 1.45; }
+.sz-find b { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.sz-find .sites { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.sz-find .sites a { display: inline-flex; padding: 3px 10px; border-radius: 12px; background: #fff; border: 1px solid #b9cbe0; color: #1d4f91; font-weight: 700; text-decoration: none; }
+.sz-find .sites a:hover { border-color: #e0231a; color: #c0160e; }
+.sz-find ol { margin: 4px 0 0; padding-left: 20px; }
+.sz-find small { display: block; margin-top: 4px; color: #6a5a55; }
 .sz-prev { border-radius: 10px; overflow: hidden; background: #f1e8e6; display: grid; place-items: center; max-height: 220px; }
 .sz-prev img { max-width: 100%; max-height: 220px; display: block; }
 .sz-err { color: #c8322c; font-weight: 700; min-height: 1.2em; display: flex; align-items: center; gap: 6px; }
@@ -239,6 +246,22 @@ html.sh-teen .sz-form .bdy label.sz-teen-opt, html.sh-teen label.sz-teen-opt { d
       <button type="button" class="sz-kind" data-kind="text"><i data-w7="news" data-size="30"></i>Words</button>
     </div>
     <label id="sz-url-l">Link <input id="sz-url" type="url" inputmode="url" autocomplete="off" placeholder="https://"><span class="help" id="sz-url-h"></span></label>
+    <div class="sz-find" id="sz-find">
+      <b><i data-w7="search" data-size="16"></i>Need a picture? Find a free one here:</b>
+      <div class="sites">
+        <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">Pixabay</a>
+        <a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">Unsplash</a>
+        <a href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer">Pexels</a>
+        <a href="https://commons.wikimedia.org/wiki/Main_Page" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>
+        <a href="https://openverse.org/" target="_blank" rel="noopener noreferrer">Openverse</a>
+      </div>
+      <ol>
+        <li>Open a site and search for a picture, like "cat" or "mountain".</li>
+        <li>Open the picture, then <b style="display:inline">right-click</b> it (on a phone: press and hold) and pick <b style="display:inline">Copy image address</b>.</li>
+        <li>Come back here and paste it in Link above.</li>
+      </ol>
+      <small>These sites let everyone use their pictures for free. Don't post photos of people you know without asking them first.</small>
+    </div>
     <div class="sz-prev" id="sz-prev" hidden></div>
     <label>Title <input id="sz-title" maxlength="100" placeholder="Give it a title"></label>
     <label>Say something <textarea id="sz-body" maxlength="500" placeholder="What's it about?"></textarea></label>
@@ -408,6 +431,7 @@ document.addEventListener('DOMContentLoaded', function () {
     Array.prototype.forEach.call(document.querySelectorAll('.sz-kind'), function (b) { b.classList.toggle('on', b.getAttribute('data-kind') === k); });
     $('sz-url-l').hidden = k === 'text';
     $('sz-url-h').textContent = HELP[k] || '';
+    $('sz-find').hidden = k !== 'image';
     $('sz-url').placeholder = k === 'video' ? 'https://www.youtube.com/watch?v=...' : 'https://...jpg';
     preview();
   }
