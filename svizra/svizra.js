@@ -4108,7 +4108,11 @@ return (async function (__rt) {
           kind.push(["content", ((hi === "min-content") ? "min" : "auto"), (-1)]);
         } else {
           let hv = px(hi, st, w);
-          kind.push(["px", (nan(hv) ? orZero(lo) : hv)]);
+          if (nan(hv)) {
+            kind.push(["px", orZero(lo)]);
+          } else {
+            kind.push(["range", orZero(lo), Math.max(orZero(lo), hv)]);
+          }
         }
       } else if ((tl === "min-content")) {
         kind.push(["content", "min", (-1)]);
@@ -4155,6 +4159,10 @@ return (async function (__rt) {
         }
         c = Math.max(c, v);
       }
+      if (__rt.eq(k[0], "range")) {
+        v = k[1];
+        c = k[2];
+      }
       if (__rt.eq(k[0], "fr")) {
         frs += k[1];
       }
@@ -4188,7 +4196,7 @@ return (async function (__rt) {
       let growing = [];
       for (let i = 0, __end28 = nc; i < __end28; i++) {
         __rt.guard();
-        if ((__rt.eq(__rt.at(kind, i)[0], "content") && (__rt.at(out, i) < (__rt.at(cap, i) - 0.5)))) {
+        if ((((__rt.eq(__rt.at(kind, i)[0], "content") || __rt.eq(__rt.at(kind, i)[0], "range"))) && (__rt.at(out, i) < (__rt.at(cap, i) - 0.5)))) {
           growing.push(i);
         }
       }
@@ -4548,6 +4556,8 @@ return (async function (__rt) {
       }
       if (__rt.eq(k[0], "px")) {
         total += k[1];
+      } else if (__rt.eq(k[0], "range")) {
+        total += (widest ? k[2] : k[1]);
       } else if (__rt.eq(k[0], "fr")) {
         total += (widest ? Math.max(need, k[2]) : k[2]);
       } else {

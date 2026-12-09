@@ -285,8 +285,9 @@ fn gridKinds(n: Node, w: num, gap: num) -> any[] {
       } else if hi == "auto" or hi == "max-content" or hi == "min-content" {
         kind.push(["content", hi == "min-content" ? "min" : "auto", -1])
       } else {
+        // minmax(small, big): starts small, grows up to big when there's room
         let hv = px(hi, st, w)
-        kind.push(["px", nan(hv) ? orZero(lo) : hv])
+        if nan(hv) { kind.push(["px", orZero(lo)]) } else { kind.push(["range", orZero(lo), max(orZero(lo), hv)]) }
       }
     } else if tl == "min-content" {
       kind.push(["content", "min", -1])
@@ -330,6 +331,10 @@ fn gridSizes(kind: any[], w: num, gap: num, needMax: num[], needMin: num[]) -> n
       }
       c = max(c, v)
     }
+    if k[0] == "range" {
+      v = k[1]
+      c = k[2]
+    }
     if k[0] == "fr" { frs += k[1] }
     out.push(v)
     cap.push(c)
@@ -350,7 +355,7 @@ fn gridSizes(kind: any[], w: num, gap: num, needMax: num[], needMin: num[]) -> n
   let rounds = 0
   while room > 0.5 and rounds < 12 {
     let growing: int[] = []
-    for i in 0..nc { if kind[i][0] == "content" and out[i] < cap[i] - 0.5 { growing.push(i) } }
+    for i in 0..nc { if (kind[i][0] == "content" or kind[i][0] == "range") and out[i] < cap[i] - 0.5 { growing.push(i) } }
     if growing.length == 0 { break }
     let each = room / growing.length
     for i in growing {
@@ -627,6 +632,7 @@ fn gridWidth(n: Node, cw: num, widest: bool) -> num {
       if p[1] == c and p[3] == 1 { need = max(need, widest ? maxW(plan.items[i], cw) : minW(plan.items[i], cw)) }
     }
     if k[0] == "px" { total += k[1] }
+    else if k[0] == "range" { total += widest ? k[2] : k[1] }
     else if k[0] == "fr" { total += widest ? max(need, k[2]) : k[2] }
     else { total += k[2] >= 0 ? min(need, k[2]) : need }
   }
