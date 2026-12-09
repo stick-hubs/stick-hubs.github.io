@@ -33,6 +33,7 @@ const HIDE_AFTER_REPORTS = 3;
 
 const ALLOWED_ORIGINS = [
     'https://stick-hubs.github.io',
+    'https://skyclouds.bitbucket.io', // Skycloud mail
     'https://app.stick-lab.local', // the BluePixel desktop app
     'http://localhost:8765',
     'mx://launcher', // MX Launcher on Windows and Mac
@@ -3051,6 +3052,312 @@ const handleTwitch = async (request, env, cors, url) => {
     }
 };
 
+// ---------------------------------------------------------------- Skycloud mail (skyclouds.bitbucket.io)
+//
+// Email between Stick Hubs accounts: name@skyclouds.bitbucket.io. It can't send to or get mail from Gmail
+// or Outlook (that needs a paid domain). To keep it safe for kids:
+//   - you can mail your Stick Hubs friends; people 13+ can also mail other people 13+
+//   - blocked people can't mail each other, and muted people can't send
+//   - links, phone numbers, other apps and bad words are hidden like in chat (13+ to 13+ mail gets f*** instead)
+//   - every send needs the Cloudflare "I am human" check (Turnstile), and there's a speed and daily limit
+
+const MAIL_DOMAIN = 'skyclouds.bitbucket.io';
+const MAIL_MAX = 5000;
+const MAIL_SUBJECT = 120;
+const MAIL_DAILY = 60;
+const MAIL_GAP_MS = 8000;
+const MAIL_TO_MAX = 10;
+const MAIL_FOLDERS = ['inbox', 'sent', 'drafts', 'trash', 'starred'];
+let mailReady = null;
+
+const mailDb = env => {
+    if (!env.SH_DB) return null;
+    if (!mailReady) {
+        mailReady = socialDb(env).then(() => env.SH_DB.batch([
+            'CREATE TABLE IF NOT EXISTS mail (id TEXT PRIMARY KEY, owner TEXT NOT NULL, folder TEXT NOT NULL, thread TEXT NOT NULL, sender TEXT NOT NULL, rcpt TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, unread INTEGER NOT NULL DEFAULT 0, starred INTEGER NOT NULL DEFAULT 0, teen INTEGER NOT NULL DEFAULT 0)',
+            'CREATE INDEX IF NOT EXISTS mail_box ON mail (owner, folder, created)',
+            'CREATE INDEX IF NOT EXISTS mail_thread ON mail (owner, thread)',
+            'CREATE INDEX IF NOT EXISTS mail_sent_by ON mail (sender, folder, created)',
+            'CREATE TABLE IF NOT EXISTS mail_reports (id TEXT NOT NULL, login TEXT NOT NULL, sender TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (id, login))'
+        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
+            mailReady = null;
+            throw e;
+        });
+    }
+    return mailReady.then(() => env.SH_DB);
+};
+
+const needMail = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return {error: json(401, {error: 'Sign in with your Stick Hubs account first.'}, cors)};
+    const d = await mailDb(env);
+    if (!d) return {error: json(503, {error: 'Skycloud isn\'t switched on yet.'}, cors)};
+    return {user, me: lc(user.login), d};
+};
+
+// "Alex@skyclouds.bitbucket.io, sam; @kai" -> ['alex', 'sam', 'kai']
+const mailNames = value => {
+    const list = Array.isArray(value) ? value : String(value || '').split(/[\s,;]+/);
+    const out = [];
+    for (const raw of list) {
+        const name = lc(String(raw).trim().replace(/^@/, '').replace(/@skyclouds?(\.bitbucket\.io)?$/i, ''));
+        if (name && !out.includes(name)) out.push(name);
+    }
+    return out;
+};
+
+const mailOkLink = m => /^(https?:\/\/)?(stick-hubs\.github\.io|skyclouds\.bitbucket\.io)(\/|$)/i.test(m);
+
+// Like chat's filter, but keeps line breaks and lets Skycloud addresses and Stick Hubs links through.
+const mailFilter = (text, max, teen) => {
+    let hidden = false;
+    const hide = m => {
+        hidden = true;
+        return '#'.repeat(Math.max(4, Math.min(m.length, 12)));
+    };
+    const lines = String(text || '').replace(/\r/g, '').slice(0, max).split('\n').map(line => {
+        let out = line.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').trimEnd();
+        out = out.replace(LINKS, m => (mailOkLink(m) || /@skyclouds\.bitbucket\.io[.,!?;:)]*$/i.test(m) ? m : hide(m)));
+        out = out.replace(EMAILS, m => (/@skyclouds\.bitbucket\.io[.,!?;:)]*$/i.test(m) ? m : hide(m)));
+        out = out.replace(NUMBERS, hide).replace(OFF_SITE, hide);
+        out = teen ? szStars(out) : out.replace(BAD_WORDS, hide);
+        return out;
+    });
+    return {text: lines.join('\n').replace(/\n{4,}/g, '\n\n\n').trim(), hidden};
+};
+
+// Can `me` send mail to `other`? Returns null if yes, or the reason why not.
+const mailWhyNot = async (d, meUser, me, other, otherUser) => {
+    if (!otherUser) return `There's no Skycloud address ${other}@${MAIL_DOMAIN}.`;
+    if (other === me) return null;
+    if (await blockedEither(d, me, other)) return `You can't mail ${other}.`;
+    if (await areFriends(d, me, other)) return null;
+    if (szTeenOk(meUser) && szTeenOk(otherUser)) return null;
+    return `You can mail your Stick Hubs friends. Add ${other} as a friend first.`;
+};
+
+const turnstileOk = async (env, token, ip) => {
+    if (!env.TURNSTILE_SECRET) return true;
+    if (!token || typeof token !== 'string') return false;
+    const form = new FormData();
+    form.append('secret', env.TURNSTILE_SECRET);
+    form.append('response', token.slice(0, 2048));
+    if (ip) form.append('remoteip', ip);
+    try {
+        const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {method: 'POST', body: form});
+        const j = await r.json();
+        return !!j.success;
+    } catch (e) {
+        return false;
+    }
+};
+
+const mailRow = r => ({id: r.id, folder: r.folder, thread: r.thread, from: r.sender, to: r.rcpt ? r.rcpt.split(',') : [],
+    subject: r.subject, created: r.created, unread: !!r.unread, starred: !!r.starred,
+    ...(r.body != null ? {body: r.body} : {}), ...(r.snippet != null ? {snippet: r.snippet} : {})});
+
+const handleMailList = async (request, env, cors, url) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {user, me, d} = ctx;
+    const folder = MAIL_FOLDERS.includes(url.searchParams.get('folder')) ? url.searchParams.get('folder') : 'inbox';
+    const q = cleanText(url.searchParams.get('q'), 60);
+    const before = parseInt(url.searchParams.get('before') || '0', 10) || 0;
+    let sql = 'SELECT id, folder, thread, sender, rcpt, subject, substr(body, 1, 160) AS snippet, created, unread, starred FROM mail WHERE owner = ? AND ';
+    const args = [me];
+    if (folder === 'starred') sql += 'starred = 1 AND folder != \'trash\'';
+    else {
+        sql += 'folder = ?';
+        args.push(folder);
+    }
+    if (q) {
+        sql += ' AND (subject LIKE ? OR body LIKE ? OR sender LIKE ? OR rcpt LIKE ?)';
+        const like = `%${q.replace(/[%_]/g, '')}%`;
+        args.push(like, like, like, like);
+    }
+    if (before) {
+        sql += ' AND created < ?';
+        args.push(before);
+    }
+    sql += ' ORDER BY created DESC LIMIT 50';
+    const [rows, counts] = await Promise.all([
+        d.prepare(sql).bind(...args).all(),
+        d.prepare('SELECT folder, COUNT(*) AS n, SUM(unread) AS u FROM mail WHERE owner = ? GROUP BY folder').bind(me).all()
+    ]);
+    const boxes = {};
+    for (const c of counts.results || []) boxes[c.folder] = {total: c.n, unread: c.u || 0};
+    return json(200, {
+        me: {login: user.login, name: user.displayName || user.login, address: `${me}@${MAIL_DOMAIN}`, teen: szTeenOk(user),
+            avatar: imageUrl(new URL(request.url).origin, 'avatar', user) || user.githubAvatar || null},
+        folder, boxes, mail: (rows.results || []).map(mailRow)
+    }, cors);
+};
+
+const handleMailRead = async (request, env, cors, url) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const id = cleanText(url.searchParams.get('id'), 20);
+    const row = await d.prepare('SELECT * FROM mail WHERE id = ? AND owner = ?').bind(id, me).first();
+    if (!row) return json(404, {error: 'That email is gone.'}, cors);
+    if (row.unread) await d.prepare('UPDATE mail SET unread = 0 WHERE owner = ? AND thread = ? AND unread = 1').bind(me, row.thread).run();
+    const thread = (await d.prepare('SELECT * FROM mail WHERE owner = ? AND thread = ? AND folder != \'drafts\' AND (folder != \'trash\' OR id = ?) ORDER BY created LIMIT 50')
+        .bind(me, row.thread, id).all()).results || [];
+    return json(200, {mail: mailRow({...row, unread: 0}), thread: thread.map(r => mailRow({...r, unread: 0}))}, cors);
+};
+
+const handleMailUnread = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const r = await ctx.d.prepare('SELECT COUNT(*) AS n FROM mail WHERE owner = ? AND folder = \'inbox\' AND unread = 1').bind(ctx.me).first();
+    return json(200, {unread: r.n}, cors);
+};
+
+// Who you can mail: your friends (for the address book and the "To" suggestions).
+const handleMailContacts = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const rows = (await d.prepare('SELECT a, b FROM friends WHERE (a = ? OR b = ?) AND status = \'friends\' LIMIT 200').bind(me, me).all()).results || [];
+    const base = new URL(request.url).origin;
+    const people = await Promise.all(rows.map(r => (r.a === me ? r.b : r.a)).slice(0, 100).map(async login => {
+        const u = await userByLogin(env, login);
+        return u ? {login, name: u.displayName || u.login, address: `${login}@${MAIL_DOMAIN}`, avatar: imageUrl(base, 'avatar', u) || u.githubAvatar || null} : null;
+    }));
+    return json(200, {contacts: people.filter(Boolean).sort((x, y) => x.name.localeCompare(y.name))}, cors);
+};
+
+// Is this address real and may I mail it? (checked while typing "To")
+const handleMailCheck = async (request, env, cors, url) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {user, me, d} = ctx;
+    const other = mailNames(url.searchParams.get('to'))[0] || '';
+    if (!/^[a-z0-9-]{1,39}$/.test(other)) return json(200, {ok: false, error: 'That isn\'t a Skycloud address.'}, cors);
+    const why = await mailWhyNot(d, user, me, other, await userByLogin(env, other));
+    return json(200, why ? {ok: false, error: why} : {ok: true, address: `${other}@${MAIL_DOMAIN}`}, cors);
+};
+
+const handleMailSend = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {user, me, d} = ctx;
+    const body = await readBody(request);
+    const names = mailNames(body.to);
+    if (!names.length) return json(400, {error: 'Who is it for? Type an address in "To".'}, cors);
+    if (names.length > MAIL_TO_MAX) return json(400, {error: `You can send to ${MAIL_TO_MAX} people at most.`}, cors);
+    if (names.some(n => !/^[a-z0-9-]{1,39}$/.test(n))) return json(400, {error: 'One of the addresses isn\'t a Skycloud address.'}, cors);
+    const now = Date.now();
+    const mute = await d.prepare('SELECT until FROM mutes WHERE login = ?').bind(me).first();
+    if (mute && mute.until > now) return json(403, {error: 'You can\'t send mail until ' + new Date(mute.until).toISOString().slice(0, 10) + ' because of reports.'}, cors);
+    const last = await d.prepare('SELECT created FROM mail WHERE sender = ? AND folder != \'drafts\' ORDER BY created DESC LIMIT 1').bind(me).first();
+    if (last && now - last.created < MAIL_GAP_MS) return json(429, {error: 'Slow down a little! Wait a few seconds.'}, cors);
+    const today = await d.prepare('SELECT COUNT(*) AS n FROM mail WHERE owner = ? AND sender = ? AND folder IN (\'sent\', \'trash\') AND created > ?').bind(me, me, now - 86400000).first();
+    if (today.n >= MAIL_DAILY) return json(429, {error: 'You\'ve sent a lot of mail today. Try again tomorrow.'}, cors);
+    const people = [];
+    for (const n of names) {
+        const u = await userByLogin(env, n);
+        const why = await mailWhyNot(d, user, me, n, u);
+        if (why) return json(403, {error: why}, cors);
+        people.push({login: n, user: u});
+    }
+    if (!(await turnstileOk(env, body.token, request.headers.get('cf-connecting-ip')))) {
+        return json(403, {error: 'Click the "I am human" box first.', captcha: true}, cors);
+    }
+    const teen = szTeenOk(user) && people.every(p => szTeenOk(p.user)) ? 1 : 0;
+    const subj = mailFilter(cleanText(body.subject, MAIL_SUBJECT), MAIL_SUBJECT, teen);
+    const text = mailFilter(body.body, MAIL_MAX, teen);
+    if (!text.text && !subj.text) return json(400, {error: 'Write something first.'}, cors);
+    let thread = randomId(12);
+    if (body.reply) {
+        const parent = await d.prepare('SELECT thread FROM mail WHERE id = ? AND owner = ?').bind(cleanText(body.reply, 20), me).first();
+        if (parent) thread = parent.thread;
+    }
+    const rcpt = names.join(',');
+    const subject = subj.text || '(no subject)';
+    const sentId = randomId(12);
+    const insert = 'INSERT INTO mail (id, owner, folder, thread, sender, rcpt, subject, body, created, unread, teen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    const statements = [d.prepare(insert).bind(sentId, me, 'sent', thread, me, rcpt, subject, text.text, now, 0, teen)];
+    for (const p of people) {
+        // the other person's copy joins their own thread if they already have one with this id
+        statements.push(d.prepare(insert).bind(randomId(12), p.login, 'inbox', thread, me, rcpt, subject, text.text, now, 1, teen));
+    }
+    if (body.draft) statements.push(d.prepare('DELETE FROM mail WHERE id = ? AND owner = ? AND folder = \'drafts\'').bind(cleanText(body.draft, 20), me));
+    await d.batch(statements);
+    for (const p of people) {
+        if (p.login !== me) await notify(env, p.login, `mail:${me}`, `@${me} sent you an email on Skycloud`, `https://${MAIL_DOMAIN}/`, true);
+    }
+    return json(200, {ok: true, id: sentId, hidden: subj.hidden || text.hidden}, cors);
+};
+
+const handleMailDraft = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const rcpt = mailNames(body.to).filter(n => /^[a-z0-9-]{1,39}$/.test(n)).slice(0, MAIL_TO_MAX).join(',');
+    const subject = cleanText(body.subject, MAIL_SUBJECT);
+    const text = String(body.body || '').replace(/\r/g, '').slice(0, MAIL_MAX);
+    const now = Date.now();
+    const id = cleanText(body.id, 20);
+    if (id && await d.prepare('SELECT 1 FROM mail WHERE id = ? AND owner = ? AND folder = \'drafts\'').bind(id, me).first()) {
+        await d.prepare('UPDATE mail SET rcpt = ?, subject = ?, body = ?, created = ? WHERE id = ? AND owner = ?').bind(rcpt, subject, text, now, id, me).run();
+        return json(200, {ok: true, id}, cors);
+    }
+    const count = await d.prepare('SELECT COUNT(*) AS n FROM mail WHERE owner = ? AND folder = \'drafts\'').bind(me).first();
+    if (count.n >= 50) return json(400, {error: 'You have 50 drafts. Delete some first.'}, cors);
+    const newId = randomId(12);
+    await d.prepare('INSERT INTO mail (id, owner, folder, thread, sender, rcpt, subject, body, created) VALUES (?, ?, \'drafts\', ?, ?, ?, ?, ?, ?)')
+        .bind(newId, me, randomId(12), me, rcpt, subject, text, now).run();
+    return json(200, {ok: true, id: newId}, cors);
+};
+
+// read, unread, star, unstar, trash, restore, delete (forever, from Trash or Drafts), report, block
+const handleMailAction = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const action = String(body.action || '');
+    const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map(x => cleanText(x, 20)).filter(Boolean).slice(0, 100);
+    const now = Date.now();
+    if (action === 'block') {
+        const other = mailNames(body.login)[0] || '';
+        if (!/^[a-z0-9-]{1,39}$/.test(other) || other === me) return json(400, {error: 'Who do you want to block?'}, cors);
+        await d.prepare('INSERT OR IGNORE INTO blocks (who, blocked, created) VALUES (?, ?, ?)').bind(me, other, now).run();
+        await d.prepare('UPDATE mail SET folder = \'trash\' WHERE owner = ? AND sender = ? AND folder = \'inbox\'').bind(me, other).run();
+        return json(200, {ok: true}, cors);
+    }
+    if (!ids.length) return json(400, {error: 'Pick an email first.'}, cors);
+    const marks = ids.map(() => '?').join(',');
+    const where = `owner = ? AND id IN (${marks})`;
+    const run = (set, extra) => d.prepare(`UPDATE mail SET ${set} WHERE ${where}${extra || ''}`).bind(me, ...ids).run();
+    if (action === 'read') await run('unread = 0');
+    else if (action === 'unread') await run('unread = 1', ' AND folder = \'inbox\'');
+    else if (action === 'star') await run('starred = 1');
+    else if (action === 'unstar') await run('starred = 0');
+    else if (action === 'trash') await run('folder = \'trash\', starred = 0', ' AND folder != \'drafts\'');
+    else if (action === 'restore') await run('folder = CASE WHEN sender = owner THEN \'sent\' ELSE \'inbox\' END', ' AND folder = \'trash\'');
+    else if (action === 'delete') await d.prepare(`DELETE FROM mail WHERE ${where} AND folder IN ('trash', 'drafts')`).bind(me, ...ids).run();
+    else if (action === 'report') {
+        const row = await d.prepare('SELECT id, sender, subject, body FROM mail WHERE id = ? AND owner = ? AND sender != owner').bind(ids[0], me).first();
+        if (!row) return json(404, {error: 'You can only report mail someone sent you.'}, cors);
+        await d.batch([
+            d.prepare('INSERT OR IGNORE INTO mail_reports (id, login, sender, created) VALUES (?, ?, ?, ?)').bind(row.id, me, row.sender, now),
+            d.prepare('INSERT INTO reports (reporter, target, message_id, body, reason, created) VALUES (?, ?, NULL, ?, ?, ?)')
+                .bind(me, row.sender, `[Skycloud] ${row.subject}\n${row.body}`.slice(0, 1000), 'skycloud mail', now),
+            d.prepare('UPDATE mail SET folder = \'trash\' WHERE id = ? AND owner = ?').bind(row.id, me)
+        ]);
+        // three different people reporting the same sender in a week pauses their mail for 3 days
+        const n = await d.prepare('SELECT COUNT(DISTINCT login) AS n FROM mail_reports WHERE sender = ? AND created > ?').bind(row.sender, now - 7 * 86400000).first();
+        if (n.n >= 3) {
+            await d.prepare('INSERT INTO mutes (login, until) VALUES (?, ?) ON CONFLICT(login) DO UPDATE SET until = MAX(until, excluded.until)')
+                .bind(row.sender, now + 3 * 86400000).run();
+        }
+    } else return json(400, {error: 'Unknown action'}, cors);
+    return json(200, {ok: true}, cors);
+};
+
 async function route (request, env) {
     {
         const origin = request.headers.get('Origin') || '';
@@ -3093,6 +3400,11 @@ async function route (request, env) {
             if (path === '/sz/comments') return handleSzComments(request, env, cors, url);
             if (path === '/sz/boards') return handleSzBoards(request, env, cors, url);
             if (path === '/twitch/streams') return handleTwitch(request, env, cors, url);
+            if (path === '/mail/list') return handleMailList(request, env, cors, url);
+            if (path === '/mail/read') return handleMailRead(request, env, cors, url);
+            if (path === '/mail/unread') return handleMailUnread(request, env, cors);
+            if (path === '/mail/contacts') return handleMailContacts(request, env, cors);
+            if (path === '/mail/check') return handleMailCheck(request, env, cors, url);
             if (path === '/ws/load') return handleWsLoad(request, env, cors);
             if (path === '/store/apps') return handleStoreApps(request, env, cors, base, url);
             const si = /^\/store\/img\/([a-z0-9]{4,20})\/([0-3])$/.exec(path);
@@ -3137,6 +3449,9 @@ async function route (request, env) {
         if (path === '/catalog/buy') return handleCatalogBuy(request, env, cors);
         if (path === '/me/age') return handleMeAge(request, env, cors);
         if (path === '/sz/post') return handleSzPost(request, env, cors);
+        if (path === '/mail/send') return handleMailSend(request, env, cors);
+        if (path === '/mail/draft') return handleMailDraft(request, env, cors);
+        if (path === '/mail/action') return handleMailAction(request, env, cors);
         if (path === '/sz/like') return handleSzLike(request, env, cors);
         if (path === '/sz/comment') return handleSzComment(request, env, cors);
         if (path === '/sz/report') return handleSzReport(request, env, cors);
