@@ -18,7 +18,8 @@
 // D1 database binding (for friends and chat):
 //   SH_DB                friend lists, chat messages, reports and the Swiss search index (tables are made automatically)
 // Cron Trigger (for the Swiss search robot): */2 * * * *
-// AI                   Workers AI (free daily allowance), used by WorkSheet++ for courses people write themselves
+// AI                   Workers AI (free daily allowance), used by WorkSheet++ for courses people write themselves,
+//                      the Schwätzli picture robot and Hanover (the answer box on Swiss)
 
 const MODEL = 'claude-opus-5-5';
 const MAX_TOKENS = 4096;
@@ -1342,6 +1343,111 @@ const handleSwissMedia = async (env, cors, url) => {
         return json(400, {error: 'Swiss couldn\'t understand that search.'}, cors);
     }
     return json(200, {results: results.slice(0, per), more: results.length > per}, {...cors, 'cache-control': 'public, max-age=300'});
+};
+
+// ---------------------------------------------------------------- Hanover: the AI answer box on Swiss
+// Signed-in people who search Swiss with a real question get a short answer written by a free Workers AI
+// model from the best Swiss pages and Wikipedia, with numbered links to them. Answers are kept for 3 days so
+// the same question never uses the AI twice. When the free daily allowance runs out, Hanover rests until tomorrow.
+const HAN_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+const HAN_DAILY_TOTAL = 250;   // new answers per day for everyone together
+const HAN_DAILY_USER = 25;     // new answers per account per day
+const HAN_QUESTION = /(\?\s*$)|^(what|who|whom|whose|why|how|when|where|which|is|are|was|were|can|could|does|do|did|should|will|would|explain|define|tell me|apa|apakah|siapa|kenapa|mengapa|bagaimana|kapan|di ?mana|berapa|jelaskan)\b/i;
+const HAN_BAD = /\b(suicide|self.?harm|kill (my|your|him|her)self|drugs?|weed|cocaine|meth|gun|bomb|weapon|casino|gambl\w*|hack(ing)? (into|someone)|nsfw|hentai|xxx|gore|bunuh diri|narkoba)\b/i;
+const hanClean = s => String(s || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+const hanIsQuestion = q => {
+    const words = (q.match(/[\p{L}\p{N}]+/gu) || []).length;
+    return words >= 3 && q.length >= 10 && HAN_QUESTION.test(q.trim());
+};
+const hanUnsafe = t => {
+    BAD_WORDS.lastIndex = 0;
+    const b = BAD_WORDS.test(t);
+    BAD_WORDS.lastIndex = 0;
+    return b || HAN_BAD.test(t);
+};
+
+const hanWikipedia = async (q, lang) => {
+    try {
+        const base = `https://${lang}.wikipedia.org`;
+        const s = await fetch(`${base}/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=${encodeURIComponent(q)}`,
+            {headers: {'user-agent': SWISS_AGENT}, cf: {cacheTtl: 86400}}).then(r => r.json());
+        const hit = s.query && s.query.search && s.query.search[0];
+        if (!hit) return null;
+        const page = await fetch(`${base}/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`,
+            {headers: {'user-agent': SWISS_AGENT}, cf: {cacheTtl: 86400}}).then(r => r.json());
+        if (!page.extract || page.type === 'disambiguation') return null;
+        return {url: `${base}/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, title: `${page.title} - Wikipedia`, host: `${lang}.wikipedia.org`, text: page.extract.slice(0, 1200)};
+    } catch (e) {
+        return null;
+    }
+};
+
+const hanSwissPages = async (env, q) => {
+    const d = await swissDb(env);
+    if (!d) return [];
+    const run = async any => {
+        const match = swissMatch(q, any);
+        if (!match) return [];
+        return (await d.prepare(`SELECT url, title, description, snippet(swiss_fts, 3, '', '', '…', 48) AS snip, host
+            FROM swiss_fts WHERE swiss_fts MATCH ? ORDER BY bm25(swiss_fts, 0, 10, 4, 1) LIMIT 4`).bind(match).all()).results || [];
+    };
+    try {
+        let rows = await run(false);
+        if (rows.length < 2) rows = rows.concat((await run(true)).filter(r => !rows.some(x => x.url === r.url))).slice(0, 4);
+        return rows.map(r => ({url: r.url, title: hanClean(r.title) || r.host, host: r.host, text: hanClean(`${r.description || ''} ${r.snip || ''}`).slice(0, 700)}))
+            .filter(r => r.text.length > 40 && !hanUnsafe(`${r.title} ${r.text}`));
+    } catch (e) {
+        return [];
+    }
+};
+
+const handleHanoverAsk = async (request, env, cors) => {
+    const a = await needAccount(request, env, cors);
+    if (a.error) return a.error;
+    let body;
+    try { body = await request.json(); } catch (e) { return json(400, {error: 'Bad request'}, cors); }
+    const q = hanClean(body.q).slice(0, 200);
+    const lang = body.lang === 'id' ? 'id' : 'en';
+    if (!hanIsQuestion(q)) return json(200, {none: true, why: 'notQuestion'}, cors);
+    if (hanUnsafe(q)) return json(200, {none: true, why: 'unsafe'}, cors);
+    const key = `han:${lang}:${await sha256(q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim())}`;
+    const kept = await env.DUO_KV.get(key);
+    if (kept) return json(200, {...JSON.parse(kept), kept: true}, cors);
+    if (!env.AI) return json(200, {none: true, why: 'off'}, cors);
+    if (await env.DUO_KV.get(`han:rest:${today()}`)) return json(200, {none: true, why: 'rest'}, cors);
+    if (!(await bump(a.d, `han:${today()}:all`, HAN_DAILY_TOTAL))) return json(200, {none: true, why: 'rest'}, cors);
+    if (!(await bump(a.d, `han:${today()}:${a.me}`, HAN_DAILY_USER))) return json(200, {none: true, why: 'mine'}, cors);
+    await a.d.prepare('DELETE FROM ws_rate WHERE k LIKE ? AND k NOT LIKE ?').bind('han:%', `han:${today()}:%`).run();
+
+    const [pages, wiki] = await Promise.all([hanSwissPages(env, q), hanWikipedia(q, lang)]);
+    const sources = (wiki && !hanUnsafe(`${wiki.title} ${wiki.text}`) ? [wiki] : []).concat(pages).slice(0, 5);
+    if (!sources.length) return json(200, {none: true, why: 'noPages'}, cors);
+    const system = 'You are Hanover, the answer helper on Swiss, a safe search engine for children and teenagers made by Stick Hubs. ' +
+        'Answer the question using ONLY the numbered sources. Write 2 to 4 short, clear sentences in simple words, in the same language as the question. ' +
+        'After each fact put the number of the source it came from, like [1] or [2]. No lists, no headings, no links, no emoji. ' +
+        'If the sources do not answer the question, or the question is not suitable for children, or it asks for personal, medical or dangerous advice, ' +
+        'reply with exactly NO_ANSWER and nothing else.';
+    const user = `Question: ${q}\n\nSources:\n` + sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join('\n\n');
+    let raw = '';
+    try {
+        const r = await env.AI.run(HAN_MODEL, {messages: [{role: 'system', content: system}, {role: 'user', content: user}], max_tokens: 320, temperature: 0.2});
+        raw = typeof r === 'string' ? r : (r && (r.response || (r.result && r.result.response))) || '';
+    } catch (e) {
+        // the free allowance is used up (or the AI is very busy): rest until tomorrow
+        if (/4006|neuron|allocation|quota|limit/i.test(String(e && e.message))) await env.DUO_KV.put(`han:rest:${today()}`, '1', {expirationTtl: 86400});
+        return json(200, {none: true, why: 'busy'}, cors);
+    }
+    let answer = hanClean(String(raw)).replace(/\*\*?|__|#+\s|`/g, '').replace(/https?:\/\/\S+/g, '').trim();
+    if (!answer || /NO_ANSWER/.test(answer) || answer.length < 20 || hanUnsafe(answer)) {
+        const out = {none: true, why: 'noAnswer'};
+        await env.DUO_KV.put(key, JSON.stringify(out), {expirationTtl: 86400});
+        return json(200, out, cors);
+    }
+    answer = answer.slice(0, 900);
+    const used = sources.map((s, i) => ({n: i + 1, url: s.url, title: s.title.slice(0, 120), host: s.host}));
+    const out = {answer, sources: used};
+    await env.DUO_KV.put(key, JSON.stringify(out), {expirationTtl: 3 * 86400});
+    return json(200, out, cors);
 };
 
 const handleSwissStats = async (env, cors) => {
@@ -2989,6 +3095,7 @@ async function route (request, env) {
         if (path === '/chat/report') return handleChatReport(request, env, cors);
         if (path === '/owner/reports') return handleOwnerReports(request, env, cors);
         if (path === '/swiss/suggest') return handleSwissSuggest(request, env, cors);
+        if (path === '/hanover/ask') return handleHanoverAsk(request, env, cors);
         if (path === '/owner/swiss') return handleSwissOwner(request, env, cors);
         if (path === '/ws/save') return handleWsSave(request, env, cors);
         if (path === '/ws/generate') return handleWsGenerate(request, env, cors);
