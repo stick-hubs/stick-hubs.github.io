@@ -1345,12 +1345,22 @@ const handleSwissMedia = async (env, cors, url) => {
     return json(200, {results: results.slice(0, per), more: results.length > per}, {...cors, 'cache-control': 'public, max-age=300'});
 };
 
+// The words a Workers AI model wrote, whichever answer shape it uses ({response} or chat completions)
+const aiText = r => {
+    if (!r) return '';
+    if (typeof r === 'string') return r;
+    if (typeof r.response === 'string') return r.response;
+    if (r.result && typeof r.result.response === 'string') return r.result.response;
+    const c = r.choices && r.choices[0] && r.choices[0].message;
+    return c && typeof c.content === 'string' ? c.content : '';
+};
+
 // ---------------------------------------------------------------- Hanover: the AI answer box on Swiss
 // Signed-in people who search Swiss with a real question get a short answer written by a free Workers AI
 // model from the best Swiss pages and Wikipedia, with numbered links to them. Answers are kept for 3 days so
 // the same question never uses the AI twice. When the free daily allowance runs out, Hanover rests until tomorrow.
-const HAN_MODEL = '@cf/meta/llama-3.1-8b-instruct';
-const HAN_DAILY_TOTAL = 250;   // new answers per day for everyone together
+const HAN_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';   // Llama 3.1 8B was retired by Cloudflare on 2026-05-30
+const HAN_DAILY_TOTAL = 150;   // new answers per day for everyone together (about 20 of the free daily AI 'neurons' each)
 const HAN_DAILY_USER = 25;     // new answers per account per day
 const HAN_QUESTION = /(\?\s*$)|^(what|who|whom|whose|why|how|when|where|which|is|are|was|were|can|could|does|do|did|should|will|would|explain|define|tell me|apa|apakah|siapa|kenapa|mengapa|bagaimana|kapan|di ?mana|berapa|jelaskan)\b/i;
 const HAN_BAD = /\b(suicide|self.?harm|kill (my|your|him|her)self|drugs?|weed|cocaine|meth|gun|bomb|weapon|casino|gambl\w*|hack(ing)? (into|someone)|nsfw|hentai|xxx|gore|bunuh diri|narkoba)\b/i;
@@ -1445,14 +1455,15 @@ const handleHanoverAsk = async (request, env, cors) => {
     let raw = '';
     try {
         const r = await env.AI.run(HAN_MODEL, {messages: [{role: 'system', content: system}, {role: 'user', content: user}], max_tokens: 320, temperature: 0.2});
-        raw = typeof r === 'string' ? r : (r && (r.response || (r.result && r.result.response))) || '';
+        raw = aiText(r);
     } catch (e) {
         // the free allowance is used up (or the AI is very busy): rest until tomorrow
         if (/4006|neuron|allocation|quota|limit/i.test(String(e && e.message))) await env.DUO_KV.put(`han:rest:${today()}`, '1', {expirationTtl: 86400});
         await hanWhy(env, 'aiError', e && e.message);
         return json(200, {none: true, why: 'busy'}, cors);
     }
-    let answer = hanClean(String(raw)).replace(/\*\*?|__|#+\s|`/g, '').replace(/https?:\/\/\S+/g, '').trim();
+    let answer = hanClean(String(raw)).replace(/\*\*?|__|#+\s|`/g, '').replace(/https?:\/\/\S+/g, '')
+        .replace(/,?\s*\[(\d)\]\s*([.,])?/g, (m, n, p) => ` [${n}]${p || ''}`).replace(/\s+([.,])/g, '$1').trim();
     if (!answer || /NO_ANSWER/.test(answer) || answer.length < 20 || hanUnsafeText(answer)) {
         await hanWhy(env, 'noAnswer', answer.slice(0, 200));
         const out = {none: true, why: 'noAnswer'};
@@ -1552,7 +1563,7 @@ const handleSwissOwner = async (request, env, cors) => {
 const WS_SAVE_MAX = 200 * 1024;
 const WS_AI_DAILY_TOTAL = 150;   // AI worksheets per day for everyone together
 const WS_AI_DAILY_USER = 6;      // AI worksheets per account per day
-const WS_AI_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+const WS_AI_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';   // Llama 3.1 8B was retired by Cloudflare on 2026-05-30
 const STORE_CATEGORIES = ['game', 'education', 'tool', 'creative', 'browser', 'other'];
 const STORE_PLATFORMS = ['web', 'windows', 'mac', 'linux', 'android', 'ios'];
 const STORE_PER_USER = 10;
@@ -2038,7 +2049,7 @@ const handleWsGenerate = async (request, env, cors) => {
     } catch (e) {
         return json(502, {error: 'The AI is busy right now. Try again in a minute.'}, cors);
     }
-    const raw = typeof result === 'string' ? result : (result && (result.response || (result.result && result.result.response))) || '';
+    const raw = aiText(result) || (result && result.response && typeof result.response === 'object' ? result.response : '');
     const questions = wsQuestions(typeof raw === 'object' ? JSON.stringify(raw) : raw);
     if (questions.length < 4) return json(502, {error: 'The AI made a messy worksheet. Press try again.'}, cors);
     let title = '';
@@ -2719,6 +2730,8 @@ const szBad = text => {
     BAD_WORDS.lastIndex = 0;
     return BAD_WORDS.test(String(text || ''));
 };
+// In 13+ posts bad words don't stop the post: they're starred out (f***)
+const szStars = text => String(text || '').replace(BAD_WORDS, w => w[0] + '*'.repeat(w.length - 1));
 
 // Fetch a picture (https only, a real picture, at most 4 MB).
 const szFetchImage = async url => {
@@ -2755,29 +2768,26 @@ const SZ_ROBOT_TEEN = 'You check pictures for a website for teenagers aged 13 an
     'Reply UNSAFE if it shows: nudity or underwear, sexual content, gore, real blood or real injuries, real weapons pointed at people, ' +
     'drugs, alcohol, smoking or vaping, gambling, hateful or extremist symbols, rude gestures, bad words, ' +
     'or personal information such as a phone number, an address or a school name. Otherwise reply SAFE.';
+const SZ_VISION = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
 const szRobot = async (env, bytes, teen) => {
     const SZ_ROBOT_ASK = teen ? SZ_ROBOT_TEEN : SZ_ROBOT_KIDS;
     if (!env.AI) return {ok: false, why: 'The picture-checking robot isn\'t switched on yet.'};
-    const image = Array.from(bytes);
+    // The picture goes to the model as a data link. Llama 4 Scout looks first; Mistral Small checks if Scout can't.
+    // (LLaVA and the old Llama 3.2 Vision way of sending pictures were retired by Cloudflare.)
+    const a = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const mime = a[0] === 0x89 ? 'image/png' : a[0] === 0x47 ? 'image/gif' : a[0] === 0x52 ? 'image/webp' : 'image/jpeg';
+    let bin = '';
+    for (let i = 0; i < a.length; i += 0x8000) bin += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+    const picture = `data:${mime};base64,${btoa(bin)}`;
     const answer = async () => {
-        try {
-            const r = await env.AI.run('@cf/llava-hf/llava-1.5-7b-hf', {image, prompt: SZ_ROBOT_ASK, max_tokens: 8});
-            return String((r && (r.description || r.response)) || '');
-        } catch (e) {
-            // Fall back to Llama 3.2 Vision (it needs a one-time "agree" to Meta's licence).
-            const ask = () => env.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {messages: [{role: 'user', content: SZ_ROBOT_ASK}], image, max_tokens: 8});
+        for (const model of SZ_VISION) {
             try {
-                const r = await ask();
-                return String((r && r.response) || '');
-            } catch (e2) {
-                if (/agree/i.test(String(e2 && e2.message))) {
-                    await env.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {prompt: 'agree'}).catch(() => null);
-                    const r = await ask().catch(() => null);
-                    return String((r && r.response) || '');
-                }
-                return '';
-            }
+                const r = await env.AI.run(model, {messages: [{role: 'user', content: [{type: 'text', text: SZ_ROBOT_ASK}, {type: 'image_url', image_url: {url: picture}}]}], max_tokens: 8});
+                const t = aiText(r).trim();
+                if (t) return t;
+            } catch (e) { /* try the next model */ }
         }
+        return '';
     };
     const said = (await answer()).trim().toUpperCase();
     if (!said) return {ok: false, why: 'The picture-checking robot couldn\'t look at that picture. Try another one.'};
@@ -2827,11 +2837,12 @@ const handleSzPost = async (request, env, cors) => {
     const body = await readBody(request) || {};
     const kind = ['image', 'video', 'text'].includes(body.kind) ? body.kind : null;
     if (!kind) return json(400, {error: 'Pick a picture, a video or words.'}, cors);
-    const title = cleanText(body.title, 100), text = String(body.body || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 500).trim();
-    if (szBad(`${title} ${text}`)) return json(400, {error: 'That has a word that isn\'t allowed on Stick Hubs.'}, cors);
-    if (kind === 'text' && !text && !title) return json(400, {error: 'Write something first.'}, cors);
     const teen = body.teen ? 1 : 0;
     if (teen && !szTeenOk(c.user)) return json(403, {error: 'Only people 13 and older can make 13+ posts.'}, cors);
+    let title = cleanText(body.title, 100), text = String(body.body || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 500).trim();
+    if (teen) { title = szStars(title); text = szStars(text); }
+    else if (szBad(`${title} ${text}`)) return json(400, {error: 'That has a word that isn\'t allowed on Stick Hubs.'}, cors);
+    if (kind === 'text' && !text && !title) return json(400, {error: 'Write something first.'}, cors);
     const today = Date.now() - 864e5;
     const n = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_posts WHERE login = ? AND created > ?').bind(c.me, today).first();
     if (n && n.n >= SZ_POSTS_PER_DAY) return json(429, {error: 'That\'s ' + SZ_POSTS_PER_DAY + ' posts today. Come back tomorrow!'}, cors);
@@ -2851,7 +2862,7 @@ const handleSzPost = async (request, env, cors) => {
             if (r.ok) info = await r.json();
         } catch (e) { info = null; }
         if (!info) return json(400, {error: 'That YouTube video can\'t be found, or it can\'t be shown on other websites.'}, cors);
-        if (szBad(`${info.title} ${info.author_name}`)) return json(400, {error: 'That video\'s title has a word that isn\'t allowed on Stick Hubs.'}, cors);
+        if (!teen && szBad(`${info.title} ${info.author_name}`)) return json(400, {error: 'That video\'s title has a word that isn\'t allowed on Stick Hubs.' + (szTeenOk(c.user) ? ' If it\'s fine for older kids, tick "For 13+" and try again.' : '')}, cors);
         thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
         const img = await szFetchImage(thumb);
         if (img.error) return json(400, {error: 'Schwätzli couldn\'t check that video\'s picture.'}, cors);
@@ -2861,7 +2872,7 @@ const handleSzPost = async (request, env, cors) => {
             return json(400, {error: 'Schwätzli\'s robot thinks this video isn\'t right for Stick Hubs.' + tip, robot: true}, cors);
         }
         link = `https://www.youtube.com/watch?v=${id}`;
-        if (!finalTitle) finalTitle = cleanText(info.title, 100);
+        if (!finalTitle) finalTitle = szStars(cleanText(info.title, 100));
     }
     const post = {id: randomId(12), login: c.me, name: c.user.displayName || c.user.login, kind, url: link, thumb, title: finalTitle, body: text, created: Date.now(), teen};
     await c.d.prepare('INSERT INTO sz_posts (id, login, name, kind, url, thumb, title, body, created, teen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
