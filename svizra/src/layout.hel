@@ -100,6 +100,10 @@ fn flowKids(n: Node) -> Node[] {
   let out: Node[] = []
   for k in n.kids {
     if gone(k) { continue }
+    if isAbs(k) {
+      holdAbs(k, 0 / 0, 0 / 0)
+      continue
+    }
     if k.tag != "#text" and k.st.display == "contents" {
       for kk in flowKids(k) { out.push(kk) }
       continue
@@ -117,6 +121,68 @@ fn linkOf(n: Node) -> str {
   }
   if n.tag == "area" { return "" }
   return ""
+}
+
+// ---------------------------------------------------------------- boxes placed on top (position: absolute)
+fn isAbs(n: Node) -> bool {
+  if n.tag == "#text" or n.st == null { return false }
+  let p: str = n.st.pos
+  return p == "absolute" or p == "fixed"
+}
+
+// remember an absolute box; it's placed when the box it's measured from is finished
+fn holdAbs(n: Node, sx: num, sy: num) {
+  let frames: any[] = L.frames
+  if frames.length == 0 { return }
+  let f: any = n.st.pos == "fixed" ? frames[0] : frames[frames.length - 1]
+  f.pending.push({node: n, sx: sx, sy: sy})
+}
+
+fn placeAbs(a: any, cbx: num, cby: num, cbw: num, cbh: num, out: any[]) {
+  let n: Node = a.node
+  let st: any = n.st
+  let b = boxOf(st, cbw)
+  let left = px(st.r["left"], st, cbw)
+  let right = px(st.r["right"], st, cbw)
+  let top = px(st.r["top"], st, cbh)
+  let bottom = px(st.r["bottom"], st, cbh)
+  if st.pos == "fixed" and nan(top) and not nan(bottom) { return }   // bars stuck to the bottom of the window (cookie notes and chat buttons)
+  let sw = px(st.r["width"], st, cbw)
+  let bw: num = 0
+  if not nan(sw) {
+    bw = st.bs == "border-box" ? sw : sw + hExtra(b)
+  } else if not nan(left) and not nan(right) {
+    bw = cbw - left - right - b.ml - b.mr
+  } else {
+    bw = min(maxW(n, cbw), max(cbw, 1)) - b.ml - b.mr
+  }
+  let mx = px(st.r["max-width"], st, cbw)
+  if not nan(mx) { bw = min(bw, st.bs == "border-box" ? mx : mx + hExtra(b)) }
+  let mn = px(st.r["min-width"], st, cbw)
+  if not nan(mn) { bw = max(bw, st.bs == "border-box" ? mn : mn + hExtra(b)) }
+  bw = max(0, bw)
+  let tmp: any[] = []
+  let h: num = 0
+  if REPLACED[n.tag] == true {
+    L.forceRW = -1
+    let r = replaced(n, cbw, tmp)
+    bw = r[0] - b.ml - b.mr
+    h = r[1]
+  } else {
+    h = layoutBlock(n, 0, 0, cbw, tmp, bw)
+  }
+  let ow = bw + b.ml + b.mr
+  let x: num = a.sx
+  let y: num = a.sy
+  if not nan(left) { x = cbx + left } else if not nan(right) { x = cbx + cbw - right - ow }
+  if not nan(top) { y = cby + top } else if not nan(bottom) { y = cby + cbh - bottom - h }
+  if nan(x) { x = cbx }
+  if nan(y) { y = cby }
+  let tf = sv(st.r["transform"]).lower()
+  if tf.has("translate(-50%") or tf.has("translatex(-50%") { x -= ow / 2 }
+  if tf.has("translatey(-50%") or tf.has("translate(-50%, -50%") or tf.has("translate(-50%,-50%") { y -= h / 2 }
+  shift(tmp, x, y)
+  append(out, tmp)
 }
 
 // ---------------------------------------------------------------- box sizes
@@ -176,7 +242,7 @@ fn maxW(n: Node, cw: num) -> num {
     let inner: num = 0
     if (d == "flex" or d == "inline-flex") and not st.fd.startsWith("column") {
       let gap = orZero(px(st.r["column-gap"], st, cw))
-      let items = flowKids(n)
+      let items = flowKids(n).filter(k => not isAbs(k))
       for k in items { inner += maxW(k, cw) }
       inner += gap * max(0, items.length - 1)
     } else if d == "table" or d == "inline-table" {
@@ -199,6 +265,7 @@ fn flowMax(n: Node, cw: num) -> num {
   let best: num = 0
   let line: num = 0
   for k in flowKids(n) {
+    if isAbs(k) { continue }
     if k.tag == "br" {
       best = max(best, line)
       line = 0
@@ -254,7 +321,7 @@ fn minW(n: Node, cw: num) -> num {
     w = maxW(n, cw)
   } else {
     let inner: num = 0
-    for k in flowKids(n) { inner = max(inner, minW(k, cw)) }
+    for k in flowKids(n) { if not isAbs(k) { inner = max(inner, minW(k, cw)) } }
     w = inner + ext
   }
   n.mn = max(0, w)
@@ -329,7 +396,16 @@ fn layoutBlock(n: Node, x: num, y: num, cw: num, out: any[], forceW: num) -> num
   let by = y + b.mt
   let bg: any = null
   let bd: any = null
-  if (st.bg != "" or st.grad != null) and st.vis {
+  if st.mask != "" and st.vis {
+    // an icon: the background colour, cut to the shape of the mask picture
+    let mu = L.doc.resolve(st.mask)
+    let mc: str = st.bg != "" ? st.bg : st.color
+    if mu != "" {
+      bg = {k: "r", x: bx, y: by, w: 0, h: 0, c: "", mask: mu, mc: mc, rad: 0}
+      out.push(bg)
+      L.img(mu)
+    }
+  } else if (st.bg != "" or st.grad != null) and st.vis {
     bg = {k: "r", x: bx, y: by, w: 0, h: 0, c: st.bg, g: st.grad, rad: orZero(px(st.r["border-radius"], st, w + hx))}
     out.push(bg)
     if n == L.doc.body or n == L.doc.html { L.pageBg = bg }
@@ -357,6 +433,12 @@ fn layoutBlock(n: Node, x: num, y: num, cw: num, out: any[], forceW: num) -> num
   if ln != "" { L.link = ln }
   let oldFloats: any[] = L.floats
   if forceW >= 0 { L.floats = [] }
+  let positioned = st.pos == "relative" or st.pos == "absolute" or st.pos == "fixed" or st.pos == "sticky" or n == L.doc.html
+  let frame: any = null
+  if positioned {
+    frame = {pending: []}
+    L.frames.push(frame)
+  }
   let cx = bx + b.bl + b.pl
   let cy = by + b.bt + b.pt
   let d: str = st.display
@@ -384,6 +466,15 @@ fn layoutBlock(n: Node, x: num, y: num, cw: num, out: any[], forceW: num) -> num
     ch = max(ch, inner)
   }
   let bh = ch + vExtra(b)
+  if frame != null {
+    L.frames.pop()
+    let i = 0
+    // (placing one can find more, so go by index)
+    while i < frame.pending.length {
+      placeAbs(frame.pending[i], bx + b.bl, by + b.bt, w + b.pl + b.pr, n == L.doc.html ? max(ch, VH) : ch + b.pt + b.pb, out)
+      i += 1
+    }
+  }
   if bg != null {
     bg.w = w + hx
     bg.h = bh
@@ -456,6 +547,10 @@ fn layoutFlow(n: Node, x: num, y: num, w: num, out: any[]) -> num {
   let run: Node[] = []
   let floatsBefore: int = L.floats.length
   for k in flowKids(n) {
+    if isAbs(k) {
+      holdAbs(k, x, cur)
+      continue
+    }
     if isInlineLevel(k) {
       run.push(k)
       continue
@@ -543,7 +638,25 @@ fn placeFloat(p: any, x: num, w: num, y: num, out: any[]) {
 fn layoutInline(nodes: Node[], block: Node, x: num, y: num, w: num, out: any[]) -> num {
   let pieces: any[] = []
   let ctx: any = {anchor: "", lastSpace: true, ib: null, raise: 0}
-  for n in nodes { collect(n, pieces, L.link, ctx, w) }
+  let frames: any[] = L.frames
+  let before: int = frames.length > 0 ? frames[frames.length - 1].pending.length : 0
+  for n in nodes {
+    if isAbs(n) {
+      holdAbs(n, x, y)
+      continue
+    }
+    collect(n, pieces, L.link, ctx, w)
+  }
+  // absolute boxes found inside the text start where the text starts
+  if frames.length > 0 {
+    let pend: any[] = frames[frames.length - 1].pending
+    for i in before..pend.length {
+      if nan(pend[i].sx) {
+        pend[i].sx = x
+        pend[i].sy = y
+      }
+    }
+  }
   if not pieces.some(p => p.k != "s") { return 0 }
   let bst: any = block.st
   let cur = y
@@ -688,6 +801,10 @@ fn collect(n: Node, pieces: any[], link: str, ctx: any, cw: num) {
   if left > 0 { pieces.push({k: "sp", w: left, st: st, link: myLink, ib: ctx.ib}) }
   for k in n.kids {
     if gone(k) { continue }
+    if isAbs(k) {
+      holdAbs(k, 0 / 0, 0 / 0)
+      continue
+    }
     if k.tag != "#text" and k.st.display == "contents" {
       for kk in flowKids(k) { collect(kk, pieces, myLink, ctx, cw) }
       continue

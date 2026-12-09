@@ -17,9 +17,9 @@ fn flexItems(n: Node) -> Node[] {
       out.push(anon)
       continue
     }
-    if k.st.pos == "absolute" or k.st.pos == "fixed" {
-      // taken out of the flex line: still shown, on its own
-      out.push(k)
+    if isAbs(k) {
+      // taken out of the flex line: placed later, on top
+      holdAbs(k, 0 / 0, 0 / 0)
       continue
     }
     out.push(k)
@@ -311,68 +311,166 @@ fn gridCols(n: Node, w: num, gap: num) -> num[] {
   return kind.map((k: any) => k[0] == "px" ? k[1] : max(k[2], frs > 0 ? room * k[1] / frs : 0))
 }
 
-fn spanOf(it: Node, cols: int) -> int {
-  let gc = sv(it.st.r["grid-column"] ?? it.st.r["grid-column-end"]).lower().trim()
-  if gc == "" { return 1 }
-  let gca: any = gc
-  let m: any = gca.match(RegExp("span\\s+(\\d+)"))
-  if m != null { return clamp(int(window.parseInt(m[1], 10)), 1, cols) }
-  if gc.has("/") {
-    let parts: any = gc.split("/")
-    let a: any = window.parseInt(parts[0], 10)
-    let b: any = window.parseInt(parts[1], 10)
-    if b == -1 or String(parts[1]).trim() == "-1" { return cols }
-    if not window.isNaN(a) and not window.isNaN(b) { return clamp(b - a, 1, cols) }
+// grid-template-areas: "head head" "side main" -> each name's rows and columns
+fn gridAreas(n: Node) -> any {
+  let raw = sv(n.st.r["grid-template-areas"]).trim()
+  if raw == "" or raw == "none" { return null }
+  let ra: any = raw
+  let rows: any = ra.match(RegExp("\"[^\"]*\"|'[^']*'", "g"))
+  if rows == null { return null }
+  let map: any = {}
+  let cols = 0
+  for r in 0..rows.length {
+    let line: str = String(rows[r]).slice(1, -1)
+    let names = words(line)
+    cols = max(cols, names.length)
+    for c in 0..names.length {
+      let nm = names[c]
+      if nm == "." or nm.startsWith("..") { continue }
+      let a: any = map[nm]
+      if a == null { map[nm] = {r0: r, r1: r + 1, c0: c, c1: c + 1} } else {
+        a.r0 = min(a.r0, r)
+        a.r1 = max(a.r1, r + 1)
+        a.c0 = min(a.c0, c)
+        a.c1 = max(a.c1, c + 1)
+      }
+    }
   }
-  return 1
+  return {map: map, cols: cols, rows: rows.length}
+}
+
+// "2 / 4", "span 2", "1 / -1", "3": gives [start, span] (start -1 when it's left to the grid)
+fn lineSpan(v0: str, count: int) -> int[] {
+  let v = v0.trim().lower()
+  if v == "" or v == "auto" { return [-1, 1] }
+  let parts = v.split("/").map((x: str) => x.trim())
+  let a: str = parts[0]
+  let b: str = parts.length > 1 ? parts[1] : ""
+  let num0 = (t: str) => {
+    let ta: any = t
+    let m: any = ta.match(RegExp("^-?\\d+$"))
+    if m == null { return 0 }
+    let k: int = int(window.parseInt(t, 10))
+    return k < 0 ? count + 2 + k : k
+  }
+  let spanOfText = (t: str) => {
+    let ta: any = t
+    let m: any = ta.match(RegExp("span\\s+(\\d+)"))
+    return m != null ? int(window.parseInt(m[1], 10)) : 0
+  }
+  let start = num0(a)
+  let span = spanOfText(a)
+  if span == 0 { span = 1 }
+  if b != "" {
+    let end = num0(b)
+    let bs = spanOfText(b)
+    if end > 0 and start > 0 { span = int(max(1, end - start)) }
+    else if bs > 0 { span = bs }
+    else if end > 0 and start == 0 { start = max(1, end - span) }
+  }
+  return [start > 0 ? start - 1 : -1, max(1, span)]
 }
 
 fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
   let st: any = n.st
   let gapC = orZero(px(st.r["column-gap"], st, w))
   let gapR = orZero(px(st.r["row-gap"], st, w))
+  let areas: any = gridAreas(n)
   let cols = gridCols(n, w, gapC)
+  if areas != null and cols.length < areas.cols {
+    let each = (w - gapC * (areas.cols - 1)) / areas.cols
+    cols = []
+    for k in 0..areas.cols { cols.push(max(0, each)) }
+  }
   let nc = cols.length
   let items = flexItems(n)
-  let cy = y
-  let col = 0
-  let row: any[] = []
-  let rowH: num = 0
-  let firstRow = true
-  let flush = () => {
-    if row.length == 0 { return }
-    if not firstRow { cy += gapR }
-    firstRow = false
-    for it in row {
-      let ai: str = it.al
-      let dy: num = 0
-      if ai == "center" { dy = (rowH - it.h) / 2 }
-      if ai == "end" or ai == "flex-end" { dy = rowH - it.h }
-      if (ai == "stretch" or ai == "normal") and rowH > it.h {
-        if it.bg != null { it.bg.h += rowH - it.h }
-        if it.bd != null { it.bd.h += rowH - it.h }
-      }
-      shift(it.ops, it.x, cy + dy)
-      append(out, it.ops)
-    }
-    cy += rowH
-    row = []
-    rowH = 0
+  // where each item goes: [row, column, rows, columns]
+  let taken: any = {}
+  let isFree = (r: int, c: int, rs: int, cs: int) => {
+    if c + cs > nc { return false }
+    for rr in r..r + rs { for cc in c..c + cs { if taken[str(rr) + "," + str(cc)] == true { return false } } }
+    return true
   }
-  for it in items {
-    let span = spanOf(it, nc)
-    if col + span > nc {
-      flush()
-      col = 0
+  let take = (r: int, c: int, rs: int, cs: int) => {
+    for rr in r..r + rs { for cc in c..c + cs { taken[str(rr) + "," + str(cc)] = true } }
+  }
+  let places: any[] = []
+  let later: int[] = []
+  for i in 0..items.length {
+    let it = items[i]
+    let ist: any = it.st
+    let r = -1
+    let c = -1
+    let rs = 1
+    let cs = 1
+    let area = sv(ist.r["grid-area"]).trim()
+    let named: any = areas != null and area != "" and not area.has("/") ? areas.map[area] : null
+    if named != null {
+      r = named.r0
+      c = named.c0
+      rs = named.r1 - named.r0
+      cs = named.c1 - named.c0
+    } else {
+      let colRaw = sv(ist.r["grid-column"])
+      if colRaw == "" and ist.r["grid-column-start"] != null { colRaw = sv(ist.r["grid-column-start"]) + (ist.r["grid-column-end"] != null ? " / " + sv(ist.r["grid-column-end"]) : "") }
+      let rowRaw = sv(ist.r["grid-row"])
+      if rowRaw == "" and ist.r["grid-row-start"] != null { rowRaw = sv(ist.r["grid-row-start"]) + (ist.r["grid-row-end"] != null ? " / " + sv(ist.r["grid-row-end"]) : "") }
+      if area.has("/") {
+        let ap = area.split("/")
+        rowRaw = ap[0] + (ap.length > 2 ? " / " + ap[2] : "")
+        colRaw = (ap.length > 1 ? ap[1] : "") + (ap.length > 3 ? " / " + ap[3] : "")
+      }
+      let cl = lineSpan(colRaw, nc)
+      let rl = lineSpan(rowRaw, 1000)
+      c = cl[0]
+      cs = min(cl[1], nc)
+      r = rl[0]
+      rs = rl[1]
+      if c >= nc { c = -1 }
     }
-    let cw: num = gapC * (span - 1)
-    let cx: num = x
-    for c in 0..col { cx += cols[c] + gapC }
-    for c in col..min(nc, col + span) { cw += cols[c] }
+    places.push([r, c, rs, cs])
+    if r >= 0 and c >= 0 { take(r, c, rs, cs) } else { later.push(i) }
+  }
+  // the rest fill the free cells in order
+  let cr = 0
+  let cc = 0
+  for i in later {
+    let p: any = places[i]
+    let rs: int = p[2]
+    let cs: int = p[3]
+    if p[1] >= 0 {
+      let r = 0
+      while not isFree(r, p[1], rs, cs) and r < 2000 { r += 1 }
+      p[0] = r
+    } else {
+      let guard = 0
+      while not isFree(cr, cc, rs, cs) and guard < 20000 {
+        cc += 1
+        if cc + cs > nc {
+          cc = 0
+          cr += 1
+        }
+        guard += 1
+      }
+      p[0] = cr
+      p[1] = cc
+    }
+    take(p[0], p[1], rs, cs)
+  }
+  // lay each one out in its cell width
+  let nrows = 0
+  let laid: any[] = []
+  for i in 0..items.length {
+    let it = items[i]
+    let p: any = places[i]
+    let c: int = p[1]
+    let cs: int = p[3]
+    let cw: num = gapC * (cs - 1)
+    for k in c..min(nc, c + cs) { cw += cols[k] }
     let tmp: any[] = []
     let b = boxOf(it.st, cw)
     let sw = px(it.st.r["width"], it.st, cw)
-    let js: str = String(it.st.r["justify-self"] ?? st.r["justify-items"] ?? "stretch")
+    let js: str = sv(it.st.r["justify-self"] ?? st.r["justify-items"] ?? "stretch")
     let bw: num = cw - b.ml - b.mr
     if not nan(sw) { bw = min(bw, it.st.bs == "border-box" ? sw : sw + hExtra(b)) }
     else if js == "center" or js == "start" or js == "end" { bw = min(bw, maxW(it, cw) - b.ml - b.mr) }
@@ -383,15 +481,47 @@ fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
     if js == "center" { dx = (cw - bw - b.ml - b.mr) / 2 }
     if js == "end" { dx = cw - bw - b.ml - b.mr }
     let al: str = it.st.as != "auto" ? it.st.as : st.ai
-    row.push({ops: tmp, h: h, x: cx + dx, bg: L.lastBg, bd: L.lastBd, al: al})
-    rowH = max(rowH, h)
-    col += span
-    if col >= nc {
-      flush()
-      col = 0
+    laid.push({ops: tmp, h: h, dx: dx, bg: L.lastBg, bd: L.lastBd, al: al, r: p[0], c: c, rs: p[2]})
+    nrows = int(max(nrows, p[0] + p[2]))
+  }
+  // row heights: one-row items first, then items across rows make room
+  let rowH: num[] = []
+  for r in 0..nrows { rowH.push(0) }
+  let fixedRows = words(sv(st.r["grid-template-rows"]))
+  for r in 0..min(nrows, fixedRows.length) {
+    let v = px(fixedRows[r], st, VH)
+    if not nan(v) { rowH[r] = v }
+  }
+  for it in laid { if it.rs == 1 { rowH[it.r] = max(rowH[it.r], it.h) } }
+  for it in laid {
+    if it.rs > 1 {
+      let have: num = gapR * (it.rs - 1)
+      for r in it.r..it.r + it.rs { have += rowH[r] }
+      if it.h > have { rowH[it.r + it.rs - 1] += it.h - have }
     }
   }
-  flush()
+  let rowY: num[] = []
+  let cy = y
+  for r in 0..nrows {
+    rowY.push(cy)
+    cy += rowH[r]
+    if r < nrows - 1 and rowH[r] > 0 { cy += gapR }
+  }
+  for it in laid {
+    let cellH: num = gapR * (it.rs - 1)
+    for r in it.r..it.r + it.rs { cellH += rowH[r] }
+    let dy: num = 0
+    if it.al == "center" { dy = (cellH - it.h) / 2 }
+    if it.al == "end" or it.al == "flex-end" { dy = cellH - it.h }
+    if (it.al == "stretch" or it.al == "normal") and cellH > it.h {
+      if it.bg != null and it.ops.includes(it.bg) { it.bg.h += cellH - it.h }
+      if it.bd != null and it.ops.includes(it.bd) { it.bd.h += cellH - it.h }
+    }
+    let cx: num = x
+    for k in 0..it.c { cx += cols[k] + gapC }
+    shift(it.ops, cx + it.dx, rowY[it.r] + dy)
+    append(out, it.ops)
+  }
   return cy - y
 }
 
@@ -589,7 +719,7 @@ fn layoutDoc(doc: Doc, width: num, height: num, imgFn: any) -> any {
     styleDoc(doc)
   }
   STAMP += 1
-  L = {doc: doc, img: imgFn, link: "", anchors: {}, need: false, lastBg: null, lastBd: null, lastMb: 0, lineW: width, forceRW: -1, pageBg: null, floats: []}
+  L = {doc: doc, img: imgFn, link: "", anchors: {}, need: false, lastBg: null, lastBd: null, lastMb: 0, lineW: width, forceRW: -1, pageBg: null, floats: [], frames: [], absAt: false}
   ROOT_FS = 16
   computeAll(doc.root, baseStyle())
   let ops: any[] = []
@@ -658,6 +788,10 @@ fn paint(lay: any, ctx: any, sy: num, vw: num, vh: num, imgGet: any) {
         let im: any = imgGet(op.img)
         if im != null { drawBg(ctx, im, op, y) }
       }
+      if op.mask != null {
+        let im: any = imgGet(op.mask)
+        if im != null { drawMask(ctx, im, op, y) }
+      }
     } else if k == "b" {
       drawBorder(ctx, op, y)
     } else if k == "i" {
@@ -721,6 +855,48 @@ fn gradient(ctx: any, g: any, x: num, y: num, w: num, h: num) -> any {
     try { gr.addColorStop(pos, c == "" ? "rgba(0,0,0,0)" : c) } catch e { }
   }
   return gr
+}
+
+// an icon: a colour in the shape of a picture, made once and kept
+let MASKS: any = {}
+let MASK_COUNT = 0
+
+fn drawMask(ctx: any, im: any, op: any, y: num) {
+  let w: num = op.w
+  let h: num = op.h
+  if w < 1 or h < 1 { return }
+  let scale: num = window.devicePixelRatio ?? 1
+  let pw = max(1, round(w * scale))
+  let ph = max(1, round(h * scale))
+  let key = op.mask + "|" + op.mc + "|" + str(pw) + "x" + str(ph)
+  let c: any = MASKS[key]
+  if c == null {
+    c = document.createElement("canvas")
+    c.width = pw
+    c.height = ph
+    let g: any = c.getContext("2d")
+    let iw: num = im.naturalWidth
+    let ih: num = im.naturalHeight
+    if iw <= 0 or ih <= 0 {
+      iw = pw
+      ih = ph
+    }
+    let s = min(pw / iw, ph / ih)
+    let dw = iw * s
+    let dh = ih * s
+    g.drawImage(im, (pw - dw) / 2, (ph - dh) / 2, dw, dh)
+    g.globalCompositeOperation = "source-in"
+    g.fillStyle = "#000"
+    g.fillStyle = op.mc
+    g.fillRect(0, 0, pw, ph)
+    MASK_COUNT += 1
+    if MASK_COUNT > 400 {
+      MASKS = {}
+      MASK_COUNT = 0
+    }
+    MASKS[key] = c
+  }
+  ctx.drawImage(c, op.x, y, w, h)
 }
 
 fn fillBox(ctx: any, x: num, y: num, w: num, h: num, rad: num) {

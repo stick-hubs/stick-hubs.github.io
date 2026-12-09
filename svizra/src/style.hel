@@ -20,6 +20,7 @@ fn freshStyle(ps: any) -> any {
   st.bg = ""
   st.bgImg = ""
   st.grad = null
+  st.mask = ""
   st.r = {}
   st.pos = "static"
   st.float = "none"
@@ -351,12 +352,10 @@ fn applyDecl(st: any, ps: any, p: str, v0: str) {
       let c = colorIn(layers[layers.length - 1])
       st.bg = l.has("gradient(") and layers.length == 1 ? "" : c
       st.grad = gradientOf(v)
-      let u: any = rv.match(RegExp("url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)"))
-      st.bgImg = u != null ? u[1] : ""
+      st.bgImg = cssUrl(v)
     }
     "background-image" => {
-      let u: any = rv.match(RegExp("url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)"))
-      st.bgImg = u != null ? u[1] : ""
+      st.bgImg = cssUrl(v)
       st.grad = gradientOf(v)
     }
     "font-size" => { st.fs = fontSize(v, ps) }
@@ -401,9 +400,16 @@ fn applyDecl(st: any, ps: any, p: str, v0: str) {
     "flex-grow" => { st.grow = float(window.parseFloat(l) || 0) }
     "flex-shrink" => { st.shrink = float(window.parseFloat(l) || 0) }
     "flex" => applyFlex(st, l)
-    "margin" | "padding" | "inset" => {
+    "margin" | "padding" => {
       let f = four(v)
       for k in 0..4 { st.r[p + "-" + FOUR[k]] = f[k] }
+    }
+    "inset" => {
+      let f = four(v)
+      for k in 0..4 { st.r[FOUR[k]] = f[k] }
+    }
+    "mask" | "mask-image" | "-webkit-mask" | "-webkit-mask-image" => {
+      st.mask = cssUrl(v)
     }
     "margin-inline" | "padding-inline" => {
       let w = words(v)
@@ -473,6 +479,24 @@ fn applyDecl(st: any, ps: any, p: str, v0: str) {
       }
     }
   }
+}
+
+// the address inside url(...), with or without quotes (data: addresses can hold the other kind of quote)
+fn cssUrl(v: str) -> str {
+  let va: any = v
+  let at: int = va.toLowerCase().indexOf("url(")
+  if at < 0 { return "" }
+  let i = at + 4
+  while i < v.length and va.charAt(i) == " " { i += 1 }
+  let q: str = va.charAt(i)
+  if q == "\"" or q == "'" {
+    let e: int = va.indexOf(q, i + 1)
+    if e < 0 { return "" }
+    return va.slice(i + 1, e)
+  }
+  let e: int = va.indexOf(")", i)
+  if e < 0 { return "" }
+  return va.slice(i, e).trim()
 }
 
 // linear-gradient(to bottom, #fff, #ddd 60%) -> {angle, stops: [[colour, where (0 to 1, or -1)]]}

@@ -1450,6 +1450,7 @@ return (async function (__rt) {
     st.bg = "";
     st.bgImg = "";
     st.grad = null;
+    st.mask = "";
     st.r = ({});
     st.pos = "static";
     st.float = "none";
@@ -1867,7 +1868,32 @@ return (async function (__rt) {
       }
       return;
     }
-    (() => { const __m3 = p; if (__rt.eq(__m3, "color")) { st.color = ((l === "currentcolor") ? ps.color : v); return; } if (__rt.eq(__m3, "background-color")) { st.bg = v; return; } if (__rt.eq(__m3, "background")) { let layers = splitTop(v, ","); let c = colorIn(__rt.at(layers, (layers.length - 1))); st.bg = ((l.includes("gradient(") && (layers.length === 1)) ? "" : c); st.grad = gradientOf(v); let u = rv.match(RegExp("url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)")); st.bgImg = (!__rt.eq(u, null) ? u[1] : ""); return; } if (__rt.eq(__m3, "background-image")) { let u = rv.match(RegExp("url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)")); st.bgImg = (!__rt.eq(u, null) ? u[1] : ""); st.grad = gradientOf(v); return; } if (__rt.eq(__m3, "font-size")) { st.fs = fontSize(v, ps); return; } if (__rt.eq(__m3, "font-weight")) { st.fw = ((l === "bolder") ? (((__rt.int(ps.fw) >= 600) ? "900" : "700")) : weightOf(l)); return; } if (__rt.eq(__m3, "font-style")) { st.fi = (l.includes("italic") || l.includes("oblique")); return; } if (__rt.eq(__m3, "font-family")) { st.ff = fontFamily(v); return; } if (__rt.eq(__m3, "font")) return applyFont(st, ps, v); if (__rt.eq(__m3, "line-height")) return lineHeight(st, l); if (__rt.eq(__m3, "text-align")) { st.ta = ((l === "start") ? "left" : (((l === "end") ? "right" : ((((l === "-webkit-center") || (l === "-moz-center")) ? "center" : l))))); return; } if (__rt.eq(__m3, "white-space")) { st.ws = (l.includes("nowrap") ? "nowrap" : (((l === "pre") ? "pre" : (((l.includes("pre-wrap") || l.includes("break-spaces")) ? "pre-wrap" : (((l === "pre-line") ? "pre-line" : "normal"))))))); return; } if (__rt.eq(__m3, "white-space-collapse")) { if ((l === "preserve")) {   st.ws = "pre-wrap"; } return; } if (__rt.eq(__m3, "text-wrap") || __rt.eq(__m3, "text-wrap-mode")) { if ((l === "nowrap")) {   st.ws = "nowrap"; } return; } if (__rt.eq(__m3, "text-transform")) { st.tt = l; return; } if (__rt.eq(__m3, "list-style-type")) { st.lst = l; return; } if (__rt.eq(__m3, "list-style")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((((((((((w === "none") || (w === "disc")) || (w === "circle")) || (w === "square")) || (w === "decimal")) || w.includes("roman")) || w.includes("alpha")) || w.includes("latin")) || w.includes("decimal"))) {     st.lst = w;   } } return; } if (__rt.eq(__m3, "text-decoration") || __rt.eq(__m3, "text-decoration-line")) { if (l.includes("none")) {   st.ul = false;   st.lt = false; } if (l.includes("underline")) {   st.ul = true; } if (l.includes("line-through")) {   st.lt = true; } return; } if (__rt.eq(__m3, "visibility")) { st.vis = ((l !== "hidden") && (l !== "collapse")); return; } if (__rt.eq(__m3, "display")) { st.display = displayOf(l); return; } if (__rt.eq(__m3, "position")) { st.pos = l; return; } if (__rt.eq(__m3, "float")) { st.float = l; return; } if (__rt.eq(__m3, "box-sizing")) { st.bs = l; return; } if (__rt.eq(__m3, "vertical-align")) { st.va = l; return; } if (__rt.eq(__m3, "flex-direction")) { st.fd = l; return; } if (__rt.eq(__m3, "flex-wrap")) { st.wrap = (l.includes("wrap") && (!l.includes("nowrap"))); return; } if (__rt.eq(__m3, "flex-flow")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((w.startsWith("row") || w.startsWith("column"))) {     st.fd = w;   }   if (((w === "wrap") || (w === "wrap-reverse"))) {     st.wrap = true;   }   if ((w === "nowrap")) {     st.wrap = false;   } } return; } if (__rt.eq(__m3, "justify-content")) { st.jc = l; return; } if (__rt.eq(__m3, "align-items")) { st.ai = l; return; } if (__rt.eq(__m3, "align-self")) { st.as = l; return; } if (__rt.eq(__m3, "place-items")) { st.ai = __rt.at(words(l), 0); return; } if (__rt.eq(__m3, "flex-grow")) { st.grow = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex-shrink")) { st.shrink = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex")) return applyFlex(st, l); if (__rt.eq(__m3, "margin") || __rt.eq(__m3, "padding") || __rt.eq(__m3, "inset")) { let f = four(v); for (let k = 0, __end4 = 4; k < __end4; k++) {   __rt.guard();   st.r[((p + "-") + __rt.at(FOUR, k))] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "margin-inline") || __rt.eq(__m3, "padding-inline")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-left")] = __rt.at(w, 0); st.r[(base + "-right")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-block") || __rt.eq(__m3, "padding-block")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-top")] = __rt.at(w, 0); st.r[(base + "-bottom")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-inline-start")) { st.r["margin-left"] = v; return; } if (__rt.eq(__m3, "margin-inline-end")) { st.r["margin-right"] = v; return; } if (__rt.eq(__m3, "margin-block-start")) { st.r["margin-top"] = v; return; } if (__rt.eq(__m3, "margin-block-end")) { st.r["margin-bottom"] = v; return; } if (__rt.eq(__m3, "padding-inline-start")) { st.r["padding-left"] = v; return; } if (__rt.eq(__m3, "padding-inline-end")) { st.r["padding-right"] = v; return; } if (__rt.eq(__m3, "padding-block-start")) { st.r["padding-top"] = v; return; } if (__rt.eq(__m3, "padding-block-end")) { st.r["padding-bottom"] = v; return; } if (__rt.eq(__m3, "inline-size")) { st.r["width"] = v; return; } if (__rt.eq(__m3, "block-size")) { st.r["height"] = v; return; } if (__rt.eq(__m3, "max-inline-size")) { st.r["max-width"] = v; return; } if (__rt.eq(__m3, "min-block-size")) { st.r["min-height"] = v; return; } if (__rt.eq(__m3, "border")) { for (let k = 0, __end5 = 4; k < __end5; k++) {   __rt.guard();   borderSide(st, k, v); } return; } if (__rt.eq(__m3, "border-top")) return borderSide(st, 0, v); if (__rt.eq(__m3, "border-right") || __rt.eq(__m3, "border-inline-end")) return borderSide(st, 1, v); if (__rt.eq(__m3, "border-bottom")) return borderSide(st, 2, v); if (__rt.eq(__m3, "border-left") || __rt.eq(__m3, "border-inline-start")) return borderSide(st, 3, v); if (__rt.eq(__m3, "border-inline")) { borderSide(st, 1, v); borderSide(st, 3, v); return; } if (__rt.eq(__m3, "border-block")) { borderSide(st, 0, v); borderSide(st, 2, v); return; } if (__rt.eq(__m3, "border-width")) { let f = four(v); for (let k = 0, __end6 = 4; k < __end6; k++) {   __rt.guard();   st.bwRaw[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-style")) { let f = four(l); for (let k = 0, __end7 = 4; k < __end7; k++) {   __rt.guard();   st.bstyle[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-color")) { let f = four(v); for (let k = 0, __end8 = 4; k < __end8; k++) {   __rt.guard();   st.bc[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-radius")) { st.r["border-radius"] = (__rt.at(words(__rt.at(v.split("/"), 0)), 0) ?? "0"); return; } if (__rt.eq(__m3, "clip")) { st.clip = l.includes("rect("); return; } if (__rt.eq(__m3, "clip-path")) { st.clip = ((l.includes("inset(50%") || l.includes("inset(100%")) || l.includes("circle(0")); return; } if (__rt.eq(__m3, "gap") || __rt.eq(__m3, "grid-gap")) { let w = words(v); st.r["row-gap"] = __rt.at(w, 0); st.r["column-gap"] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "grid-row-gap")) { st.r["row-gap"] = v; return; } if (__rt.eq(__m3, "grid-column-gap")) { st.r["column-gap"] = v; return; } if (true) { if ((p.startsWith("border-") && p.endsWith("-width"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bwRaw[k] = v;   } } else if ((p.startsWith("border-") && p.endsWith("-style"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bstyle[k] = l;   } } else if ((p.startsWith("border-") && p.endsWith("-color"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bc[k] = v;   } } else {   st.r[p] = v; } return; } })();
+    (() => { const __m3 = p; if (__rt.eq(__m3, "color")) { st.color = ((l === "currentcolor") ? ps.color : v); return; } if (__rt.eq(__m3, "background-color")) { st.bg = v; return; } if (__rt.eq(__m3, "background")) { let layers = splitTop(v, ","); let c = colorIn(__rt.at(layers, (layers.length - 1))); st.bg = ((l.includes("gradient(") && (layers.length === 1)) ? "" : c); st.grad = gradientOf(v); st.bgImg = cssUrl(v); return; } if (__rt.eq(__m3, "background-image")) { st.bgImg = cssUrl(v); st.grad = gradientOf(v); return; } if (__rt.eq(__m3, "font-size")) { st.fs = fontSize(v, ps); return; } if (__rt.eq(__m3, "font-weight")) { st.fw = ((l === "bolder") ? (((__rt.int(ps.fw) >= 600) ? "900" : "700")) : weightOf(l)); return; } if (__rt.eq(__m3, "font-style")) { st.fi = (l.includes("italic") || l.includes("oblique")); return; } if (__rt.eq(__m3, "font-family")) { st.ff = fontFamily(v); return; } if (__rt.eq(__m3, "font")) return applyFont(st, ps, v); if (__rt.eq(__m3, "line-height")) return lineHeight(st, l); if (__rt.eq(__m3, "text-align")) { st.ta = ((l === "start") ? "left" : (((l === "end") ? "right" : ((((l === "-webkit-center") || (l === "-moz-center")) ? "center" : l))))); return; } if (__rt.eq(__m3, "white-space")) { st.ws = (l.includes("nowrap") ? "nowrap" : (((l === "pre") ? "pre" : (((l.includes("pre-wrap") || l.includes("break-spaces")) ? "pre-wrap" : (((l === "pre-line") ? "pre-line" : "normal"))))))); return; } if (__rt.eq(__m3, "white-space-collapse")) { if ((l === "preserve")) {   st.ws = "pre-wrap"; } return; } if (__rt.eq(__m3, "text-wrap") || __rt.eq(__m3, "text-wrap-mode")) { if ((l === "nowrap")) {   st.ws = "nowrap"; } return; } if (__rt.eq(__m3, "text-transform")) { st.tt = l; return; } if (__rt.eq(__m3, "list-style-type")) { st.lst = l; return; } if (__rt.eq(__m3, "list-style")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((((((((((w === "none") || (w === "disc")) || (w === "circle")) || (w === "square")) || (w === "decimal")) || w.includes("roman")) || w.includes("alpha")) || w.includes("latin")) || w.includes("decimal"))) {     st.lst = w;   } } return; } if (__rt.eq(__m3, "text-decoration") || __rt.eq(__m3, "text-decoration-line")) { if (l.includes("none")) {   st.ul = false;   st.lt = false; } if (l.includes("underline")) {   st.ul = true; } if (l.includes("line-through")) {   st.lt = true; } return; } if (__rt.eq(__m3, "visibility")) { st.vis = ((l !== "hidden") && (l !== "collapse")); return; } if (__rt.eq(__m3, "display")) { st.display = displayOf(l); return; } if (__rt.eq(__m3, "position")) { st.pos = l; return; } if (__rt.eq(__m3, "float")) { st.float = l; return; } if (__rt.eq(__m3, "box-sizing")) { st.bs = l; return; } if (__rt.eq(__m3, "vertical-align")) { st.va = l; return; } if (__rt.eq(__m3, "flex-direction")) { st.fd = l; return; } if (__rt.eq(__m3, "flex-wrap")) { st.wrap = (l.includes("wrap") && (!l.includes("nowrap"))); return; } if (__rt.eq(__m3, "flex-flow")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((w.startsWith("row") || w.startsWith("column"))) {     st.fd = w;   }   if (((w === "wrap") || (w === "wrap-reverse"))) {     st.wrap = true;   }   if ((w === "nowrap")) {     st.wrap = false;   } } return; } if (__rt.eq(__m3, "justify-content")) { st.jc = l; return; } if (__rt.eq(__m3, "align-items")) { st.ai = l; return; } if (__rt.eq(__m3, "align-self")) { st.as = l; return; } if (__rt.eq(__m3, "place-items")) { st.ai = __rt.at(words(l), 0); return; } if (__rt.eq(__m3, "flex-grow")) { st.grow = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex-shrink")) { st.shrink = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex")) return applyFlex(st, l); if (__rt.eq(__m3, "margin") || __rt.eq(__m3, "padding")) { let f = four(v); for (let k = 0, __end4 = 4; k < __end4; k++) {   __rt.guard();   st.r[((p + "-") + __rt.at(FOUR, k))] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "inset")) { let f = four(v); for (let k = 0, __end5 = 4; k < __end5; k++) {   __rt.guard();   st.r[__rt.at(FOUR, k)] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "mask") || __rt.eq(__m3, "mask-image") || __rt.eq(__m3, "-webkit-mask") || __rt.eq(__m3, "-webkit-mask-image")) { st.mask = cssUrl(v); return; } if (__rt.eq(__m3, "margin-inline") || __rt.eq(__m3, "padding-inline")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-left")] = __rt.at(w, 0); st.r[(base + "-right")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-block") || __rt.eq(__m3, "padding-block")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-top")] = __rt.at(w, 0); st.r[(base + "-bottom")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-inline-start")) { st.r["margin-left"] = v; return; } if (__rt.eq(__m3, "margin-inline-end")) { st.r["margin-right"] = v; return; } if (__rt.eq(__m3, "margin-block-start")) { st.r["margin-top"] = v; return; } if (__rt.eq(__m3, "margin-block-end")) { st.r["margin-bottom"] = v; return; } if (__rt.eq(__m3, "padding-inline-start")) { st.r["padding-left"] = v; return; } if (__rt.eq(__m3, "padding-inline-end")) { st.r["padding-right"] = v; return; } if (__rt.eq(__m3, "padding-block-start")) { st.r["padding-top"] = v; return; } if (__rt.eq(__m3, "padding-block-end")) { st.r["padding-bottom"] = v; return; } if (__rt.eq(__m3, "inline-size")) { st.r["width"] = v; return; } if (__rt.eq(__m3, "block-size")) { st.r["height"] = v; return; } if (__rt.eq(__m3, "max-inline-size")) { st.r["max-width"] = v; return; } if (__rt.eq(__m3, "min-block-size")) { st.r["min-height"] = v; return; } if (__rt.eq(__m3, "border")) { for (let k = 0, __end6 = 4; k < __end6; k++) {   __rt.guard();   borderSide(st, k, v); } return; } if (__rt.eq(__m3, "border-top")) return borderSide(st, 0, v); if (__rt.eq(__m3, "border-right") || __rt.eq(__m3, "border-inline-end")) return borderSide(st, 1, v); if (__rt.eq(__m3, "border-bottom")) return borderSide(st, 2, v); if (__rt.eq(__m3, "border-left") || __rt.eq(__m3, "border-inline-start")) return borderSide(st, 3, v); if (__rt.eq(__m3, "border-inline")) { borderSide(st, 1, v); borderSide(st, 3, v); return; } if (__rt.eq(__m3, "border-block")) { borderSide(st, 0, v); borderSide(st, 2, v); return; } if (__rt.eq(__m3, "border-width")) { let f = four(v); for (let k = 0, __end7 = 4; k < __end7; k++) {   __rt.guard();   st.bwRaw[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-style")) { let f = four(l); for (let k = 0, __end8 = 4; k < __end8; k++) {   __rt.guard();   st.bstyle[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-color")) { let f = four(v); for (let k = 0, __end9 = 4; k < __end9; k++) {   __rt.guard();   st.bc[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-radius")) { st.r["border-radius"] = (__rt.at(words(__rt.at(v.split("/"), 0)), 0) ?? "0"); return; } if (__rt.eq(__m3, "clip")) { st.clip = l.includes("rect("); return; } if (__rt.eq(__m3, "clip-path")) { st.clip = ((l.includes("inset(50%") || l.includes("inset(100%")) || l.includes("circle(0")); return; } if (__rt.eq(__m3, "gap") || __rt.eq(__m3, "grid-gap")) { let w = words(v); st.r["row-gap"] = __rt.at(w, 0); st.r["column-gap"] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "grid-row-gap")) { st.r["row-gap"] = v; return; } if (__rt.eq(__m3, "grid-column-gap")) { st.r["column-gap"] = v; return; } if (true) { if ((p.startsWith("border-") && p.endsWith("-width"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bwRaw[k] = v;   } } else if ((p.startsWith("border-") && p.endsWith("-style"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bstyle[k] = l;   } } else if ((p.startsWith("border-") && p.endsWith("-color"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bc[k] = v;   } } else {   st.r[p] = v; } return; } })();
+  }
+  function cssUrl(v) {
+    let va = v;
+    let at = va.toLowerCase().indexOf("url(");
+    if ((at < 0)) {
+      return "";
+    }
+    let i = (at + 4);
+    while (((i < v.length) && __rt.eq(va.charAt(i), " "))) {
+      __rt.guard();
+      i += 1;
+    }
+    let q = va.charAt(i);
+    if (((q === "\"") || (q === "'"))) {
+      let e = va.indexOf(q, (i + 1));
+      if ((e < 0)) {
+        return "";
+      }
+      return va.slice((i + 1), e);
+    }
+    let e = va.indexOf(")", i);
+    if ((e < 0)) {
+      return "";
+    }
+    return va.slice(i, e).trim();
   }
   function gradientOf(v) {
     let va = v;
@@ -1926,7 +1952,7 @@ return (async function (__rt) {
       angle = (a0.endsWith("turn") ? (n * 360) : ((a0.endsWith("grad") ? (n * 0.9) : ((a0.endsWith("deg") ? n : ((n * 180) / 3.14159265))))));
     }
     let stops = [];
-    for (let i = first, __end9 = args.length; i < __end9; i++) {
+    for (let i = first, __end10 = args.length; i < __end10; i++) {
       __rt.guard();
       let col = "";
       let pos = (-1);
@@ -2058,7 +2084,7 @@ return (async function (__rt) {
       }
     }
     st.bw = [0, 0, 0, 0];
-    for (let k = 0, __end10 = 4; k < __end10; k++) {
+    for (let k = 0, __end11 = 4; k < __end11; k++) {
       __rt.guard();
       let sty = st.bstyle[k];
       if (((sty !== "none") && (sty !== "hidden"))) {
@@ -2242,6 +2268,10 @@ return (async function (__rt) {
       if (gone(k)) {
         continue;
       }
+      if (isAbs(k)) {
+        holdAbs(k, (0 / 0), (0 / 0));
+        continue;
+      }
       if (((k.tag !== "#text") && __rt.eq(k.st.display, "contents"))) {
         for (const kk of __rt.iter(flowKids(k))) {
           __rt.guard();
@@ -2265,6 +2295,89 @@ return (async function (__rt) {
       return "";
     }
     return "";
+  }
+  function isAbs(n) {
+    if (((n.tag === "#text") || __rt.eq(n.st, null))) {
+      return false;
+    }
+    let p = n.st.pos;
+    return ((p === "absolute") || (p === "fixed"));
+  }
+  function holdAbs(n, sx, sy) {
+    let frames = L.frames;
+    if ((frames.length === 0)) {
+      return;
+    }
+    let f = (__rt.eq(n.st.pos, "fixed") ? __rt.at(frames, 0) : __rt.at(frames, (frames.length - 1)));
+    f.pending.push(({"node": n, "sx": sx, "sy": sy}));
+  }
+  function placeAbs(a, cbx, cby, cbw, cbh, out) {
+    let n = a.node;
+    let st = n.st;
+    let b = boxOf(st, cbw);
+    let left = px(st.r["left"], st, cbw);
+    let right = px(st.r["right"], st, cbw);
+    let top = px(st.r["top"], st, cbh);
+    let bottom = px(st.r["bottom"], st, cbh);
+    if (((__rt.eq(st.pos, "fixed") && nan(top)) && (!nan(bottom)))) {
+      return;
+    }
+    let sw = px(st.r["width"], st, cbw);
+    let bw = 0;
+    if ((!nan(sw))) {
+      bw = (__rt.eq(st.bs, "border-box") ? sw : (sw + hExtra(b)));
+    } else if (((!nan(left)) && (!nan(right)))) {
+      bw = ((((cbw - left) - right) - b.ml) - b.mr);
+    } else {
+      bw = ((Math.min(maxW(n, cbw), Math.max(cbw, 1)) - b.ml) - b.mr);
+    }
+    let mx = px(st.r["max-width"], st, cbw);
+    if ((!nan(mx))) {
+      bw = Math.min(bw, (__rt.eq(st.bs, "border-box") ? mx : (mx + hExtra(b))));
+    }
+    let mn = px(st.r["min-width"], st, cbw);
+    if ((!nan(mn))) {
+      bw = Math.max(bw, (__rt.eq(st.bs, "border-box") ? mn : (mn + hExtra(b))));
+    }
+    bw = Math.max(0, bw);
+    let tmp = [];
+    let h = 0;
+    if (__rt.eq(REPLACED[n.tag], true)) {
+      L.forceRW = (-1);
+      let r = replaced(n, cbw, tmp);
+      bw = ((__rt.at(r, 0) - b.ml) - b.mr);
+      h = __rt.at(r, 1);
+    } else {
+      h = layoutBlock(n, 0, 0, cbw, tmp, bw);
+    }
+    let ow = ((bw + b.ml) + b.mr);
+    let x = a.sx;
+    let y = a.sy;
+    if ((!nan(left))) {
+      x = (cbx + left);
+    } else if ((!nan(right))) {
+      x = (((cbx + cbw) - right) - ow);
+    }
+    if ((!nan(top))) {
+      y = (cby + top);
+    } else if ((!nan(bottom))) {
+      y = (((cby + cbh) - bottom) - h);
+    }
+    if (nan(x)) {
+      x = cbx;
+    }
+    if (nan(y)) {
+      y = cby;
+    }
+    let tf = sv(st.r["transform"]).toLowerCase();
+    if ((tf.includes("translate(-50%") || tf.includes("translatex(-50%"))) {
+      x -= (ow / 2);
+    }
+    if (((tf.includes("translatey(-50%") || tf.includes("translate(-50%, -50%")) || tf.includes("translate(-50%,-50%"))) {
+      y -= (h / 2);
+    }
+    shift(tmp, x, y);
+    append(out, tmp);
   }
   function boxOf(st, cw) {
     let r = st.r;
@@ -2333,7 +2446,7 @@ return (async function (__rt) {
       let inner = 0;
       if (((((d === "flex") || (d === "inline-flex"))) && (!st.fd.startsWith("column")))) {
         let gap = orZero(px(st.r["column-gap"], st, cw));
-        let items = flowKids(n);
+        let items = flowKids(n).filter((k) => { return (!isAbs(k)); });
         for (const k of __rt.iter(items)) {
           __rt.guard();
           inner += maxW(k, cw);
@@ -2363,6 +2476,9 @@ return (async function (__rt) {
     let line = 0;
     for (const k of __rt.iter(flowKids(n))) {
       __rt.guard();
+      if (isAbs(k)) {
+        continue;
+      }
       if ((k.tag === "br")) {
         best = Math.max(best, line);
         line = 0;
@@ -2433,7 +2549,9 @@ return (async function (__rt) {
       let inner = 0;
       for (const k of __rt.iter(flowKids(n))) {
         __rt.guard();
-        inner = Math.max(inner, minW(k, cw));
+        if ((!isAbs(k))) {
+          inner = Math.max(inner, minW(k, cw));
+        }
       }
       w = (inner + ext);
     }
@@ -2519,7 +2637,15 @@ return (async function (__rt) {
     let by = (y + b.mt);
     let bg = null;
     let bd = null;
-    if ((((!__rt.eq(st.bg, "") || !__rt.eq(st.grad, null))) && st.vis)) {
+    if ((!__rt.eq(st.mask, "") && st.vis)) {
+      let mu = L.doc.resolve(st.mask);
+      let mc = (!__rt.eq(st.bg, "") ? st.bg : st.color);
+      if (!__rt.eq(mu, "")) {
+        bg = ({"k": "r", "x": bx, "y": by, "w": 0, "h": 0, "c": "", "mask": mu, "mc": mc, "rad": 0});
+        out.push(bg);
+        L.img(mu);
+      }
+    } else if ((((!__rt.eq(st.bg, "") || !__rt.eq(st.grad, null))) && st.vis)) {
       bg = ({"k": "r", "x": bx, "y": by, "w": 0, "h": 0, "c": st.bg, "g": st.grad, "rad": orZero(px(st.r["border-radius"], st, (w + hx)))});
       out.push(bg);
       if ((__rt.eq(n, L.doc.body) || __rt.eq(n, L.doc.html))) {
@@ -2559,6 +2685,12 @@ return (async function (__rt) {
     if ((forceW >= 0)) {
       L.floats = [];
     }
+    let positioned = ((((__rt.eq(st.pos, "relative") || __rt.eq(st.pos, "absolute")) || __rt.eq(st.pos, "fixed")) || __rt.eq(st.pos, "sticky")) || __rt.eq(n, L.doc.html));
+    let frame = null;
+    if (positioned) {
+      frame = ({"pending": []});
+      L.frames.push(frame);
+    }
     let cx = ((bx + b.bl) + b.pl);
     let cy = ((by + b.bt) + b.pt);
     let d = st.display;
@@ -2588,6 +2720,15 @@ return (async function (__rt) {
       ch = Math.max(ch, inner);
     }
     let bh = (ch + vExtra(b));
+    if (!__rt.eq(frame, null)) {
+      L.frames.pop();
+      let i = 0;
+      while ((i < frame.pending.length)) {
+        __rt.guard();
+        placeAbs(frame.pending[i], (bx + b.bl), (by + b.bt), ((w + b.pl) + b.pr), (__rt.eq(n, L.doc.html) ? Math.max(ch, VH) : ((ch + b.pt) + b.pb)), out);
+        i += 1;
+      }
+    }
     if (!__rt.eq(bg, null)) {
       bg.w = (w + hx);
       bg.h = bh;
@@ -2665,7 +2806,7 @@ return (async function (__rt) {
     let vals = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
     let syms = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
     let out = "";
-    for (let i = 0, __end11 = vals.length; i < __end11; i++) {
+    for (let i = 0, __end12 = vals.length; i < __end12; i++) {
       __rt.guard();
       while ((n >= __rt.at(vals, i))) {
         __rt.guard();
@@ -2682,6 +2823,10 @@ return (async function (__rt) {
     let floatsBefore = L.floats.length;
     for (const k of __rt.iter(flowKids(n))) {
       __rt.guard();
+      if (isAbs(k)) {
+        holdAbs(k, x, cur);
+        continue;
+      }
       if (isInlineLevel(k)) {
         run.push(k);
         continue;
@@ -2723,7 +2868,7 @@ return (async function (__rt) {
     if ((run.length > 0)) {
       cur += layoutInline(run, n, x, cur, w, out);
     }
-    for (let i = floatsBefore, __end12 = L.floats.length; i < __end12; i++) {
+    for (let i = floatsBefore, __end13 = L.floats.length; i < __end13; i++) {
       __rt.guard();
       let f = L.floats[i];
       cur = Math.max(cur, (f.y + f.h));
@@ -2786,9 +2931,25 @@ return (async function (__rt) {
   function layoutInline(nodes, block, x, y, w, out) {
     let pieces = [];
     let ctx = ({"anchor": "", "lastSpace": true, "ib": null, "raise": 0});
+    let frames = L.frames;
+    let before = ((frames.length > 0) ? __rt.at(frames, (frames.length - 1)).pending.length : 0);
     for (const n of __rt.iter(nodes)) {
       __rt.guard();
+      if (isAbs(n)) {
+        holdAbs(n, x, y);
+        continue;
+      }
       collect(n, pieces, L.link, ctx, w);
+    }
+    if ((frames.length > 0)) {
+      let pend = __rt.at(frames, (frames.length - 1)).pending;
+      for (let i = before, __end14 = pend.length; i < __end14; i++) {
+        __rt.guard();
+        if (nan(__rt.at(pend, i).sx)) {
+          __rt.at(pend, i).sx = x;
+          __rt.at(pend, i).sy = y;
+        }
+      }
     }
     if ((!pieces.some((p) => { return !__rt.eq(p.k, "s"); }))) {
       return 0;
@@ -2860,7 +3021,7 @@ return (async function (__rt) {
           finish(false);
         }
         let chunks = splitWord(p, (room - lw), room);
-        for (let i = 0, __end13 = chunks.length; i < __end13; i++) {
+        for (let i = 0, __end15 = chunks.length; i < __end15; i++) {
           __rt.guard();
           let c = __rt.at(chunks, i);
           if ((i > 0)) {
@@ -2960,6 +3121,10 @@ return (async function (__rt) {
       if (gone(k)) {
         continue;
       }
+      if (isAbs(k)) {
+        holdAbs(k, (0 / 0), (0 / 0));
+        continue;
+      }
       if (((k.tag !== "#text") && __rt.eq(k.st.display, "contents"))) {
         for (const kk of __rt.iter(flowKids(k))) {
           __rt.guard();
@@ -2993,7 +3158,7 @@ return (async function (__rt) {
     let ta = n.text;
     if ((((ws === "pre") || (ws === "pre-wrap")) || (ws === "pre-line"))) {
       let lines = ta.replace(RegExp("\\r\\n?", "g"), "\n").split("\n");
-      for (let i = 0, __end14 = lines.length; i < __end14; i++) {
+      for (let i = 0, __end16 = lines.length; i < __end16; i++) {
         __rt.guard();
         if ((i > 0)) {
           pieces.push(({"k": "br"}));
@@ -3017,7 +3182,7 @@ return (async function (__rt) {
   }
   function addWords(t, st, link, ctx, pieces, nowrap) {
     let parts = t.split(" ");
-    for (let i = 0, __end15 = parts.length; i < __end15; i++) {
+    for (let i = 0, __end17 = parts.length; i < __end17; i++) {
       __rt.guard();
       if ((i > 0)) {
         if ((!ctx.lastSpace)) {
@@ -3578,8 +3743,8 @@ return (async function (__rt) {
         out.push(anon);
         continue;
       }
-      if ((__rt.eq(k.st.pos, "absolute") || __rt.eq(k.st.pos, "fixed"))) {
-        out.push(k);
+      if (isAbs(k)) {
+        holdAbs(k, (0 / 0), (0 / 0));
         continue;
       }
       out.push(k);
@@ -3668,7 +3833,7 @@ return (async function (__rt) {
     let lines = [];
     let cur = [];
     let used = 0;
-    for (let i = 0, __end16 = items.length; i < __end16; i++) {
+    for (let i = 0, __end18 = items.length; i < __end18; i++) {
       __rt.guard();
       let need = (__rt.at(outer, i) + (((cur.length > 0) ? gapC : 0)));
       if (((st.wrap && (cur.length > 0)) && ((used + need) > (w + 0.5)))) {
@@ -3714,7 +3879,7 @@ return (async function (__rt) {
       }
       let free = (w - total);
       if (((free > 0) && (growSum > 0))) {
-        for (let j = 0, __end17 = line.length; j < __end17; j++) {
+        for (let j = 0, __end19 = line.length; j < __end19; j++) {
           __rt.guard();
           let i = __rt.at(line, j);
           sizes[j] += ((free * __rt.at(items, i).st.grow) / growSum);
@@ -3725,7 +3890,7 @@ return (async function (__rt) {
         }
         free = 0;
       } else if (((free < 0) && (shrinkSum > 0))) {
-        for (let j = 0, __end18 = line.length; j < __end18; j++) {
+        for (let j = 0, __end20 = line.length; j < __end20; j++) {
           __rt.guard();
           let i = __rt.at(line, j);
           sizes[j] = Math.max(__rt.at(mins, i), (__rt.at(sizes, j) + (((free * __rt.at(items, i).st.shrink) * __rt.at(basis, i)) / shrinkSum)));
@@ -3733,7 +3898,7 @@ return (async function (__rt) {
         free = 0;
       }
       let usedW = (gapC * Math.max(0, (line.length - 1)));
-      for (let j = 0, __end19 = line.length; j < __end19; j++) {
+      for (let j = 0, __end21 = line.length; j < __end21; j++) {
         __rt.guard();
         usedW += ((__rt.at(sizes, j) + __rt.at(boxes, __rt.at(line, j)).ml) + __rt.at(boxes, __rt.at(line, j)).mr);
       }
@@ -3773,7 +3938,7 @@ return (async function (__rt) {
       let autoEach = ((autos > 0) ? (free / autos) : 0);
       let laid = [];
       let lineH = 0;
-      for (let j = 0, __end20 = line.length; j < __end20; j++) {
+      for (let j = 0, __end22 = line.length; j < __end22; j++) {
         __rt.guard();
         let i = __rt.at(line, j);
         let tmp = [];
@@ -3786,7 +3951,7 @@ return (async function (__rt) {
       }
       let cx = (x + start);
       let order = [];
-      for (let j = 0, __end21 = line.length; j < __end21; j++) {
+      for (let j = 0, __end23 = line.length; j < __end23; j++) {
         __rt.guard();
         order.push(j);
       }
@@ -3870,7 +4035,7 @@ return (async function (__rt) {
         } else {
           times = Math.max(1, __rt.int((window.parseInt(cnt, 10) || 1)));
         }
-        for (let k = 0, __end22 = Math.min(times, 60); k < __end22; k++) {
+        for (let k = 0, __end24 = Math.min(times, 60); k < __end24; k++) {
           __rt.guard();
           for (const r of __rt.iter(rest)) {
             __rt.guard();
@@ -3947,63 +4112,184 @@ return (async function (__rt) {
     let room = Math.max(0, ((w - fixed) - (gap * ((tracks.length - 1)))));
     return kind.map((k) => { return (__rt.eq(k[0], "px") ? k[1] : Math.max(k[2], ((frs > 0) ? ((room * k[1]) / frs) : 0))); });
   }
-  function spanOf(it, cols) {
-    let gc = sv((it.st.r["grid-column"] ?? it.st.r["grid-column-end"])).toLowerCase().trim();
-    if ((gc === "")) {
-      return 1;
+  function gridAreas(n) {
+    let raw = sv(n.st.r["grid-template-areas"]).trim();
+    if (((raw === "") || (raw === "none"))) {
+      return null;
     }
-    let gca = gc;
-    let m = gca.match(RegExp("span\\s+(\\d+)"));
-    if (!__rt.eq(m, null)) {
-      return __rt.clamp(__rt.int(window.parseInt(m[1], 10)), 1, cols);
+    let ra = raw;
+    let rows = ra.match(RegExp("\"[^\"]*\"|'[^']*'", "g"));
+    if (__rt.eq(rows, null)) {
+      return null;
     }
-    if (gc.includes("/")) {
-      let parts = gc.split("/");
-      let a = window.parseInt(parts[0], 10);
-      let b = window.parseInt(parts[1], 10);
-      if ((__rt.eq(b, (-1)) || __rt.eq(String(parts[1]).trim(), "-1"))) {
-        return cols;
+    let map = ({});
+    let cols = 0;
+    for (let r = 0, __end25 = rows.length; r < __end25; r++) {
+      __rt.guard();
+      let line = String(rows[r]).slice(1, (-1));
+      let names = words(line);
+      cols = Math.max(cols, names.length);
+      for (let c = 0, __end26 = names.length; c < __end26; c++) {
+        __rt.guard();
+        let nm = __rt.at(names, c);
+        if (((nm === ".") || nm.startsWith(".."))) {
+          continue;
+        }
+        let a = map[nm];
+        if (__rt.eq(a, null)) {
+          map[nm] = ({"r0": r, "r1": (r + 1), "c0": c, "c1": (c + 1)});
+        } else {
+          a.r0 = Math.min(a.r0, r);
+          a.r1 = Math.max(a.r1, (r + 1));
+          a.c0 = Math.min(a.c0, c);
+          a.c1 = Math.max(a.c1, (c + 1));
+        }
       }
-      if (((!window.isNaN(a)) && (!window.isNaN(b)))) {
-        return __rt.clamp((b - a), 1, cols);
+    }
+    return ({"map": map, "cols": cols, "rows": rows.length});
+  }
+  function lineSpan(v0, count) {
+    let v = v0.trim().toLowerCase();
+    if (((v === "") || (v === "auto"))) {
+      return [(-1), 1];
+    }
+    let parts = v.split("/").map((x) => { return x.trim(); });
+    let a = __rt.at(parts, 0);
+    let b = ((parts.length > 1) ? __rt.at(parts, 1) : "");
+    let num0 = (t) => { let ta = t; let m = ta.match(RegExp("^-?\\d+$")); if (__rt.eq(m, null)) {   return 0; } let k = __rt.int(window.parseInt(t, 10)); return ((k < 0) ? ((count + 2) + k) : k); };
+    let spanOfText = (t) => { let ta = t; let m = ta.match(RegExp("span\\s+(\\d+)")); return (!__rt.eq(m, null) ? __rt.int(window.parseInt(m[1], 10)) : 0); };
+    let start = num0(a);
+    let span = spanOfText(a);
+    if ((span === 0)) {
+      span = 1;
+    }
+    if ((b !== "")) {
+      let end = num0(b);
+      let bs = spanOfText(b);
+      if (((end > 0) && (start > 0))) {
+        span = __rt.int(Math.max(1, (end - start)));
+      } else if ((bs > 0)) {
+        span = bs;
+      } else if (((end > 0) && __rt.eq(start, 0))) {
+        start = Math.max(1, (end - span));
       }
     }
-    return 1;
+    return [((start > 0) ? (start - 1) : (-1)), Math.max(1, span)];
   }
   function layoutGrid(n, x, y, w, out) {
     let st = n.st;
     let gapC = orZero(px(st.r["column-gap"], st, w));
     let gapR = orZero(px(st.r["row-gap"], st, w));
+    let areas = gridAreas(n);
     let cols = gridCols(n, w, gapC);
+    if ((!__rt.eq(areas, null) && (cols.length < areas.cols))) {
+      let each = (((w - (gapC * ((areas.cols - 1))))) / areas.cols);
+      cols = [];
+      for (let k = 0, __end27 = areas.cols; k < __end27; k++) {
+        __rt.guard();
+        cols.push(Math.max(0, each));
+      }
+    }
     let nc = cols.length;
     let items = flexItems(n);
-    let cy = y;
-    let col = 0;
-    let row = [];
-    let rowH = 0;
-    let firstRow = true;
-    let flush = () => { if ((row.length === 0)) {   return; } if ((!firstRow)) {   cy += gapR; } firstRow = false; for (const it of __rt.iter(row)) {   __rt.guard();   let ai = it.al;   let dy = 0;   if ((ai === "center")) {     dy = (((rowH - it.h)) / 2);   }   if (((ai === "end") || (ai === "flex-end"))) {     dy = (rowH - it.h);   }   if (((((ai === "stretch") || (ai === "normal"))) && (rowH > it.h))) {     if (!__rt.eq(it.bg, null)) {       it.bg.h += (rowH - it.h);     }     if (!__rt.eq(it.bd, null)) {       it.bd.h += (rowH - it.h);     }   }   shift(it.ops, it.x, (cy + dy));   append(out, it.ops); } cy += rowH; row = []; rowH = 0; };
-    for (const it of __rt.iter(items)) {
+    let taken = ({});
+    let isFree = (r, c, rs, cs) => { if (((c + cs) > nc)) {   return false; } for (let rr = r, __end28 = (r + rs); rr < __end28; rr++) {   __rt.guard();   for (let cc = c, __end29 = (c + cs); cc < __end29; cc++) {     __rt.guard();     if (__rt.eq(taken[((__rt.str(rr) + ",") + __rt.str(cc))], true)) {       return false;     }   } } return true; };
+    let take = (r, c, rs, cs) => { for (let rr = r, __end30 = (r + rs); rr < __end30; rr++) {   __rt.guard();   for (let cc = c, __end31 = (c + cs); cc < __end31; cc++) {     __rt.guard();     taken[((__rt.str(rr) + ",") + __rt.str(cc))] = true;   } } };
+    let places = [];
+    let later = [];
+    for (let i = 0, __end32 = items.length; i < __end32; i++) {
       __rt.guard();
-      let span = spanOf(it, nc);
-      if (((col + span) > nc)) {
-        flush();
-        col = 0;
+      let it = __rt.at(items, i);
+      let ist = it.st;
+      let r = (-1);
+      let c = (-1);
+      let rs = 1;
+      let cs = 1;
+      let area = sv(ist.r["grid-area"]).trim();
+      let named = (((!__rt.eq(areas, null) && (area !== "")) && (!area.includes("/"))) ? areas.map[area] : null);
+      if (!__rt.eq(named, null)) {
+        r = named.r0;
+        c = named.c0;
+        rs = (named.r1 - named.r0);
+        cs = (named.c1 - named.c0);
+      } else {
+        let colRaw = sv(ist.r["grid-column"]);
+        if (((colRaw === "") && !__rt.eq(ist.r["grid-column-start"], null))) {
+          colRaw = (sv(ist.r["grid-column-start"]) + ((!__rt.eq(ist.r["grid-column-end"], null) ? (" / " + sv(ist.r["grid-column-end"])) : "")));
+        }
+        let rowRaw = sv(ist.r["grid-row"]);
+        if (((rowRaw === "") && !__rt.eq(ist.r["grid-row-start"], null))) {
+          rowRaw = (sv(ist.r["grid-row-start"]) + ((!__rt.eq(ist.r["grid-row-end"], null) ? (" / " + sv(ist.r["grid-row-end"])) : "")));
+        }
+        if (area.includes("/")) {
+          let ap = area.split("/");
+          rowRaw = (__rt.at(ap, 0) + (((ap.length > 2) ? (" / " + __rt.at(ap, 2)) : "")));
+          colRaw = ((((ap.length > 1) ? __rt.at(ap, 1) : "")) + (((ap.length > 3) ? (" / " + __rt.at(ap, 3)) : "")));
+        }
+        let cl = lineSpan(colRaw, nc);
+        let rl = lineSpan(rowRaw, 1000);
+        c = __rt.at(cl, 0);
+        cs = Math.min(__rt.at(cl, 1), nc);
+        r = __rt.at(rl, 0);
+        rs = __rt.at(rl, 1);
+        if ((c >= nc)) {
+          c = (-1);
+        }
       }
-      let cw = (gapC * ((span - 1)));
-      let cx = x;
-      for (let c = 0, __end23 = col; c < __end23; c++) {
-        __rt.guard();
-        cx += (__rt.at(cols, c) + gapC);
+      places.push([r, c, rs, cs]);
+      if (((r >= 0) && (c >= 0))) {
+        take(r, c, rs, cs);
+      } else {
+        later.push(i);
       }
-      for (let c = col, __end24 = Math.min(nc, (col + span)); c < __end24; c++) {
+    }
+    let cr = 0;
+    let cc = 0;
+    for (const i of __rt.iter(later)) {
+      __rt.guard();
+      let p = __rt.at(places, i);
+      let rs = p[2];
+      let cs = p[3];
+      if ((p[1] >= 0)) {
+        let r = 0;
+        while (((!isFree(r, p[1], rs, cs)) && (r < 2000))) {
+          __rt.guard();
+          r += 1;
+        }
+        p[0] = r;
+      } else {
+        let guard = 0;
+        while (((!isFree(cr, cc, rs, cs)) && (guard < 20000))) {
+          __rt.guard();
+          cc += 1;
+          if (((cc + cs) > nc)) {
+            cc = 0;
+            cr += 1;
+          }
+          guard += 1;
+        }
+        p[0] = cr;
+        p[1] = cc;
+      }
+      take(p[0], p[1], rs, cs);
+    }
+    let nrows = 0;
+    let laid = [];
+    for (let i = 0, __end33 = items.length; i < __end33; i++) {
+      __rt.guard();
+      let it = __rt.at(items, i);
+      let p = __rt.at(places, i);
+      let c = p[1];
+      let cs = p[3];
+      let cw = (gapC * ((cs - 1)));
+      for (let k = c, __end34 = Math.min(nc, (c + cs)); k < __end34; k++) {
         __rt.guard();
-        cw += __rt.at(cols, c);
+        cw += __rt.at(cols, k);
       }
       let tmp = [];
       let b = boxOf(it.st, cw);
       let sw = px(it.st.r["width"], it.st, cw);
-      let js = String(((it.st.r["justify-self"] ?? st.r["justify-items"]) ?? "stretch"));
+      let js = sv(((it.st.r["justify-self"] ?? st.r["justify-items"]) ?? "stretch"));
       let bw = ((cw - b.ml) - b.mr);
       if ((!nan(sw))) {
         bw = Math.min(bw, (__rt.eq(it.st.bs, "border-box") ? sw : (sw + hExtra(b))));
@@ -4023,15 +4309,81 @@ return (async function (__rt) {
         dx = (((cw - bw) - b.ml) - b.mr);
       }
       let al = (!__rt.eq(it.st.as, "auto") ? it.st.as : st.ai);
-      row.push(({"ops": tmp, "h": h, "x": (cx + dx), "bg": L.lastBg, "bd": L.lastBd, "al": al}));
-      rowH = Math.max(rowH, h);
-      col += span;
-      if ((col >= nc)) {
-        flush();
-        col = 0;
+      laid.push(({"ops": tmp, "h": h, "dx": dx, "bg": L.lastBg, "bd": L.lastBd, "al": al, "r": p[0], "c": c, "rs": p[2]}));
+      nrows = __rt.int(Math.max(nrows, (p[0] + p[2])));
+    }
+    let rowH = [];
+    for (let r = 0, __end35 = nrows; r < __end35; r++) {
+      __rt.guard();
+      rowH.push(0);
+    }
+    let fixedRows = words(sv(st.r["grid-template-rows"]));
+    for (let r = 0, __end36 = Math.min(nrows, fixedRows.length); r < __end36; r++) {
+      __rt.guard();
+      let v = px(__rt.at(fixedRows, r), st, VH);
+      if ((!nan(v))) {
+        rowH[r] = v;
       }
     }
-    flush();
+    for (const it of __rt.iter(laid)) {
+      __rt.guard();
+      if (__rt.eq(it.rs, 1)) {
+        rowH[it.r] = Math.max(__rt.at(rowH, it.r), it.h);
+      }
+    }
+    for (const it of __rt.iter(laid)) {
+      __rt.guard();
+      if ((it.rs > 1)) {
+        let have = (gapR * ((it.rs - 1)));
+        for (let r = it.r, __end37 = (it.r + it.rs); r < __end37; r++) {
+          __rt.guard();
+          have += __rt.at(rowH, r);
+        }
+        if ((it.h > have)) {
+          rowH[((it.r + it.rs) - 1)] += (it.h - have);
+        }
+      }
+    }
+    let rowY = [];
+    let cy = y;
+    for (let r = 0, __end38 = nrows; r < __end38; r++) {
+      __rt.guard();
+      rowY.push(cy);
+      cy += __rt.at(rowH, r);
+      if (((r < (nrows - 1)) && (__rt.at(rowH, r) > 0))) {
+        cy += gapR;
+      }
+    }
+    for (const it of __rt.iter(laid)) {
+      __rt.guard();
+      let cellH = (gapR * ((it.rs - 1)));
+      for (let r = it.r, __end39 = (it.r + it.rs); r < __end39; r++) {
+        __rt.guard();
+        cellH += __rt.at(rowH, r);
+      }
+      let dy = 0;
+      if (__rt.eq(it.al, "center")) {
+        dy = (((cellH - it.h)) / 2);
+      }
+      if ((__rt.eq(it.al, "end") || __rt.eq(it.al, "flex-end"))) {
+        dy = (cellH - it.h);
+      }
+      if ((((__rt.eq(it.al, "stretch") || __rt.eq(it.al, "normal"))) && (cellH > it.h))) {
+        if ((!__rt.eq(it.bg, null) && it.ops.includes(it.bg))) {
+          it.bg.h += (cellH - it.h);
+        }
+        if ((!__rt.eq(it.bd, null) && it.ops.includes(it.bd))) {
+          it.bd.h += (cellH - it.h);
+        }
+      }
+      let cx = x;
+      for (let k = 0, __end40 = it.c; k < __end40; k++) {
+        __rt.guard();
+        cx += (__rt.at(cols, k) + gapC);
+      }
+      shift(it.ops, (cx + it.dx), (__rt.at(rowY, it.r) + dy));
+      append(out, it.ops);
+    }
     return (cy - y);
   }
   function tableParts(t) {
@@ -4082,7 +4434,7 @@ return (async function (__rt) {
     let mx = [];
     let mn = [];
     let fixed = [];
-    for (let i = 0, __end25 = nc; i < __end25; i++) {
+    for (let i = 0, __end41 = nc; i < __end41; i++) {
       __rt.guard();
       mx.push(0);
       mn.push(0);
@@ -4112,7 +4464,7 @@ return (async function (__rt) {
         } else {
           let each = (a / span);
           let eachMin = (b / span);
-          for (let k = c, __end26 = Math.min(nc, (c + span)); k < __end26; k++) {
+          for (let k = c, __end42 = Math.min(nc, (c + span)); k < __end42; k++) {
             __rt.guard();
             mx[k] = Math.max(__rt.at(mx, k), each);
             mn[k] = Math.max(__rt.at(mn, k), eachMin);
@@ -4121,7 +4473,7 @@ return (async function (__rt) {
         c += span;
       }
     }
-    for (let i = 0, __end27 = nc; i < __end27; i++) {
+    for (let i = 0, __end43 = nc; i < __end43; i++) {
       __rt.guard();
       if ((__rt.at(fixed, i) >= 0)) {
         mx[i] = Math.max(__rt.at(fixed, i), __rt.at(mn, i));
@@ -4164,7 +4516,7 @@ return (async function (__rt) {
     let mn = info.mn;
     let sumMax = 0;
     let sumMin = 0;
-    for (let i = 0, __end28 = nc; i < __end28; i++) {
+    for (let i = 0, __end44 = nc; i < __end44; i++) {
       __rt.guard();
       sumMax += __rt.at(mx, i);
       sumMin += __rt.at(mn, i);
@@ -4173,13 +4525,13 @@ return (async function (__rt) {
     let setW = (!nan(px(t.st.r["width"], t.st, w)));
     if ((sumMax <= avail)) {
       let extra = (avail - sumMax);
-      for (let i = 0, __end29 = nc; i < __end29; i++) {
+      for (let i = 0, __end45 = nc; i < __end45; i++) {
         __rt.guard();
         let add = 0;
         if (setW) {
           let flex = (info.fixed[i] < 0);
           let flexSum = 0;
-          for (let k = 0, __end30 = nc; k < __end30; k++) {
+          for (let k = 0, __end46 = nc; k < __end46; k++) {
             __rt.guard();
             if ((info.fixed[k] < 0)) {
               flexSum += __rt.at(mx, k);
@@ -4194,12 +4546,12 @@ return (async function (__rt) {
     } else if ((sumMin < avail)) {
       let extra = (avail - sumMin);
       let diff = (sumMax - sumMin);
-      for (let i = 0, __end31 = nc; i < __end31; i++) {
+      for (let i = 0, __end47 = nc; i < __end47; i++) {
         __rt.guard();
         widths.push((__rt.at(mn, i) + (((diff > 0) ? ((extra * ((__rt.at(mx, i) - __rt.at(mn, i)))) / diff) : 0))));
       }
     } else {
-      for (let i = 0, __end32 = nc; i < __end32; i++) {
+      for (let i = 0, __end48 = nc; i < __end48; i++) {
         __rt.guard();
         widths.push(((sumMin > 0) ? ((avail * __rt.at(mn, i)) / sumMin) : (avail / nc)));
       }
@@ -4225,7 +4577,7 @@ return (async function (__rt) {
         }
         let span = ((cell.tag === "#text") ? 1 : colspan(cell));
         let cw = (sp * ((span - 1)));
-        for (let k = c, __end33 = Math.min(nc, (c + span)); k < __end33; k++) {
+        for (let k = c, __end49 = Math.min(nc, (c + span)); k < __end49; k++) {
           __rt.guard();
           cw += __rt.at(widths, k);
         }
@@ -4289,7 +4641,7 @@ return (async function (__rt) {
       styleDoc(doc);
     }
     STAMP += 1;
-    L = ({"doc": doc, "img": imgFn, "link": "", "anchors": ({}), "need": false, "lastBg": null, "lastBd": null, "lastMb": 0, "lineW": width, "forceRW": (-1), "pageBg": null, "floats": []});
+    L = ({"doc": doc, "img": imgFn, "link": "", "anchors": ({}), "need": false, "lastBg": null, "lastBd": null, "lastMb": 0, "lineW": width, "forceRW": (-1), "pageBg": null, "floats": [], "frames": [], "absAt": false});
     ROOT_FS = 16;
     computeAll(doc.root, baseStyle());
     let ops = [];
@@ -4369,6 +4721,12 @@ return (async function (__rt) {
             drawBg(ctx, im, op, y);
           }
         }
+        if (!__rt.eq(op.mask, null)) {
+          let im = imgGet(op.mask);
+          if (!__rt.eq(im, null)) {
+            drawMask(ctx, im, op, y);
+          }
+        }
       } else if ((k === "b")) {
         drawBorder(ctx, op, y);
       } else if ((k === "i")) {
@@ -4421,7 +4779,7 @@ return (async function (__rt) {
     let stops = g.stops;
     let n = stops.length;
     let last = 0;
-    for (let i = 0, __end34 = n; i < __end34; i++) {
+    for (let i = 0, __end50 = n; i < __end50; i++) {
       __rt.guard();
       let sp = __rt.at(stops, i);
       let pos = sp[1];
@@ -4437,6 +4795,47 @@ return (async function (__rt) {
       }
     }
     return gr;
+  }
+  let MASKS = ({});
+  let MASK_COUNT = 0;
+  function drawMask(ctx, im, op, y) {
+    let w = op.w;
+    let h = op.h;
+    if (((w < 1) || (h < 1))) {
+      return;
+    }
+    let scale = (window.devicePixelRatio ?? 1);
+    let pw = Math.max(1, Math.round((w * scale)));
+    let ph = Math.max(1, Math.round((h * scale)));
+    let key = ((((((op.mask + "|") + op.mc) + "|") + __rt.str(pw)) + "x") + __rt.str(ph));
+    let c = MASKS[key];
+    if (__rt.eq(c, null)) {
+      c = document.createElement("canvas");
+      c.width = pw;
+      c.height = ph;
+      let g = c.getContext("2d");
+      let iw = im.naturalWidth;
+      let ih = im.naturalHeight;
+      if (((iw <= 0) || (ih <= 0))) {
+        iw = pw;
+        ih = ph;
+      }
+      let s = Math.min((pw / iw), (ph / ih));
+      let dw = (iw * s);
+      let dh = (ih * s);
+      g.drawImage(im, (((pw - dw)) / 2), (((ph - dh)) / 2), dw, dh);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = "#000";
+      g.fillStyle = op.mc;
+      g.fillRect(0, 0, pw, ph);
+      MASK_COUNT += 1;
+      if ((MASK_COUNT > 400)) {
+        MASKS = ({});
+        MASK_COUNT = 0;
+      }
+      MASKS[key] = c;
+    }
+    ctx.drawImage(c, op.x, y, w, h);
   }
   function fillBox(ctx, x, y, w, h, rad) {
     if (((rad > 0) && !__rt.eq(ctx.roundRect, null))) {
@@ -4538,7 +4937,7 @@ return (async function (__rt) {
       return;
     }
     let sides = [[x, y, w, __rt.at(bw, 0)], [((x + w) - __rt.at(bw, 1)), y, __rt.at(bw, 1), h], [x, ((y + h) - __rt.at(bw, 2)), w, __rt.at(bw, 2)], [x, y, __rt.at(bw, 3), h]];
-    for (let k = 0, __end35 = 4; k < __end35; k++) {
+    for (let k = 0, __end51 = 4; k < __end51; k++) {
       __rt.guard();
       if (((__rt.at(bw, k) <= 0) || (__rt.at(bc, k) === ""))) {
         continue;
