@@ -1364,6 +1364,8 @@ const aiText = r => {
 const SVIZRA_MAX = 2 * 1024 * 1024;      // bigger pages are cut off
 const SVIZRA_DAILY_IP = 1500;            // pages and stylesheets per day from one place
 const SVIZRA_AGENT = 'Mozilla/5.0 (compatible; Svizra/1.0; Helvetic Software; +https://stick-hubs.github.io/svizra/)';
+// Wikipedia articles and searches Svizra won't open (by their title), to keep it right for children
+const SVIZRA_WIKI_BAD = /\b(porn\w*|sex\w*|nude\w*|nudi\w*|naked|nsfw|hentai|xxx|onlyfans|erotic\w*|fetish\w*|prostitut\w*|brothel\w*|strip(per|tease|club)\w*|masturbat\w*|orgasm\w*|genital\w*|penis\w*|vagina\w*|testic\w*|breast.?feed\w*|rape\w*|incest\w*|p(a)?edophil\w*|bdsm|bondage|camgirl\w*|escort.?service\w*|suicide\w*|self.?harm\w*|gore|beheading\w*|f+u+c+k\w*|sh[i1]t\w*|b[i1]tch\w*|cunt\w*|n[i1]gg\w*|slut\w*|wh[o0]re\w*|kontol\w*|memek\w*|ngentot\w*|bokep\w*)\b/i;
 const svizraHostOk = async (d, host) => {
     host = String(host || '').toLowerCase();
     if (/(^|\.)wikipedia\.org$/.test(host) || host === 'upload.wikimedia.org' || host === 'commons.wikimedia.org') return true;
@@ -1388,7 +1390,11 @@ const handleSvizraGet = async (request, env, cors, url) => {
         target.hash = '';
         const blocked = {blocked: true, url: target.toString(), host: target.hostname};
         if (!(await svizraHostOk(d, target.hostname))) return json(200, blocked, cors);
-        if (/(^|\.)wikipedia\.org$/.test(target.hostname) && hanUnsafeText(decodeURIComponent(target.pathname + ' ' + target.search).replace(/[_+]/g, ' '))) return json(200, blocked, cors);
+        if (/(^|\.)wiki[pm]edia\.org$/.test(target.hostname)) {
+            let words = target.pathname + ' ' + target.search;
+            try { words = decodeURIComponent(words); } catch (e) { /* keep it as it is */ }
+            if (SVIZRA_WIKI_BAD.test(words.replace(/[_+/=&?:%-]/g, ' '))) return json(200, {...blocked, unsafe: true}, cors);
+        }
         let r;
         try {
             r = await fetch(target.toString(), {redirect: 'manual', headers: {'user-agent': SVIZRA_AGENT, accept: 'text/html,application/xhtml+xml,text/css;q=0.9,*/*;q=0.5', 'accept-language': 'en,id;q=0.8'}, cf: {cacheTtl: 300, cacheEverything: true}});
