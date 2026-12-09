@@ -208,7 +208,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('badge-count').textContent = got.length + ' of ' + b.badges.length;
         $('badge-list').innerHTML = show.map(function (x) {
           var t = x.name + ': ' + x.about + (x.earned ? ' (earned ' + new Date(x.earned).toLocaleDateString() + ')' : ' (not earned yet)');
-          return '<div class="badge' + (x.earned ? '' : ' locked') + '" title="' + t.replace(/"/g, '&quot;') + '"><span class="be">' + x.emoji + '</span><b>' + x.name + '</b><small>' + x.about + '</small></div>';
+          return '<div class="badge' + (x.earned ? '' : ' locked') + '" title="' + t.replace(/"/g, '&quot;') + '"><span class="be">' + (window.W7 && x.icon ? W7.svg(x.icon, 30) : x.emoji) + '</span><b>' + x.name + '</b><small>' + x.about + (x.xp ? ' <b style="color:#2f7d1a;white-space:nowrap">+' + x.xp + ' XP</b>' : '') + '</small></div>';
         }).join('');
         $('badges').hidden = false;
         if (location.hash === '#badges') $('badges').scrollIntoView();

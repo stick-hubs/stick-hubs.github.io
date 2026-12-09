@@ -291,6 +291,7 @@ const handlePublish = async (request, env, cors) => {
     if (thumbBytes) await env.DUO_KV.put(`hub:thumb:${entry.id}`, thumbBytes);
     index.unshift(entry);
     await writeIndex(env, index);
+    if (user) await award(env, lc(user.login), 'game-maker');
     return json(200, {ok: true, id: entry.id, editKey, project: publicInfo(entry)}, cors);
 };
 
@@ -762,6 +763,7 @@ const handleFriendAction = async (request, env, cors, action) => {
         if (sentToday.n >= REQUESTS_DAILY) return json(429, {error: 'You\'ve sent a lot of friend requests today. Try again tomorrow.'}, cors);
         await d.prepare('INSERT INTO friends (a, b, status, asker, created) VALUES (?, ?, \'pending\', ?, ?)').bind(a, b, me, now).run();
         await notify(env, other, `freq:${me}`, `@${me} wants to be your friend`, 'friends.html', true);
+        await mailSystem(env, other, `${me} wants to be your friend`, `${me} sent you a friend request on Stick Hubs.\n\nSay yes or no here: https://stick-hubs.github.io/friends.html\n\nOnce you're friends, you can email each other on Skycloud.`);
         return json(200, {ok: true, status: 'sent'}, cors);
     }
     if (action === 'accept') {
@@ -1716,8 +1718,26 @@ const BADGES = [
     ['arcade-fan', '🕹️', 'Arcade fan', 'Downloaded 3 games to the SwiftNet Arcade.'],
     ['offline-hero', '✈️', 'Offline hero', 'Played a game in SwiftNet with no internet.'],
     ['snapper', '📸', 'Snapper', 'Took a screenshot with SwiftNet.'],
-    ['ad-free', '🛡️', 'Ad blocker', 'SwiftNet blocked 100 ads for you.']
+    ['ad-free', '🛡️', 'Ad blocker', 'SwiftNet blocked 100 ads for you.'],
+    // Schwätzli, Game Hub, Skycloud and Live
+    ['poster', '📌', 'Poster', 'Posted 10 times on Schwätzli.'],
+    ['regular', '📅', 'Regular', 'Signed in to Stick Hubs on 15 different days.'],
+    ['game-maker', '🎮', 'Game maker', 'Published a game to the Game Hub.'],
+    ['first-mail', '✉️', 'First email', 'Sent your first Skycloud email.'],
+    ['skycloud-user', '☁️', 'Skycloud regular', 'Used Skycloud Mail on 10 different days.'],
+    ['streamer', '📺', 'Streamer', 'Went live on Schwätzli.'],
+    ['watcher', '🍿', 'Watcher', 'Watched 5 different live streams on Schwätzli.']
 ];
+// Every badge gives 3 XP. Special badges give more.
+const BADGE_XP = {'regular': 10, 'skycloud-user': 10, 'game-maker': 5};
+// Windows 7 style icon for each badge (w7icons.js names), shown on profiles instead of emoji
+const BADGE_ICON = {
+    'welcome': 'user', 'first-friend': 'user', 'five-friends': 'user', 'chatter': 'news', 'group-maker': 'gift', 'app-maker': 'bag',
+    'worksheet-1': 'book', 'streak-7': 'star', 'scholar': 'cap', 'survivor': 'health', 'zombie-slayer': 'warning', 'top-10': 'trophy',
+    'champion': 'trophy', 'dark-side': 'clock', 'start-page': 'globe', 'swiftnet': 'globe', 'explorer': 'map', 'arcade-fan': 'gamepad',
+    'offline-hero': 'play', 'snapper': 'picture', 'ad-free': 'lock', 'poster': 'news', 'regular': 'clock', 'game-maker': 'gamepad',
+    'first-mail': 'book', 'skycloud-user': 'cloud', 'streamer': 'film', 'watcher': 'film'
+};
 const BADGE_IDS = new Set(BADGES.map(b => b[0]));
 const CLAIMABLE = new Set(['welcome', 'dark-side', 'start-page', 'swiftnet', 'explorer', 'arcade-fan', 'offline-hero', 'snapper', 'ad-free']); // harmless ones the website or SwiftNet can just ask for
 const award = async (env, login, badge) => {
@@ -1727,7 +1747,19 @@ const award = async (env, login, badge) => {
         const res = await d.prepare('INSERT OR IGNORE INTO badges (login, badge, created) VALUES (?, ?, ?)').bind(login, badge, Date.now()).run();
         if (!res.meta || !res.meta.changes) return false;
         const b = BADGES.find(x => x[0] === badge);
-        await notify(env, login, 'badge', `${b[1]} You earned the "${b[2]}" badge: ${b[3]}`, `profile.html?u=${encodeURIComponent(login)}#badges`);
+        const xp = BADGE_XP[badge] || 3;
+        try {
+            const xd = await xpDb(env);
+            await xd.batch([
+                xd.prepare('INSERT OR IGNORE INTO xp (login) VALUES (?)').bind(login),
+                xd.prepare('UPDATE xp SET xp = xp + ?, total = total + ? WHERE login = ?').bind(xp, xp, login)
+            ]);
+        } catch (e) {
+            console.log('badge xp', e.message);
+        }
+        await notify(env, login, 'badge', `You earned the "${b[2]}" badge (+${xp} XP): ${b[3]}`, `profile.html?u=${encodeURIComponent(login)}#badges`);
+        await mailSystem(env, login, `You earned the "${b[2]}" badge!`,
+            `Well done! You earned the "${b[2]}" badge: ${b[3]}\n\nYou got +${xp} XP. Spend it in the Catalog: https://stick-hubs.github.io/catalog.html\n\nSee all your badges: https://stick-hubs.github.io/profile.html#badges`);
         return true;
     } catch (e) {
         console.log('award', e.message);
@@ -1740,7 +1772,7 @@ const handleBadges = async (request, env, cors, url) => {
     const who = lc(url.searchParams.get('u') || '');
     const rows = /^[a-z0-9-]{1,39}$/.test(who) ? ((await d.prepare('SELECT badge, created FROM badges WHERE login = ?').bind(who).all()).results || []) : [];
     const got = Object.fromEntries(rows.map(r => [r.badge, r.created]));
-    return json(200, {badges: BADGES.map(([id, emoji, name, about]) => ({id, emoji, name, about, earned: got[id] || 0}))}, cors);
+    return json(200, {badges: BADGES.map(([id, emoji, name, about]) => ({id, emoji, icon: BADGE_ICON[id] || 'star', xp: BADGE_XP[id] || 3, name, about, earned: got[id] || 0}))}, cors);
 };
 const handleBadgeClaim = async (request, env, cors) => {
     const c = await needSocial(request, env, cors);
@@ -2549,6 +2581,10 @@ const handleXpDaily = async (request, env, cors) => {
         await c.d.prepare('UPDATE xp SET xp = xp + ?, total = total + ?, last_daily = ? WHERE login = ? AND (last_daily IS NULL OR last_daily != ?)')
             .bind(DAILY_XP, DAILY_XP, day, c.me, day).run();
         c.row.xp += DAILY_XP; c.row.total += DAILY_XP; c.row.last_daily = day; got = DAILY_XP;
+        await c.d.prepare('CREATE TABLE IF NOT EXISTS xp_days (login TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (login, day))').run();
+        await c.d.prepare('INSERT OR IGNORE INTO xp_days (login, day) VALUES (?, ?)').bind(c.me, day).run();
+        const days = await c.d.prepare('SELECT COUNT(*) AS n FROM xp_days WHERE login = ?').bind(c.me).first();
+        if (days.n >= 15) await award(env, c.me, 'regular');
     }
     return json(200, Object.assign({got}, await xpState(c)), cors);
 };
@@ -2878,6 +2914,8 @@ const handleSzPost = async (request, env, cors) => {
     const post = {id: randomId(12), login: c.me, name: c.user.displayName || c.user.login, kind, url: link, thumb, title: finalTitle, body: text, created: Date.now(), teen};
     await c.d.prepare('INSERT INTO sz_posts (id, login, name, kind, url, thumb, title, body, created, teen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(post.id, post.login, post.name, post.kind, post.url, post.thumb, post.title, post.body, post.created, teen).run();
+    const mine = await c.d.prepare('SELECT COUNT(*) AS n FROM sz_posts WHERE login = ?').bind(c.me).first();
+    if (mine.n >= 10) await award(env, c.me, 'poster');
     return json(200, {post: szPostOut({...post, likes: 0, comments: 0}, false)}, cors);
 };
 
@@ -3059,15 +3097,22 @@ const handleTwitch = async (request, env, cors, url) => {
 //   - you can mail your Stick Hubs friends; people 13+ can also mail other people 13+
 //   - blocked people can't mail each other, and muted people can't send
 //   - links, phone numbers, other apps and bad words are hidden like in chat (13+ to 13+ mail gets f*** instead)
+//   - pictures are checked by the robot before they're sent
 //   - every send needs the Cloudflare "I am human" check (Turnstile), and there's a speed and daily limit
+// Everyone's address starts as their Stick Hubs name. They can change it: the first time is free, then 5 XP.
+// Mail is stored by Stick Hubs name (login); addresses are only for showing and for typing in "To".
 
 const MAIL_DOMAIN = 'skyclouds.bitbucket.io';
 const MAIL_MAX = 5000;
 const MAIL_SUBJECT = 120;
 const MAIL_DAILY = 60;
 const MAIL_GAP_MS = 8000;
-const MAIL_TO_MAX = 10;
+const MAIL_TO_MAX = 30;
 const MAIL_FOLDERS = ['inbox', 'sent', 'drafts', 'trash', 'starred'];
+const MAIL_SYSTEM = 'Stick Hubs'; // the sender of Stick Hubs news. It has a space, so no account can ever have this name.
+const MAIL_RENAME_XP = 5;
+const MAIL_PIC_MAX = 400 * 1024; // bytes, after the page shrinks the picture
+const MAIL_PICS_DAILY = 20;
 let mailReady = null;
 
 const mailDb = env => {
@@ -3078,11 +3123,18 @@ const mailDb = env => {
             'CREATE INDEX IF NOT EXISTS mail_box ON mail (owner, folder, created)',
             'CREATE INDEX IF NOT EXISTS mail_thread ON mail (owner, thread)',
             'CREATE INDEX IF NOT EXISTS mail_sent_by ON mail (sender, folder, created)',
-            'CREATE TABLE IF NOT EXISTS mail_reports (id TEXT NOT NULL, login TEXT NOT NULL, sender TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (id, login))'
-        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
-            mailReady = null;
-            throw e;
-        });
+            'CREATE TABLE IF NOT EXISTS mail_reports (id TEXT NOT NULL, login TEXT NOT NULL, sender TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (id, login))',
+            'CREATE TABLE IF NOT EXISTS mail_alias (login TEXT PRIMARY KEY, alias TEXT NOT NULL UNIQUE, changes INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL)',
+            'CREATE TABLE IF NOT EXISTS mail_days (login TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (login, day))',
+            'CREATE TABLE IF NOT EXISTS mail_pics (id TEXT PRIMARY KEY, login TEXT NOT NULL, type TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL)'
+        ].map(sql => env.SH_DB.prepare(sql))))
+            // columns added later: older databases get them here (each fails harmlessly once it exists)
+            .then(() => Promise.all(['ALTER TABLE mail ADD COLUMN seen INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE mail ADD COLUMN pic TEXT']
+                .map(sql => env.SH_DB.prepare(sql).run().catch(() => null))))
+            .catch(e => {
+                mailReady = null;
+                throw e;
+            });
     }
     return mailReady.then(() => env.SH_DB);
 };
@@ -3102,6 +3154,33 @@ const mailNames = value => {
     for (const raw of list) {
         const name = lc(String(raw).trim().replace(/^@/, '').replace(/@skyclouds?(\.bitbucket\.io)?$/i, ''));
         if (name && !out.includes(name)) out.push(name);
+    }
+    return out;
+};
+
+// An address -> the account behind it. A changed address works; the old one stops working.
+const mailResolve = async (env, d, name) => {
+    name = lc(name);
+    if (!/^[a-z0-9-]{1,39}$/.test(name)) return null;
+    const a = await d.prepare('SELECT login FROM mail_alias WHERE alias = ?').bind(name).first();
+    if (a) {
+        const u = await userByLogin(env, a.login);
+        return u ? {login: lc(a.login), user: u} : null;
+    }
+    if (await d.prepare('SELECT 1 FROM mail_alias WHERE login = ?').bind(name).first()) return null; // they changed it
+    const u = await userByLogin(env, name);
+    return u ? {login: name, user: u} : null;
+};
+
+// Stick Hubs names -> their addresses (without @skyclouds.bitbucket.io)
+const mailAddrs = async (d, logins) => {
+    const list = [...new Set(logins.filter(l => l && l !== MAIL_SYSTEM))].slice(0, 200);
+    const out = {};
+    for (const l of list) out[l] = l;
+    for (let i = 0; i < list.length; i += 50) {
+        const part = list.slice(i, i + 50);
+        const rows = (await d.prepare(`SELECT login, alias FROM mail_alias WHERE login IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || [];
+        for (const r of rows) out[r.login] = r.alias;
     }
     return out;
 };
@@ -3127,10 +3206,10 @@ const mailFilter = (text, max, teen) => {
 };
 
 // Can `me` send mail to `other`? Returns null if yes, or the reason why not.
-const mailWhyNot = async (d, meUser, me, other, otherUser) => {
-    if (!otherUser) return `There's no Skycloud address ${other}@${MAIL_DOMAIN}.`;
+const mailWhyNot = async (d, meUser, me, other, otherUser, typed) => {
+    if (!otherUser) return `There's no Skycloud address ${typed || other}@${MAIL_DOMAIN}.`;
     if (other === me) return null;
-    if (await blockedEither(d, me, other)) return `You can't mail ${other}.`;
+    if (await blockedEither(d, me, other)) return `You can't mail ${typed || other}.`;
     if (await areFriends(d, me, other)) return null;
     if (szTeenOk(meUser) && szTeenOk(otherUser)) return null;
     return `You can mail your Stick Hubs friends. Add ${other} as a friend first.`;
@@ -3152,18 +3231,62 @@ const turnstileOk = async (env, token, ip) => {
     }
 };
 
-const mailRow = r => ({id: r.id, folder: r.folder, thread: r.thread, from: r.sender, to: r.rcpt ? r.rcpt.split(',') : [],
-    subject: r.subject, created: r.created, unread: !!r.unread, starred: !!r.starred,
-    ...(r.body != null ? {body: r.body} : {}), ...(r.snippet != null ? {snippet: r.snippet} : {})});
+// Stick Hubs news (badges, XP, friend requests) arrives in the inbox as email from "Stick Hubs"
+const mailSystem = async (env, login, subject, body) => {
+    try {
+        const d = await mailDb(env);
+        if (!d || !login) return;
+        await d.prepare('INSERT INTO mail (id, owner, folder, thread, sender, rcpt, subject, body, created, unread) VALUES (?, ?, \'inbox\', ?, ?, ?, ?, ?, ?, 1)')
+            .bind(randomId(12), lc(login), randomId(12), MAIL_SYSTEM, lc(login), String(subject).slice(0, MAIL_SUBJECT), String(body).slice(0, MAIL_MAX), Date.now()).run();
+    } catch (e) {
+        console.log('mailSystem', e.message);
+    }
+};
+
+// the mail as the page sees it: addresses instead of Stick Hubs names
+const mailRow = (r, addrs) => {
+    const a = x => (x === MAIL_SYSTEM ? x : (addrs && addrs[x]) || x);
+    const to = r.rcpt ? r.rcpt.split(',') : [];
+    return {id: r.id, folder: r.folder, thread: r.thread, from: a(r.sender), fromLogin: r.sender, to: to.map(a), toLogins: to,
+        system: r.sender === MAIL_SYSTEM, subject: r.subject, created: r.created, unread: !!r.unread, starred: !!r.starred,
+        seen: r.seen || 0, pic: r.pic || null,
+        ...(r.body != null ? {body: r.body} : {}), ...(r.snippet != null ? {snippet: r.snippet} : {})};
+};
+const mailRows = async (d, rows) => {
+    const addrs = await mailAddrs(d, rows.flatMap(r => [r.sender].concat(r.rcpt ? r.rcpt.split(',') : [])));
+    return rows.map(r => mailRow(r, addrs));
+};
+
+const mailMe = async (d, request, user, me) => {
+    const al = await d.prepare('SELECT alias, changes FROM mail_alias WHERE login = ?').bind(me).first();
+    const name = al ? al.alias : me;
+    const xpRow = await d.prepare('SELECT xp FROM xp WHERE login = ?').bind(me).first().catch(() => null);
+    return {login: user.login, name: user.displayName || user.login, address: `${name}@${MAIL_DOMAIN}`, addr: name, teen: szTeenOk(user),
+        changes: al ? al.changes : 0, renameXp: al && al.changes > 0 ? MAIL_RENAME_XP : 0, xp: XP_UNLIMITED.has(me) ? INFINITE_XP : (xpRow ? xpRow.xp : 0),
+        avatar: imageUrl(new URL(request.url).origin, 'avatar', user) || user.githubAvatar || null};
+};
 
 const handleMailList = async (request, env, cors, url) => {
     const ctx = await needMail(request, env, cors);
     if (ctx.error) return ctx.error;
     const {user, me, d} = ctx;
+    await xpDb(env);
+    // count the days Skycloud is used (for the "Skycloud regular" badge), and say welcome the first time
+    const day = xpDay();
+    const fresh = await d.prepare('INSERT OR IGNORE INTO mail_days (login, day) VALUES (?, ?)').bind(me, day).run();
+    if (fresh.meta && fresh.meta.changes) {
+        const days = await d.prepare('SELECT COUNT(*) AS n FROM mail_days WHERE login = ?').bind(me).first();
+        if (days.n === 1) {
+            await mailSystem(env, me, 'Welcome to Skycloud Mail!', `Hi ${user.displayName || user.login}!\n\nYour address is ${me}@${MAIL_DOMAIN}. You can change it once for free: click your address at the top.\n\n` +
+                'Tips:\n- Mail your Stick Hubs friends. People 13+ can also mail other people 13+.\n- You can add a picture to an email. The robot checks it first.\n' +
+                '- Pressed Send too soon? You have 10 seconds to press Undo.\n- Use Skycloud on 10 different days to earn the "Skycloud regular" badge and 10 XP.\n\nHave fun!');
+        }
+        if (days.n >= 10) await award(env, me, 'skycloud-user');
+    }
     const folder = MAIL_FOLDERS.includes(url.searchParams.get('folder')) ? url.searchParams.get('folder') : 'inbox';
     const q = cleanText(url.searchParams.get('q'), 60);
     const before = parseInt(url.searchParams.get('before') || '0', 10) || 0;
-    let sql = 'SELECT id, folder, thread, sender, rcpt, subject, substr(body, 1, 160) AS snippet, created, unread, starred FROM mail WHERE owner = ? AND ';
+    let sql = 'SELECT id, folder, thread, sender, rcpt, subject, substr(body, 1, 160) AS snippet, created, unread, starred, seen, pic FROM mail WHERE owner = ? AND ';
     const args = [me];
     if (folder === 'starred') sql += 'starred = 1 AND folder != \'trash\'';
     else {
@@ -3186,11 +3309,7 @@ const handleMailList = async (request, env, cors, url) => {
     ]);
     const boxes = {};
     for (const c of counts.results || []) boxes[c.folder] = {total: c.n, unread: c.u || 0};
-    return json(200, {
-        me: {login: user.login, name: user.displayName || user.login, address: `${me}@${MAIL_DOMAIN}`, teen: szTeenOk(user),
-            avatar: imageUrl(new URL(request.url).origin, 'avatar', user) || user.githubAvatar || null},
-        folder, boxes, mail: (rows.results || []).map(mailRow)
-    }, cors);
+    return json(200, {me: await mailMe(d, request, user, me), folder, boxes, mail: await mailRows(d, rows.results || [])}, cors);
 };
 
 const handleMailRead = async (request, env, cors, url) => {
@@ -3200,10 +3319,18 @@ const handleMailRead = async (request, env, cors, url) => {
     const id = cleanText(url.searchParams.get('id'), 20);
     const row = await d.prepare('SELECT * FROM mail WHERE id = ? AND owner = ?').bind(id, me).first();
     if (!row) return json(404, {error: 'That email is gone.'}, cors);
-    if (row.unread) await d.prepare('UPDATE mail SET unread = 0 WHERE owner = ? AND thread = ? AND unread = 1').bind(me, row.thread).run();
+    // opening mail tells the sender it was seen (their Sent copy gets a tick)
+    const opened = (await d.prepare('SELECT sender, created FROM mail WHERE owner = ? AND thread = ? AND unread = 1 AND sender != ?').bind(me, row.thread, me).all()).results || [];
+    if (opened.length) {
+        await d.prepare('UPDATE mail SET unread = 0 WHERE owner = ? AND thread = ? AND unread = 1').bind(me, row.thread).run();
+        const ticks = opened.filter(o => o.sender !== MAIL_SYSTEM).map(o =>
+            d.prepare('UPDATE mail SET seen = seen + 1 WHERE owner = ? AND sender = ? AND thread = ? AND created = ? AND folder IN (\'sent\', \'trash\')').bind(o.sender, o.sender, row.thread, o.created));
+        if (ticks.length) await d.batch(ticks);
+    }
     const thread = (await d.prepare('SELECT * FROM mail WHERE owner = ? AND thread = ? AND folder != \'drafts\' AND (folder != \'trash\' OR id = ?) ORDER BY created LIMIT 50')
         .bind(me, row.thread, id).all()).results || [];
-    return json(200, {mail: mailRow({...row, unread: 0}), thread: thread.map(r => mailRow({...r, unread: 0}))}, cors);
+    const list = await mailRows(d, [row].concat(thread).map(r => ({...r, unread: 0})));
+    return json(200, {mail: list[0], thread: list.slice(1)}, cors);
 };
 
 const handleMailUnread = async (request, env, cors) => {
@@ -3213,16 +3340,18 @@ const handleMailUnread = async (request, env, cors) => {
     return json(200, {unread: r.n}, cors);
 };
 
-// Who you can mail: your friends (for the address book and the "To" suggestions).
+// Who you can mail: your friends (for the address book, "To" suggestions and "All my friends").
 const handleMailContacts = async (request, env, cors) => {
     const ctx = await needMail(request, env, cors);
     if (ctx.error) return ctx.error;
     const {me, d} = ctx;
     const rows = (await d.prepare('SELECT a, b FROM friends WHERE (a = ? OR b = ?) AND status = \'friends\' LIMIT 200').bind(me, me).all()).results || [];
     const base = new URL(request.url).origin;
-    const people = await Promise.all(rows.map(r => (r.a === me ? r.b : r.a)).slice(0, 100).map(async login => {
+    const logins = rows.map(r => (r.a === me ? r.b : r.a)).slice(0, 100);
+    const addrs = await mailAddrs(d, logins);
+    const people = await Promise.all(logins.map(async login => {
         const u = await userByLogin(env, login);
-        return u ? {login, name: u.displayName || u.login, address: `${login}@${MAIL_DOMAIN}`, avatar: imageUrl(base, 'avatar', u) || u.githubAvatar || null} : null;
+        return u ? {login, addr: addrs[login], name: u.displayName || u.login, address: `${addrs[login]}@${MAIL_DOMAIN}`, avatar: imageUrl(base, 'avatar', u) || u.githubAvatar || null} : null;
     }));
     return json(200, {contacts: people.filter(Boolean).sort((x, y) => x.name.localeCompare(y.name))}, cors);
 };
@@ -3232,10 +3361,84 @@ const handleMailCheck = async (request, env, cors, url) => {
     const ctx = await needMail(request, env, cors);
     if (ctx.error) return ctx.error;
     const {user, me, d} = ctx;
-    const other = mailNames(url.searchParams.get('to'))[0] || '';
-    if (!/^[a-z0-9-]{1,39}$/.test(other)) return json(200, {ok: false, error: 'That isn\'t a Skycloud address.'}, cors);
-    const why = await mailWhyNot(d, user, me, other, await userByLogin(env, other));
-    return json(200, why ? {ok: false, error: why} : {ok: true, address: `${other}@${MAIL_DOMAIN}`}, cors);
+    const typed = mailNames(url.searchParams.get('to'))[0] || '';
+    if (!/^[a-z0-9-]{1,39}$/.test(typed)) return json(200, {ok: false, error: 'That isn\'t a Skycloud address.'}, cors);
+    const who = await mailResolve(env, d, typed);
+    const why = await mailWhyNot(d, user, me, who ? who.login : typed, who && who.user, typed);
+    return json(200, why ? {ok: false, error: why} : {ok: true, address: `${typed}@${MAIL_DOMAIN}`}, cors);
+};
+
+// Change my address: the first time is free, after that it costs 5 XP.
+const handleMailAddress = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {user, me, d} = ctx;
+    const xd = await xpDb(env);
+    const body = await readBody(request);
+    const name = lc(String(body.name || '').trim().replace(/@.*$/, ''));
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/.test(name)) return json(400, {error: 'Use 3 to 30 letters, numbers or dashes (not at the start or end).'}, cors);
+    BAD_WORDS.lastIndex = 0;
+    if (BAD_WORDS.test(name) || /^(admin|support|help|news|stick-?hubs|skycloud|owner|mod|moderator|noreply|no-reply|postmaster|abuse|root|system)$/.test(name)) {
+        BAD_WORDS.lastIndex = 0;
+        return json(400, {error: 'You can\'t use that address. Try another one.'}, cors);
+    }
+    const al = await d.prepare('SELECT alias, changes FROM mail_alias WHERE login = ?').bind(me).first();
+    const current = al ? al.alias : me;
+    if (name === current) return json(400, {error: 'That\'s already your address.'}, cors);
+    // taken by someone's address, or someone's Stick Hubs name?
+    const taken = await d.prepare('SELECT login FROM mail_alias WHERE alias = ?').bind(name).first();
+    if (taken && taken.login !== me) return json(409, {error: `${name}@${MAIL_DOMAIN} is taken. Try another one.`}, cors);
+    if (name !== me && await userByLogin(env, name)) return json(409, {error: `${name}@${MAIL_DOMAIN} is taken. Try another one.`}, cors);
+    const changes = al ? al.changes : 0;
+    const cost = changes > 0 ? MAIL_RENAME_XP : 0;
+    if (cost && !XP_UNLIMITED.has(me)) {
+        await xd.prepare('INSERT OR IGNORE INTO xp (login) VALUES (?)').bind(me).run();
+        const r = await xd.prepare('UPDATE xp SET xp = xp - ? WHERE login = ? AND xp >= ?').bind(cost, me, cost).run();
+        if (!r.meta || !r.meta.changes) return json(400, {error: `Changing your address again costs ${cost} XP, and you don't have enough yet.`}, cors);
+    }
+    try {
+        await d.prepare('INSERT INTO mail_alias (login, alias, changes, changed) VALUES (?, ?, 1, ?) ON CONFLICT(login) DO UPDATE SET alias = excluded.alias, changes = changes + 1, changed = excluded.changed')
+            .bind(me, name, Date.now()).run();
+    } catch (e) {
+        if (cost && !XP_UNLIMITED.has(me)) await xd.prepare('UPDATE xp SET xp = xp + ? WHERE login = ?').bind(cost, me).run();
+        return json(409, {error: `${name}@${MAIL_DOMAIN} is taken. Try another one.`}, cors);
+    }
+    return json(200, {ok: true, cost, me: await mailMe(d, request, user, me)}, cors);
+};
+
+// a picture for an email: checked by the robot, kept by Skycloud, shown only to people who have the email
+const handleMailPicture = async (request, env, cors) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
+    if (!m) return json(400, {error: 'That isn\'t a picture.'}, cors);
+    const bin = atob(m[2]);
+    if (bin.length > MAIL_PIC_MAX) return json(400, {error: 'That picture is too big.'}, cors);
+    const today = await d.prepare('SELECT COUNT(*) AS n FROM mail_pics WHERE login = ? AND created > ?').bind(me, Date.now() - 86400000).first();
+    if (today.n >= MAIL_PICS_DAILY) return json(429, {error: 'You\'ve sent a lot of pictures today. Try again tomorrow.'}, cors);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const check = await szRobot(env, bytes, false);
+    if (!check.ok) return json(400, {error: check.why.replace('Schwätzli\'s robot', 'Skycloud\'s robot')}, cors);
+    const id = randomId(14);
+    await d.prepare('INSERT INTO mail_pics (id, login, type, data, created) VALUES (?, ?, ?, ?, ?)').bind(id, me, `image/${m[1]}`, m[2], Date.now()).run();
+    return json(200, {pic: id}, cors);
+};
+
+const handleMailPic = async (request, env, cors, url) => {
+    const ctx = await needMail(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const id = cleanText(url.searchParams.get('id'), 20);
+    const mine = await d.prepare('SELECT 1 FROM mail WHERE owner = ? AND pic = ? LIMIT 1').bind(me, id).first();
+    const p = await d.prepare('SELECT login, type, data FROM mail_pics WHERE id = ?').bind(id).first();
+    if (!p || (!mine && p.login !== me)) return json(404, {error: 'Picture not found.'}, cors);
+    const bin = atob(p.data);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(bytes, {headers: {...cors, 'content-type': p.type, 'cache-control': 'private, max-age=86400'}});
 };
 
 const handleMailSend = async (request, env, cors) => {
@@ -3256,10 +3459,16 @@ const handleMailSend = async (request, env, cors) => {
     if (today.n >= MAIL_DAILY) return json(429, {error: 'You\'ve sent a lot of mail today. Try again tomorrow.'}, cors);
     const people = [];
     for (const n of names) {
-        const u = await userByLogin(env, n);
-        const why = await mailWhyNot(d, user, me, n, u);
+        const who = await mailResolve(env, d, n);
+        const why = await mailWhyNot(d, user, me, who ? who.login : n, who && who.user, n);
         if (why) return json(403, {error: why}, cors);
-        people.push({login: n, user: u});
+        if (!people.some(p => p.login === who.login)) people.push(who);
+    }
+    let pic = null;
+    if (body.pic) {
+        const p = await d.prepare('SELECT id FROM mail_pics WHERE id = ? AND login = ?').bind(cleanText(body.pic, 20), me).first();
+        if (!p) return json(400, {error: 'The picture is gone. Add it again.'}, cors);
+        pic = p.id;
     }
     if (!(await turnstileOk(env, body.token, request.headers.get('cf-connecting-ip')))) {
         return json(403, {error: 'Click the "I am human" box first.', captcha: true}, cors);
@@ -3267,26 +3476,28 @@ const handleMailSend = async (request, env, cors) => {
     const teen = szTeenOk(user) && people.every(p => szTeenOk(p.user)) ? 1 : 0;
     const subj = mailFilter(cleanText(body.subject, MAIL_SUBJECT), MAIL_SUBJECT, teen);
     const text = mailFilter(body.body, MAIL_MAX, teen);
-    if (!text.text && !subj.text) return json(400, {error: 'Write something first.'}, cors);
+    if (!text.text && !subj.text && !pic) return json(400, {error: 'Write something first.'}, cors);
     let thread = randomId(12);
     if (body.reply) {
         const parent = await d.prepare('SELECT thread FROM mail WHERE id = ? AND owner = ?').bind(cleanText(body.reply, 20), me).first();
         if (parent) thread = parent.thread;
     }
-    const rcpt = names.join(',');
+    const rcpt = people.map(p => p.login).join(',');
     const subject = subj.text || '(no subject)';
     const sentId = randomId(12);
-    const insert = 'INSERT INTO mail (id, owner, folder, thread, sender, rcpt, subject, body, created, unread, teen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-    const statements = [d.prepare(insert).bind(sentId, me, 'sent', thread, me, rcpt, subject, text.text, now, 0, teen)];
+    const insert = 'INSERT INTO mail (id, owner, folder, thread, sender, rcpt, subject, body, created, unread, teen, pic) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    const statements = [d.prepare(insert).bind(sentId, me, 'sent', thread, me, rcpt, subject, text.text, now, 0, teen, pic)];
     for (const p of people) {
         // the other person's copy joins their own thread if they already have one with this id
-        statements.push(d.prepare(insert).bind(randomId(12), p.login, 'inbox', thread, me, rcpt, subject, text.text, now, 1, teen));
+        statements.push(d.prepare(insert).bind(randomId(12), p.login, 'inbox', thread, me, rcpt, subject, text.text, now, 1, teen, pic));
     }
     if (body.draft) statements.push(d.prepare('DELETE FROM mail WHERE id = ? AND owner = ? AND folder = \'drafts\'').bind(cleanText(body.draft, 20), me));
     await d.batch(statements);
+    const myAddr = (await mailAddrs(d, [me]))[me];
     for (const p of people) {
-        if (p.login !== me) await notify(env, p.login, `mail:${me}`, `@${me} sent you an email on Skycloud`, `https://${MAIL_DOMAIN}/`, true);
+        if (p.login !== me) await notify(env, p.login, `mail:${me}`, `${myAddr}@${MAIL_DOMAIN} sent you an email on Skycloud`, `https://${MAIL_DOMAIN}/`, true);
     }
+    await award(env, me, 'first-mail');
     return json(200, {ok: true, id: sentId, hidden: subj.hidden || text.hidden}, cors);
 };
 
@@ -3322,8 +3533,10 @@ const handleMailAction = async (request, env, cors) => {
     const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map(x => cleanText(x, 20)).filter(Boolean).slice(0, 100);
     const now = Date.now();
     if (action === 'block') {
-        const other = mailNames(body.login)[0] || '';
-        if (!/^[a-z0-9-]{1,39}$/.test(other) || other === me) return json(400, {error: 'Who do you want to block?'}, cors);
+        const typed = mailNames(body.login)[0] || '';
+        const who = await mailResolve(env, d, typed);
+        const other = who ? who.login : (/^[a-z0-9-]{1,39}$/.test(typed) ? typed : '');
+        if (!other || other === me) return json(400, {error: 'Who do you want to block?'}, cors);
         await d.prepare('INSERT OR IGNORE INTO blocks (who, blocked, created) VALUES (?, ?, ?)').bind(me, other, now).run();
         await d.prepare('UPDATE mail SET folder = \'trash\' WHERE owner = ? AND sender = ? AND folder = \'inbox\'').bind(me, other).run();
         return json(200, {ok: true}, cors);
@@ -3340,7 +3553,7 @@ const handleMailAction = async (request, env, cors) => {
     else if (action === 'restore') await run('folder = CASE WHEN sender = owner THEN \'sent\' ELSE \'inbox\' END', ' AND folder = \'trash\'');
     else if (action === 'delete') await d.prepare(`DELETE FROM mail WHERE ${where} AND folder IN ('trash', 'drafts')`).bind(me, ...ids).run();
     else if (action === 'report') {
-        const row = await d.prepare('SELECT id, sender, subject, body FROM mail WHERE id = ? AND owner = ? AND sender != owner').bind(ids[0], me).first();
+        const row = await d.prepare('SELECT id, sender, subject, body FROM mail WHERE id = ? AND owner = ? AND sender != owner AND sender != ?').bind(ids[0], me, MAIL_SYSTEM).first();
         if (!row) return json(404, {error: 'You can only report mail someone sent you.'}, cors);
         await d.batch([
             d.prepare('INSERT OR IGNORE INTO mail_reports (id, login, sender, created) VALUES (?, ?, ?, ?)').bind(row.id, me, row.sender, now),
@@ -3495,6 +3708,7 @@ const handleLiveStart = async (request, env, cors) => {
         const r = await rtc(env, 'POST', `/sessions/${s.sessionId}/tracks/new`, {sessionDescription: offer, tracks: named});
         await d.prepare('INSERT INTO live_streams (id, login, name, title, session, tracks, started, ping) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             .bind(id, me, user.displayName || user.login, title, s.sessionId, JSON.stringify(named.map(t => ({mid: t.mid, name: t.trackName}))), now, now).run();
+        await award(env, me, 'streamer');
         return json(200, {id, title, answer: r.sessionDescription}, cors);
     } catch (e) {
         return json(502, {error: 'Couldn\'t start the stream. Try again in a minute.'}, cors);
@@ -3551,6 +3765,10 @@ const handleLiveWatch = async (request, env, cors) => {
         const now = Date.now();
         await d.prepare('INSERT INTO live_viewers (session, stream, login, mids, started, ping) VALUES (?, ?, ?, ?, ?, ?)').bind(v.sessionId, s.id, me, JSON.stringify(mids), now, now).run();
         await liveAddGb(env, LIVE_GB_PER_MIN); // count the first minute straight away
+        if (s.login !== me) {
+            const seen = await d.prepare('SELECT COUNT(DISTINCT stream) AS n FROM live_viewers v JOIN live_streams l ON l.id = v.stream WHERE v.login = ? AND l.login != ?').bind(me, me).first();
+            if (seen.n >= 5) await award(env, me, 'watcher');
+        }
         return json(200, {session: v.sessionId, offer: r.sessionDescription, stream: liveOut(s, n.n + 1)}, cors);
     } catch (e) {
         return json(502, {error: 'Couldn\'t connect to the stream. Try again.'}, cors);
@@ -3746,6 +3964,7 @@ async function route (request, env) {
             if (path === '/mail/unread') return handleMailUnread(request, env, cors);
             if (path === '/mail/contacts') return handleMailContacts(request, env, cors);
             if (path === '/mail/check') return handleMailCheck(request, env, cors, url);
+            if (path === '/mail/pic') return handleMailPic(request, env, cors, url);
             if (path === '/ws/load') return handleWsLoad(request, env, cors);
             if (path === '/store/apps') return handleStoreApps(request, env, cors, base, url);
             const si = /^\/store\/img\/([a-z0-9]{4,20})\/([0-3])$/.exec(path);
@@ -3803,6 +4022,8 @@ async function route (request, env) {
         if (path === '/mail/send') return handleMailSend(request, env, cors);
         if (path === '/mail/draft') return handleMailDraft(request, env, cors);
         if (path === '/mail/action') return handleMailAction(request, env, cors);
+        if (path === '/mail/address') return handleMailAddress(request, env, cors);
+        if (path === '/mail/picture') return handleMailPicture(request, env, cors);
         if (path === '/sz/like') return handleSzLike(request, env, cors);
         if (path === '/sz/comment') return handleSzComment(request, env, cors);
         if (path === '/sz/report') return handleSzReport(request, env, cors);
