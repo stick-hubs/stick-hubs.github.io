@@ -15,7 +15,6 @@
     ['YouTube', 'youtube.html', 'Videos: trailers, gameplay and how things are made.', 'videos watch youtube tv'],
     ['Animation', 'animation.html', 'Animated films.', 'movies films cartoon animation watch'],
     ['Books', 'books.html', 'Books to read.', 'books read stories reading'],
-    ['Forum', 'forum.html', 'Updates, ideas, bugs and tips.', 'forum talk discuss help'],
     ['Community', 'community.html', 'Play with friends and share.', 'community friends share'],
     ['Friends', 'friends.html', 'Add friends and chat with them.', 'friends chat message'],
     ['Your account', 'account.html', 'Sign in and change your profile.', 'account sign in login profile settings'],
