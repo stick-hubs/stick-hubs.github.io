@@ -2726,11 +2726,21 @@ const szFetchImage = async url => {
 };
 
 // The robot: a picture model says whether a picture is fine for kids. If it isn't sure, or isn't working, the answer is no.
-const SZ_ROBOT_ASK = 'You check pictures for a website for children aged 8 to 14. Reply with exactly one word. ' +
-    'Reply SAFE only if the picture is clearly fine for children. Reply UNSAFE if it shows or suggests any of these: nudity or underwear, ' +
-    'sexual content, kissing, violence, blood or injuries, weapons, drugs, alcohol, smoking or vaping, gambling, scary or disturbing things, ' +
-    'hateful or extremist symbols, rude gestures, bad words, or personal information such as a phone number, an address or a school name.';
-const szRobot = async (env, bytes) => {
+// The robot's rules. Cartoons, stick figure animation and video games may show action (fights, swords, explosions)
+// as long as there's no blood. 13+ posts may also be a bit scary. Nudity, sex, gore, drugs and hate are never allowed.
+const SZ_ROBOT_KIDS = 'You check pictures for a website for children aged 8 to 14. Reply with exactly one word: SAFE or UNSAFE. ' +
+    'Cartoons, animation, stick figure animation and video game pictures are SAFE even when they show action like fighting, ' +
+    'swords, cartoon guns or explosions, as long as there is no blood or injuries. ' +
+    'Reply UNSAFE if it shows: nudity or underwear, sexual content, kissing, blood, injuries or gore, real weapons or real violence, ' +
+    'drugs, alcohol, smoking or vaping, gambling, horror or disturbing things, hateful or extremist symbols, rude gestures, bad words, ' +
+    'or personal information such as a phone number, an address or a school name. Otherwise reply SAFE.';
+const SZ_ROBOT_TEEN = 'You check pictures for a website for teenagers aged 13 and older. Reply with exactly one word: SAFE or UNSAFE. ' +
+    'Cartoons, animation, stick figure animation, video games, action, fighting, cartoon or toy weapons and mildly scary things are SAFE. ' +
+    'Reply UNSAFE if it shows: nudity or underwear, sexual content, gore, real blood or real injuries, real weapons pointed at people, ' +
+    'drugs, alcohol, smoking or vaping, gambling, hateful or extremist symbols, rude gestures, bad words, ' +
+    'or personal information such as a phone number, an address or a school name. Otherwise reply SAFE.';
+const szRobot = async (env, bytes, teen) => {
+    const SZ_ROBOT_ASK = teen ? SZ_ROBOT_TEEN : SZ_ROBOT_KIDS;
     if (!env.AI) return {ok: false, why: 'The picture-checking robot isn\'t switched on yet.'};
     const image = Array.from(bytes);
     const answer = async () => {
@@ -2813,8 +2823,8 @@ const handleSzPost = async (request, env, cors) => {
     if (kind === 'image') {
         const img = await szFetchImage(String(body.url || ''));
         if (img.error) return json(400, {error: img.error}, cors);
-        const robot = await szRobot(env, img.bytes);
-        if (!robot.ok) return json(400, {error: robot.why, robot: true}, cors);
+        const robot = await szRobot(env, img.bytes, teen);
+        if (!robot.ok) return json(400, {error: robot.why + (!teen && szTeenOk(c.user) ? ' If it\'s fine for older kids, tick "For 13+" and try again.' : ''), robot: true}, cors);
         link = img.url; thumb = img.url;
     } else if (kind === 'video') {
         const id = swissYouTube(String(body.url || '').trim());
@@ -2829,8 +2839,11 @@ const handleSzPost = async (request, env, cors) => {
         thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
         const img = await szFetchImage(thumb);
         if (img.error) return json(400, {error: 'Schwätzli couldn\'t check that video\'s picture.'}, cors);
-        const robot = await szRobot(env, img.bytes);
-        if (!robot.ok) return json(400, {error: 'Schwätzli\'s robot thinks this video isn\'t right for Stick Hubs. Try another one.', robot: true}, cors);
+        const robot = await szRobot(env, img.bytes, teen);
+        if (!robot.ok) {
+            const tip = !teen && szTeenOk(c.user) ? ' If it\'s fine for older kids, tick "For 13+" and try again.' : ' Try another one.';
+            return json(400, {error: 'Schwätzli\'s robot thinks this video isn\'t right for Stick Hubs.' + tip, robot: true}, cors);
+        }
         link = `https://www.youtube.com/watch?v=${id}`;
         if (!finalTitle) finalTitle = cleanText(info.title, 100);
     }
