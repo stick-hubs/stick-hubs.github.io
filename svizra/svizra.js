@@ -2151,6 +2151,13 @@ return (async function (__rt) {
       if (st.clip) {
         return true;
       }
+      let op = sv(st.r["opacity"]).trim();
+      if ((((op === "0") || (op === "0%")) || (op === "0.0"))) {
+        return true;
+      }
+      if (((sv(st.r["width"]).trim() === "100%") && (sv(st.r["height"]).trim() === "100%"))) {
+        return true;
+      }
       let w = px(st.r["width"], st, VW);
       let h = px(st.r["height"], st, VH);
       if (((((!nan(w)) && (w <= 1))) && (((!nan(h)) && (h <= 1))))) {

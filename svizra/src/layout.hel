@@ -40,6 +40,10 @@ fn gone(n: Node) -> bool {
   if n.tag == "input" and n.attr("type").lower() == "hidden" { return true }
   if st.pos == "absolute" or st.pos == "fixed" {
     if st.clip { return true }
+    // see-through boxes laid over something else (like the tick boxes that open menus)
+    let op = sv(st.r["opacity"]).trim()
+    if op == "0" or op == "0%" or op == "0.0" { return true }
+    if sv(st.r["width"]).trim() == "100%" and sv(st.r["height"]).trim() == "100%" { return true }
     let w = px(st.r["width"], st, VW)
     let h = px(st.r["height"], st, VH)
     if (not nan(w) and w <= 1) and (not nan(h) and h <= 1) { return true }
