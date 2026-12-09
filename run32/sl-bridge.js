@@ -1,4 +1,6 @@
-/* Helvetic Script in BluePixel: runs each sprite's Helvetic Script (or JavaScript) code on the BluePixel / Scratch engine.
+/* Helvetic Script in BluePixel: runs each sprite's Helvetic Script, JavaScript, Python or HTML code on the BluePixel / Scratch engine.
+   Python runs in the browser with Pyodide (downloaded from stick-hubs.github.io/python/ the first time a project uses Python).
+   HTML runs in a sandboxed box on top of the stage.
    Works in the BluePixel editor and in the game player.
      Run32Bridge.install(vm, {onLog(entry), onState(running)})
      Run32Bridge.getCode(target) / setCode(target, code, lang)
@@ -7,7 +9,7 @@
   'use strict';
   var Run32 = root.Run32 || (typeof require !== 'undefined' ? require('./runtime.js') : null);
   var COMMENT_ID = 'stick-lab-run32-code';
-  var HEADER = /^#(run32|js)\n/;
+  var HEADER = /^#(run32|js|py|html)\n/;
 
   // ---------------------------------------------------------------- where code lives
   // Saving a project renames comment ids, so the code comment is found by its first line (#run32 or #js).
@@ -38,6 +40,231 @@
     if (target.runtime) target.runtime.emitProjectChanged && target.runtime.emitProjectChanged();
   }
   function hasCode(target) { var c = getCode(target); return !!c.code.trim(); }
+
+  // ---------------------------------------------------------------- Python (Pyodide)
+  var PY_HOME = 'https://stick-hubs.github.io/python/';
+  var PY_PRELUDE = `# BluePixel Python: turns a sprite's Python into async code that can wait without freezing the game.
+import ast, inspect, sys, time
+
+ASYNC_NAMES = {'wait', 'next_frame', 'nextFrame', 'ask', 'input'}
+ASYNC_METHODS = {'glide', 'say', 'think', 'play_until_done', 'playUntilDone'}
+
+def _has_yield(fn):
+    for n in ast.walk(fn):
+        if isinstance(n, (ast.Yield, ast.YieldFrom)) and n is not fn:
+            return True
+    return False
+
+class _Find(ast.NodeVisitor):
+    def __init__(self):
+        self.funcs, self.methods = set(), set()
+        self.cls = 0
+    def visit_ClassDef(self, node):
+        self.cls += 1
+        self.generic_visit(node)
+        self.cls -= 1
+    def visit_FunctionDef(self, node):
+        if not _has_yield(node) and not (node.name.startswith('__') and node.name.endswith('__')):
+            (self.methods if self.cls else self.funcs).add(node.name)
+        saved, self.cls = self.cls, 0
+        self.generic_visit(node)
+        self.cls = saved
+
+class _Async(ast.NodeTransformer):
+    def __init__(self, funcs, methods):
+        self.funcs, self.methods = funcs, methods
+        self.sync = 0   # inside a lambda, a generator or a __dunder__ method: no await there
+    def _await(self, node):
+        new = ast.Await(value=node)
+        return ast.copy_location(new, node)
+    def visit_Lambda(self, node):
+        return node
+    def visit_FunctionDef(self, node):
+        keep = _has_yield(node) or (node.name.startswith('__') and node.name.endswith('__'))
+        if keep:
+            self.sync += 1
+            self.generic_visit(node)
+            self.sync -= 1
+            return node
+        saved, self.sync = self.sync, 0
+        self.generic_visit(node)
+        self.sync = saved
+        fields = {f: getattr(node, f) for f in node._fields if hasattr(node, f)}
+        new = ast.AsyncFunctionDef(**fields)
+        return ast.copy_location(new, node)
+    def _loop(self, node):
+        self.generic_visit(node)
+        if self.sync:
+            return node
+        forever = isinstance(node, ast.While) and isinstance(node.test, ast.Constant) and bool(node.test.value)
+        call = ast.Call(func=ast.Name(id='_frame' if forever else '_tick', ctx=ast.Load()), args=[], keywords=[])
+        stmt = ast.Expr(value=ast.Await(value=call))
+        ast.copy_location(stmt, node.body[0] if node.body else node)
+        ast.fix_missing_locations(stmt)
+        node.body = [stmt] + node.body
+        return node
+    visit_While = _loop
+    visit_For = _loop
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if self.sync:
+            return node
+        f = node.func
+        if isinstance(f, ast.Name) and (f.id in self.funcs or f.id in ASYNC_NAMES):
+            return self._await(node)
+        if isinstance(f, ast.Attribute) and (f.attr in ASYNC_METHODS or f.attr in self.methods):
+            return self._await(node)
+        return node
+
+_cache = {}
+def prepare(src):
+    code = _cache.get(src)
+    if code is None:
+        tree = ast.parse(src, '<code>')
+        find = _Find(); find.visit(tree)
+        tree = _Async(find.funcs, find.methods).visit(tree)
+        ast.fix_missing_locations(tree)
+        code = compile(tree, '<code>', 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+        if len(_cache) > 40:
+            _cache.clear()
+        _cache[src] = code
+    return code
+
+def check(src):
+    # a syntax check for the editor: [] if fine, or [line, column, message]
+    try:
+        ast.parse(src, '<code>')
+        return []
+    except SyntaxError as e:
+        return [e.lineno or 1, e.offset or 1, e.msg or 'Syntax error']
+
+async def run(src, ns):
+    code = prepare(src)
+    r = eval(code, ns)
+    if inspect.iscoroutine(r):
+        await r
+
+def where(e):
+    # the line in the sprite's code where a Python error happened
+    tb = e.__traceback__
+    line = 0
+    while tb:
+        if tb.tb_frame.f_code.co_filename == '<code>':
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    if not line and isinstance(e, SyntaxError) and e.filename == '<code>':
+        line = e.lineno or 0
+    return line
+
+def explain(e):
+    name = type(e).__name__
+    msg = str(e)
+    if isinstance(e, SyntaxError):
+        return 'SyntaxError: ' + (e.msg or msg)
+    return name + (': ' + msg if msg else '')
+
+# the names every sprite's Python gets (filled in from JavaScript)
+SPRITE_PRELUDE = '''
+def print(*a, sep=" ", end=""):
+    _print(sep.join(str(x) for x in a))
+async def _tick():
+    if _tick_js():
+        await _sleep0()
+def on(event, *args):
+    if args and callable(args[-1]):
+        _register(event, list(args[:-1]), args[-1])
+        return args[-1]
+    def deco(fn):
+        _register(event, list(args), fn)
+        return fn
+    return deco
+def every(secs, fn=None):
+    if fn is not None:
+        _every(secs, fn); return fn
+    def deco(f):
+        _every(secs, f); return f
+    return deco
+def after(secs, fn=None):
+    if fn is not None:
+        _after(secs, fn); return fn
+    def deco(f):
+        _after(secs, f); return f
+    return deco
+'''
+`;
+  var pyReady = null, pyLoaded = false, pyState = null;
+  function loadPython() {
+    if (pyReady) return pyReady;
+    pyReady = new Promise(function (ok, fail) {
+      if (root.loadPyodide) return ok();
+      var s = document.createElement('script');
+      s.src = PY_HOME + 'pyodide.js';
+      s.onload = ok;
+      s.onerror = function () { fail(new Error('Couldn\'t download Python. Check the internet connection and press Run again.')); };
+      document.head.appendChild(s);
+    }).then(function () {
+      return root.loadPyodide({ indexURL: PY_HOME, stdout: function () {}, stderr: function () {} });
+    }).then(function (py) {
+      py.FS.writeFile('/home/pyodide/_bp.py', PY_PRELUDE);
+      pyLoaded = true;
+      pyState = { py: py, bp: py.pyimport('_bp') };
+      return pyState;
+    });
+    pyReady.catch(function () { pyReady = null; });
+    return pyReady;
+  }
+  // syntax check for the editor (only once Python has loaded): null, [] when fine, or [line, column, message]
+  function pyCheck(code) {
+    if (!pyState) return null;
+    try {
+      var r = pyState.bp.check(code);
+      var a = r && r.toJs ? r.toJs() : r;
+      if (r && r.destroy) r.destroy();
+      return a;
+    } catch (e) { return null; }
+  }
+  // a Python error as {message, line}
+  function pyError(e) {
+    var text = String((e && e.message) || e);
+    var line = 0, m, re = /File "<code>", line (\d+)/g;
+    while ((m = re.exec(text))) line = +m[1];
+    var lines = text.split('\n').filter(function (l) { return l.trim(); });
+    var msg = lines.length ? lines[lines.length - 1].trim() : text;
+    if (/^Error: Stopped$|\bStopped$/.test(msg)) msg = 'Stopped';
+    var hint = /^NameError: name '(\w+)'/.exec(msg);
+    if (hint) msg += ' (check the spelling, or make it before you use it)';
+    if (/^IndentationError|^TabError/.test(msg)) msg += ' (the spaces at the start of the line don\'t line up)';
+    var err = new Error(msg);
+    err.pyLine = line;
+    return err;
+  }
+  // sprites in Python: my_name works as well as myName, and waiting methods can always be awaited
+  var PY_WAITS = { glide: 1, say: 1, think: 1, playUntilDone: 1 };
+  function camel(k) { return typeof k === 'string' && k.indexOf('_') > 0 ? k.replace(/_([a-z])/g, function (x, c) { return c.toUpperCase(); }) : k; }
+  function pyWrap(w) {
+    if (!w || typeof w !== 'object') return w;
+    if (w.__py) return w.__py;
+    var p = new Proxy(w, {
+      get: function (o, k) {
+        if (k === '__target' || typeof k === 'symbol') return o[k];
+        var kk = k in o ? k : camel(k), v = o[kk];
+        if (typeof v !== 'function') return v;
+        if (PY_WAITS[kk]) return function () { return Promise.resolve(v.apply(o, arguments)); };
+        if (kk === 'clone') return function () { return pyWrap(v.apply(o, arguments)); };
+        return function () { return v.apply(o, arguments); };
+      },
+      set: function (o, k, v) { o[k in o ? k : camel(k)] = v; return true; },
+      has: function (o, k) { return k in o || camel(k) in o; }
+    });
+    Object.defineProperty(w, '__py', { value: p, enumerable: false });
+    return p;
+  }
+
+  // ---------------------------------------------------------------- HTML: a sandboxed page on top of the stage
+  function htmlPage(code) {
+    if (/^\s*(<!doctype|<html)/i.test(code)) return code;
+    return '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style></head><body>' + code + '</body></html>';
+  }
 
   // ---------------------------------------------------------------- the API for sprites
   var KEY_NAMES = { left: 'left arrow', right: 'right arrow', up: 'up arrow', down: 'down arrow', space: 'space', enter: 'enter' };
@@ -283,6 +510,7 @@
   Bridge.prototype.check = function (target) {
     var c = getCode(target);
     if (c.lang === 'js') { try { new Function('return (async function(){\n' + c.code + '\n})'); return { ok: true, errors: [], warnings: [] }; } catch (e) { return { ok: false, errors: [{ line: 0, col: 0, message: e.message, hint: '' }], warnings: [] }; } }
+    if (c.lang === 'py' || c.lang === 'html') return { ok: true, errors: [], warnings: [] };
     return Run32.compile(c.code, { globals: Bridge.globals, selfType: 'any' });
   };
 
@@ -291,6 +519,8 @@
     if (!c.code.trim()) return null;
     var api = this.api(target), me = wrap(target, this);
     var onError = function (e) { self.log({ kind: 'error', target: name, line: e.line, message: e.message }); };
+    if (c.lang === 'py') return this.startPython(target, isClone, c.code, me, api, onError);
+    if (c.lang === 'html') return isClone ? null : this.startHtml(target, c.code);
     var run;
     if (c.lang === 'js') {
       // plain JavaScript: the same things are there as names (self, key, sprite, on, …)
@@ -320,6 +550,106 @@
     var prog = { target: target, run: run, me: me, clone: !!isClone };
     this.programs.push(prog);
     if (isClone) run.rt.fire('cloned'); else run.rt.fire('start');
+    return prog;
+  };
+
+  // Python: every sprite (and clone) gets its own names, and runs in the shared Python
+  Bridge.prototype.startPython = function (target, isClone, code, me, api, onError) {
+    var self = this, name = target.getName();
+    var rt32 = Run32.makeRuntime({
+      self: me, api: api,
+      print: function (s) { self.log({ kind: 'print', target: name, message: s }); },
+      onError: function (e) { if (e && e.message === 'Stopped') return; onError({ message: e.message, line: e.pyLine || 0 }); }
+    });
+    var prog = { target: target, run: { ok: true, rt: rt32 }, me: me, clone: !!isClone };
+    this.programs.push(prog);
+    if (!pyLoaded) this.log({ kind: 'print', target: name, message: 'Starting Python... (the first time takes a few seconds)' });
+    var started = false;
+    var go = function () {
+      if (started || rt32.stopped) return;
+      started = true;
+      rt32.fire(isClone ? 'cloned' : 'start');
+    };
+    var lastYield = Date.now();
+    var keep = function (fn) {
+      var f = fn.copy ? fn.copy() : fn;
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        return Promise.resolve().then(function () { return f.apply(null, args); }).catch(function (e) { throw pyError(e); });
+      };
+    };
+    var spriteFn = function (n) { return pyWrap(api.sprite(n)); };
+    loadPython().then(function (P) {
+      if (rt32.stopped || self.programs.indexOf(prog) < 0) return;
+      var ns = P.py.globals.get('dict')();
+      var put = function (k, v) { ns.set(k, v); var snake = k.replace(/[A-Z]/g, function (c) { return '_' + c.toLowerCase(); }); if (snake !== k) ns.set(snake, v); };
+      put('self', pyWrap(me));
+      put('me', pyWrap(me));
+      Object.keys(Bridge.globals).forEach(function (k) {
+        if (k === 'sprite') put(k, spriteFn);
+        else if (k === 'stage') put(k, pyWrap(api.stage));
+        else if (k === 'nextFrame') put(k, function () { go(); return api.nextFrame(); });
+        else put(k, api[k]);
+      });
+      put('wait', function (s) { go(); return rt32.wait(s); });
+      put('ask', function (q) { go(); return self.ask(target, q); });
+      put('input', function (q) { go(); return self.ask(target, q == null ? '' : q); });
+      put('_print', function (s) { rt32.print(s); });
+      put('_register', function (ev, args, fn) { rt32.on(String(ev), args && args.toJs ? args.toJs() : [], keep(fn), me); });
+      put('_every', function (secs, fn) { rt32.every(secs, keep(fn)); });
+      put('_after', function (secs, fn) { rt32.after(secs, keep(fn)); });
+      put('_frame', function () { go(); if (rt32.stopped) return Promise.reject(new Error('Stopped')); return api.nextFrame(); });
+      put('_tick_js', function () {
+        if (rt32.stopped) throw new Error('Stopped');
+        if (Date.now() - lastYield > 40) { lastYield = Date.now(); go(); return true; }
+        return false;
+      });
+      put('_sleep0', function () { return new Promise(function (ok) { setTimeout(ok, 0); }); });
+      P.py.runPython(P.bp.SPRITE_PRELUDE, { globals: ns });
+      return P.bp.run(code, ns).then(go, function (e) {
+        var err = pyError(e);
+        if (!rt32.stopped && err.message !== 'Stopped') onError({ message: err.message, line: err.pyLine });
+      });
+    }).catch(function (e) { onError({ message: e.message, line: 0 }); });
+    return prog;
+  };
+
+  // HTML: the page fills the stage while the game runs (scripts work, but it can't reach Stick Hubs accounts)
+  Bridge.prototype.startHtml = function (target, code) {
+    var rt = this.rt, rt32 = Run32.makeRuntime({});
+    var canvas = rt.renderer && rt.renderer.canvas;
+    var prog = { target: target, run: { ok: true, rt: rt32 }, me: wrap(target, this), clone: false };
+    this.programs.push(prog);
+    if (!canvas || typeof document === 'undefined' || !canvas.parentElement) return prog;
+    var parent = canvas.parentElement;
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    var f = document.createElement('iframe');
+    f.className = 'sl-html-game';
+    f.title = target.getName() + ' (HTML)';
+    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-modals');
+    f.setAttribute('allow', 'autoplay; fullscreen; gamepad');
+    f.style.cssText = 'position:absolute;border:0;margin:0;padding:0;z-index:5;background:#fff;';
+    f.srcdoc = htmlPage(code);
+    var place = function () {
+      var r = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect();
+      f.style.left = (r.left - pr.left + parent.scrollLeft) + 'px';
+      f.style.top = (r.top - pr.top + parent.scrollTop) + 'px';
+      f.style.width = r.width + 'px';
+      f.style.height = r.height + 'px';
+    };
+    parent.appendChild(f);
+    place();
+    var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    if (ro) ro.observe(canvas);
+    var tick = setInterval(place, 500);
+    setTimeout(function () { try { f.focus(); } catch (e) { /* ignore */ } }, 60);
+    var stop = rt32.stop;
+    rt32.stop = function () {
+      stop();
+      if (ro) ro.disconnect();
+      clearInterval(tick);
+      if (f.parentNode) f.parentNode.removeChild(f);
+    };
     return prog;
   };
 
@@ -443,6 +773,8 @@
     getCode: getCode,
     setCode: setCode,
     hasCode: hasCode,
+    loadPython: loadPython,
+    pyCheck: pyCheck,
     COMMENT_ID: COMMENT_ID,
     globals: Bridge.globals
   };
