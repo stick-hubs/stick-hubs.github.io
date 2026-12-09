@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spelling Bee · Helvetic Software</title>
+<meta name="description" content="Spelling Bee by Helvetic Software: hear a word, spell it, and practise for your next spelling contest.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root { --blue: #1d4f91; --link: #0b5cad; --line: #c3d1e2; --soft: #f3f7fc; --muted: #5a6573; --honey: #f4b400;
+  --body: Verdana, Tahoma, "Segoe UI", sans-serif; --display: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: #d5dfeb linear-gradient(180deg, #b9cbe0 0, #d5dfeb 260px) no-repeat; min-height: 100%; }
+body { margin: 0; color: #222; font: 14px/1.55 var(--body); padding: 14px 10px 24px; }
+a { color: var(--link); }
+button, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.frame { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid #9fb2c9; box-shadow: 0 2px 6px rgba(40, 70, 110, .18); }
+.top { display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap;
+  background: linear-gradient(180deg, #fffdf2, #fff6d6); border-bottom: 1px solid #e8d48a; }
+.logo { display: flex; flex-direction: column; align-items: center; text-decoration: none; }
+.logo small { font: italic 11px var(--body); color: #6a5a20; margin-top: 2px; }
+.title b { display: block; font: bold 32px/1 var(--display); color: #8a5a00; text-shadow: 0 1px 0 #fff; }
+.title span { font-size: 13px; color: #6a5a20; }
+.top .xp { margin-left: auto; font-size: 12px; color: #6a5a20; text-align: right; }
+.nav { display: flex; flex-wrap: wrap; padding: 6px 12px; background: linear-gradient(180deg, #f4f8fd, #d9e5f3); border-bottom: 1px solid #a9bcd3; }
+.nav a { padding: 0 10px; font: bold 12px/1.5 var(--body); letter-spacing: .5px; text-transform: uppercase; color: var(--blue); text-decoration: none; border-left: 1px solid #9fb2c9; }
+.nav a:first-child { border-left: 0; }
+.nav a:hover { color: #d2691e; text-decoration: underline; }
+main { padding: 20px 24px 28px; }
+h2 { font: bold 20px var(--display); color: var(--blue); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+
+/* Aero buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 14px; border-radius: 3px; cursor: pointer; white-space: nowrap;
+  background: linear-gradient(180deg, #fdfdfd 0, #eef2f7 49%, #dde4ee 50%, #e9eef5 100%); border: 1px solid #8e9fb5; box-shadow: inset 0 1px 0 #fff; color: #1b2a3d; }
+.btn:hover { background: linear-gradient(180deg, #f3faff 0, #dcefff 49%, #bfe0fb 50%, #d6ecfd 100%); border-color: #3c7fb1; }
+.btn:active { background: linear-gradient(180deg, #c4e2f9, #a7d3f5); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.gold { font-weight: bold; color: #3d2600; background: linear-gradient(180deg, #fff2a8 0, #ffd34d 49%, #f4b400 50%, #ffc928 100%); border-color: #a87400; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+.btn.gold:hover { background: linear-gradient(180deg, #fff7c4 0, #ffdd70 49%, #ffc21a 50%, #ffd447 100%); }
+.btn.big { font-size: 17px; padding: 11px 22px; }
+.btn:focus-visible { outline: 2px solid #3c7fb1; outline-offset: 2px; }
+
+/* home */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mode { border: 1px solid var(--line); border-radius: 6px; padding: 16px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+.mode h3 { margin: 0; font: bold 17px var(--display); color: var(--blue); display: flex; align-items: center; gap: 8px; }
+.mode p { margin: 0; color: #333; font-size: 13px; }
+.mode .go { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.levels { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+.mode textarea { width: 100%; min-height: 70px; border: 1px solid #a9bcd3; border-radius: 3px; padding: 6px 8px; resize: vertical; font-size: 13px; }
+.best { margin-top: 18px; padding: 10px 14px; border-radius: 4px; background: #fffbe6; border: 1px solid #ead08a; font-size: 13px; }
+.tips { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+/* playing */
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.bar .sp { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); font-size: 13px; }
+.lives { display: inline-flex; gap: 2px; }
+.lives .off { opacity: .2; filter: grayscale(1); }
+.stage { text-align: center; padding: 18px 10px 8px; border-radius: 8px; background: linear-gradient(180deg, #fffdf2, #fff3c4); border: 1px solid #ead08a; }
+.say { display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 120px; border-radius: 50%; cursor: pointer; border: 2px solid #a87400;
+  background: radial-gradient(circle at 50% 30%, #fff7c4, #ffd34d 55%, #e09c00); box-shadow: 0 4px 12px rgba(160, 110, 0, .35), inset 0 2px 0 rgba(255,255,255,.7); }
+.say:hover { filter: brightness(1.05); }
+.say:active { transform: translateY(1px); }
+.stage .help { margin: 12px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.clue { min-height: 24px; margin: 12px auto 0; max-width: 560px; font-size: 15px; color: #3d2600; }
+.answer { display: flex; gap: 8px; max-width: 520px; margin: 18px auto 0; }
+.answer input { flex: 1; min-width: 0; font-size: 24px; padding: 8px 12px; border: 2px solid #a9bcd3; border-radius: 4px; text-align: center; letter-spacing: 2px; }
+.answer input:focus { outline: none; border-color: #3c7fb1; box-shadow: 0 0 0 3px #cfe3fa; }
+.result { max-width: 560px; margin: 16px auto 0; padding: 12px 14px; border-radius: 6px; text-align: center; font-size: 15px; }
+.result.ok { background: #effbe9; border: 1px solid #9fd08c; color: #1f5f12; }
+.result.no { background: #fdeceb; border: 1px solid #e3a093; color: #8a1d12; }
+.result .word { display: inline-flex; gap: 3px; margin-top: 6px; }
+.result .word span { display: inline-block; min-width: 26px; padding: 2px 0; font: bold 20px var(--display); border-radius: 3px; background: #fff; border: 1px solid #ccd; }
+.result .word span.bad { background: #ffd8d2; border-color: #e3a093; }
+.next { margin-top: 12px; }
+.note { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+
+/* end */
+.score { text-align: center; padding: 10px 0 6px; }
+.score b { display: block; font: bold 44px/1.1 var(--display); color: #8a5a00; }
+.missed { margin: 14px auto 0; max-width: 520px; border-collapse: collapse; width: 100%; font-size: 13px; }
+.missed th, .missed td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.missed td.w { font-weight: bold; color: #1f5f12; }
+.missed td.y { color: #8a1d12; text-decoration: line-through; }
+.endbtns { display: flex; justify-content: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.xpnote { text-align: center; margin-top: 10px; font-weight: bold; color: #1f5f12; }
+.bottom { max-width: 900px; margin: 8px auto 0; font-size: 11px; color: #4a5a70; text-align: center; }
+
+@media (max-width: 720px) {
+  body { padding: 0; }
+  .frame { border: 0; }
+  .modes { grid-template-columns: 1fr; }
+  main { padding: 16px; }
+  .title b { font-size: 26px; }
+  .top .xp { margin-left: 0; text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="top">
+    <a class="logo" href="./" aria-label="Spelling Bee home">
+      <svg width="78" height="78" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <radialGradient id="hx" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#fff7c4"/><stop offset=".6" stop-color="#ffd34d"/><stop offset="1" stop-color="#e09c00"/></radialGradient>
+          <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f0a800"/></linearGradient>
+          <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#bfe3ff" stop-opacity=".75"/></linearGradient>
+          <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path d="M32 3 L57 17.5 V46.5 L32 61 L7 46.5 V17.5 Z" fill="url(#hx)" stroke="#a87400" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M32 6 L54 19 V28 C40 22 24 22 10 28 V19 Z" fill="url(#sh)"/>
+        <ellipse cx="24" cy="25" rx="8" ry="6" fill="url(#wg)" stroke="#5b8fc4" stroke-width="1.2" transform="rotate(-25 24 25)"/>
+        <ellipse cx="38" cy="23" rx="8" ry="6" fill="url(#wg)" stroke="#5b8fc4" stroke-width="1.2" transform="rotate(20 38 23)"/>
+        <ellipse cx="31" cy="37" rx="13" ry="10" fill="url(#bd)" stroke="#5a3a00" stroke-width="1.8"/>
+        <path d="M26 28.5 C24 33 24 41 26 45.5 M33 27.5 C31 32 31 42 33 47" stroke="#3a2600" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <circle cx="43" cy="35" r="5.2" fill="#3a2600"/>
+        <circle cx="44.6" cy="33.6" r="1.4" fill="#fff"/>
+        <path d="M45 30 C47 25 50 24 51 24 M42 30 C43 25 45 23 46 23" stroke="#3a2600" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <path d="M18 37 L14 38 L18 39.5 Z" fill="#3a2600"/>
+        <ellipse cx="29" cy="32" rx="7" ry="2.2" fill="#fff" opacity=".55"/>
+      </svg>
+      <small>by Helvetic Software</small>
+    </a>
+    <div class="title"><b>Spelling Bee</b><span>Hear the word. Spell it. Be the champion!</span></div>
+    <div class="xp" id="xpline"></div>
+  </header>
+  <nav class="nav"><a href="./">Spelling Bee</a><a href="https://stickhubs-webstore.github.io/">Web Store</a><a href="../">Stick Hubs</a></nav>
+  <main id="main"></main>
+</div>
+<p class="bottom">Spelling Bee by Helvetic Software, part of <a href="../">Stick Hubs</a>. The words are read aloud by your browser's voice.</p>
+<script src="../w7icons.js"></script>
+<script src="../account.js"></script>
+<script src="words.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var main = $('main');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  function ic(n, s) { return window.W7 ? W7.svg(n, s || 16) : ''; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['champion', 'Champion']];
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('bee-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('bee-' + k, JSON.stringify(v)); } catch (e) { /* storage off */ } }
+  };
+
+  // ---- the voice
+  var canSpeak = 'speechSynthesis' in window;
+  var voice = null;
+  function pickVoice() {
+    if (!canSpeak) return;
+    var list = speechSynthesis.getVoices().filter(function (v) { return /^en[-_]/i.test(v.lang); });
+    var want = store.get('accent', 'en-US');
+    voice = list.filter(function (v) { return v.lang.replace('_', '-') === want && /google|natural|samantha|daniel|aria|jenny/i.test(v.name); })[0] ||
+      list.filter(function (v) { return v.lang.replace('_', '-') === want; })[0] || list[0] || null;
+  }
+  if (canSpeak) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(text, rate) {
+    if (!canSpeak) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : store.get('accent', 'en-US');
+    u.rate = rate || 0.85;
+    speechSynthesis.speak(u);
+  }
+  function spellOut(word) { speak(word.split('').join(', '), 0.7); }
+
+  // ---- XP from Stick Hubs (only when signed in)
+  function xpLine() {
+    var me = window.SH && SH.cached && SH.cached();
+    $('xpline').innerHTML = me ? 'Signed in as <b>' + esc(me.displayName || me.login) + '</b><br>Win a Contest round for +5 XP' :
+      '<a href="#" id="signin">Sign in to Stick Hubs</a><br>to earn XP for wins';
+    var s = $('signin');
+    if (s) s.onclick = function (e) { e.preventDefault(); if (window.SH) SH.signIn(); };
+  }
+
+  // ---- home
+  function home() {
+    if (canSpeak) speechSynthesis.cancel();
+    var best = store.get('best', {});
+    main.innerHTML =
+      '<h2>' + ic('trophy', 24) + 'Pick how to play</h2>' +
+      '<div class="modes">' +
+      '<section class="mode"><h3>' + ic('book', 22) + 'Practice</h3><p>10 words from one level. Ask for the meaning or a sentence as many times as you like.</p>' +
+      '<div class="levels">' + LEVELS.map(function (l) { return '<button class="btn" data-level="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div></section>' +
+      '<section class="mode"><h3>' + ic('star', 22) + 'Contest</h3><p>Like a real spelling bee. The words get harder and harder. Three mistakes and you\'re out. How far can you go?</p>' +
+      '<div class="go"><button class="btn gold big" id="contest" style="width:100%">Start the contest</button></div></section>' +
+      '<section class="mode"><h3>' + ic('news', 22) + 'My words</h3><p>Got a word list for a contest at school? Type or paste it here, one word per line.</p>' +
+      '<textarea id="mine" placeholder="necessary&#10;beautiful&#10;Wednesday">' + esc(store.get('mine', '')) + '</textarea>' +
+      '<div class="go"><button class="btn" id="mygo">Practise my words</button></div></section>' +
+      '</div>' +
+      '<div class="best">' + ic('trophy', 16) + ' <b>Your best contest:</b> ' + (best.contest ? best.contest + ' words right' : 'not played yet') +
+      ' &nbsp;·&nbsp; Accent: <select id="accent"><option value="en-US">American</option><option value="en-GB">British</option></select></div>' +
+      (canSpeak ? '' : '<p class="best" style="background:#fdeceb;border-color:#e3a093">This browser can\'t read words aloud. Try Chrome, Edge or Safari, and turn your sound on.</p>') +
+      '<p class="tips"><b>How it works:</b> press the big yellow button to hear the word, then type how it\'s spelled and press Enter. Just like at a real spelling bee, you can ask for the meaning, a sentence, or the part of speech.</p>';
+    main.querySelectorAll('[data-level]').forEach(function (b) {
+      b.onclick = function () { start({mode: 'practice', level: b.getAttribute('data-level'), words: shuffle(BEE_WORDS[b.getAttribute('data-level')]).slice(0, 10)}); };
+    });
+    $('contest').onclick = function () {
+      // 4 easy, then medium, hard and champion words, mixed within each level
+      var list = shuffle(BEE_WORDS.easy).slice(0, 4).concat(shuffle(BEE_WORDS.medium).slice(0, 8), shuffle(BEE_WORDS.hard).slice(0, 12), shuffle(BEE_WORDS.champion));
+      start({mode: 'contest', words: list, lives: 3});
+    };
+    $('mygo').onclick = function () {
+      var text = $('mine').value;
+      store.set('mine', text);
+      var words = text.split(/[\n,;]+/).map(function (w) { return w.trim(); }).filter(function (w) { return /^[A-Za-z][A-Za-z' -]{0,40}$/.test(w); });
+      if (!words.length) { alert('Type some words first, one per line.'); return; }
+      var all = [].concat(BEE_WORDS.easy, BEE_WORDS.medium, BEE_WORDS.hard, BEE_WORDS.champion);
+      var list = shuffle(words).map(function (w) {
+        var known = all.filter(function (x) { return x[0].toLowerCase() === w.toLowerCase(); })[0];
+        return known || [w, '', '', ''];
+      });
+      start({mode: 'mine', words: list});
+    };
+    var acc = $('accent');
+    acc.value = store.get('accent', 'en-US');
+    acc.onchange = function () { store.set('accent', acc.value); pickVoice(); speak('Hello! Ready to spell?'); };
+  }
+
+  // ---- a round
+  var g = null;
+  function start(o) {
+    g = {mode: o.mode, level: o.level, words: o.words, i: 0, right: 0, wrong: [], lives: o.lives || 0, streak: 0};
+    ask();
+  }
+  function hide(sentence, word) {
+    return esc(sentence).replace(new RegExp(word.replace(/[^A-Za-z]/g, '.'), 'gi'), '_____');
+  }
+  function ask() {
+    var w = g.words[g.i];
+    var total = g.mode === 'contest' ? '' : ' of ' + g.words.length;
+    var lives = g.mode === 'contest' ? '<span class="pill">Lives <span class="lives">' + [0, 1, 2].map(function (k) { return '<span class="' + (k < g.lives ? '' : 'off') + '">' + ic('health', 16) + '</span>'; }).join('') + '</span></span>' : '';
+    var lvl = g.mode === 'contest' ? (g.i < 4 ? 'Easy' : g.i < 12 ? 'Medium' : g.i < 24 ? 'Hard' : 'Champion') : g.mode === 'practice' ? LEVELS.filter(function (l) { return l[0] === g.level; })[0][1] : 'My words';
+    main.innerHTML =
+      '<div class="bar"><span class="pill">' + ic('news', 14) + 'Word ' + (g.i + 1) + total + '</span><span class="pill">' + ic('star', 14) + lvl + '</span>' + lives +
+      '<span class="sp"></span><span class="pill">' + ic('check', 14) + g.right + ' right</span><button class="btn" id="quit">Stop</button></div>' +
+      '<div class="stage">' +
+      '<button class="say" id="say" title="Hear the word" aria-label="Hear the word">' + ic('speaker', 60) + '</button>' +
+      '<div class="help">' +
+      '<button class="btn" id="slow">' + ic('clock', 16) + 'Say it slowly</button>' +
+      (w[2] ? '<button class="btn" id="def">' + ic('book', 16) + 'Meaning</button>' : '') +
+      (w[3] ? '<button class="btn" id="sen">' + ic('news', 16) + 'Sentence</button>' : '') +
+      (w[1] ? '<button class="btn" id="pos">' + ic('help', 16) + 'Part of speech</button>' : '') +
+      '</div><div class="clue" id="clue" aria-live="polite"></div></div>' +
+      '<form class="answer" id="form" autocomplete="off"><input id="ans" aria-label="Type the spelling" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the spelling">' +
+      '<button class="btn gold" type="submit">Check</button></form>' +
+      '<div id="res"></div>' +
+      '<p class="note">Tip: press the yellow button as many times as you need.</p>';
+    var clue = $('clue');
+    $('say').onclick = function () { speak(w[0]); $('ans').focus(); };
+    $('slow').onclick = function () { speak(w[0], 0.45); $('ans').focus(); };
+    if ($('def')) $('def').onclick = function () { clue.innerHTML = '<b>Meaning:</b> ' + esc(w[2]); speak(w[2]); };
+    if ($('sen')) $('sen').onclick = function () { clue.innerHTML = '<b>Sentence:</b> ' + hide(w[3], w[0]); speak(w[3]); };
+    if ($('pos')) $('pos').onclick = function () { clue.innerHTML = '<b>Part of speech:</b> ' + esc(w[1]); speak(w[1]); };
+    $('quit').onclick = function () { if (g.mode === 'contest' || confirm('Stop this round?')) end(); };
+    $('form').onsubmit = function (e) { e.preventDefault(); check(); };
+    setTimeout(function () { speak(w[0]); $('ans').focus(); }, 350);
+  }
+  function check() {
+    var w = g.words[g.i], typed = $('ans').value.trim();
+    if (!typed) { $('ans').focus(); return; }
+    var ok = typed.toLowerCase() === w[0].toLowerCase();
+    $('form').querySelector('button').disabled = true;
+    $('ans').disabled = true;
+    var letters = w[0].split('').map(function (ch, k) { return '<span class="' + (ok || (typed[k] || '').toLowerCase() === ch.toLowerCase() ? '' : 'bad') + '">' + esc(ch) + '</span>'; }).join('');
+    if (ok) {
+      g.right++; g.streak++;
+      $('res').innerHTML = '<div class="result ok">' + ic('check', 20) + ' <b>Correct!</b> ' + (g.streak >= 3 ? g.streak + ' in a row!' : '') + '<br><span class="word">' + letters + '</span></div>';
+      speak(['Correct!', 'Well done!', 'Great spelling!', 'Yes, that\'s right!'][Math.floor(Math.random() * 4)]);
+    } else {
+      g.streak = 0;
+      g.wrong.push([w[0], typed]);
+      if (g.mode === 'contest') g.lives--;
+      $('res').innerHTML = '<div class="result no">' + ic('error', 20) + ' <b>Not quite.</b> You wrote "' + esc(typed) + '". It\'s spelled:<br><span class="word">' + letters + '</span></div>';
+      setTimeout(function () { spellOut(w[0]); }, 200);
+    }
+    var last = g.i + 1 >= g.words.length || (g.mode === 'contest' && g.lives <= 0);
+    var nb = document.createElement('div');
+    nb.className = 'next';
+    nb.style.textAlign = 'center';
+    nb.innerHTML = '<button class="btn gold big" id="next">' + (last ? 'See my score' : 'Next word') + '</button>' +
+      (!ok ? ' <button class="btn" id="hear">' + ic('speaker', 16) + 'Hear the spelling</button>' : '');
+    $('res').appendChild(nb);
+    $('next').onclick = function () { if (last) end(); else { g.i++; ask(); } };
+    if ($('hear')) $('hear').onclick = function () { spellOut(w[0]); };
+    $('next').focus();
+  }
+
+  // ---- the end
+  function end() {
+    if (canSpeak) speechSynthesis.cancel();
+    var tries = g.right + g.wrong.length;
+    var best = store.get('best', {}), newBest = false;
+    if (g.mode === 'contest' && g.right > (best.contest || 0)) { best.contest = g.right; newBest = true; store.set('best', best); }
+    var stars = tries ? Math.round(g.right / tries * 3) : 0;
+    main.innerHTML =
+      '<div class="score">' + [0, 1, 2].map(function (k) { return '<span style="opacity:' + (k < stars ? 1 : .2) + '">' + ic('star', 44) + '</span>'; }).join('') +
+      '<b>' + g.right + (g.mode === 'contest' ? '' : ' / ' + tries) + '</b>' +
+      (g.mode === 'contest' ? 'words spelled correctly' + (newBest ? ' &nbsp;<span class="pill">' + ic('trophy', 14) + 'New best!</span>' : '') : 'words spelled correctly') + '</div>' +
+      '<div id="xpwin"></div>' +
+      (g.wrong.length ? '<table class="missed"><tr><th>The word</th><th>You wrote</th><th></th></tr>' + g.wrong.map(function (x, k) {
+        return '<tr><td class="w">' + esc(x[0]) + '</td><td class="y">' + esc(x[1]) + '</td><td><button class="btn" data-hear="' + k + '">' + ic('speaker', 14) + '</button></td></tr>';
+      }).join('') + '</table>' : '<p class="xpnote">No mistakes. Amazing!</p>') +
+      '<div class="endbtns">' + (g.wrong.length ? '<button class="btn gold" id="redo">Practise my mistakes</button>' : '') +
+      '<button class="btn" id="again">Play again</button><button class="btn" id="home">Home</button></div>';
+    main.querySelectorAll('[data-hear]').forEach(function (b) { b.onclick = function () { var x = g.wrong[+b.getAttribute('data-hear')]; speak(x[0]); setTimeout(function () { spellOut(x[0]); }, 900); }; });
+    var redo = $('redo');
+    if (redo) redo.onclick = function () {
+      var all = [].concat(BEE_WORDS.easy, BEE_WORDS.medium, BEE_WORDS.hard, BEE_WORDS.champion);
+      var list = g.wrong.map(function (x) { return all.filter(function (y) { return y[0] === x[0]; })[0] || [x[0], '', '', '']; });
+      start({mode: 'mine', words: list});
+    };
+    var o = {mode: g.mode, level: g.level};
+    $('again').onclick = function () {
+      if (o.mode === 'contest') { home(); $('contest').click(); }
+      else if (o.mode === 'practice') start({mode: 'practice', level: o.level, words: shuffle(BEE_WORDS[o.level]).slice(0, 10)});
+      else { home(); $('mygo').click(); }
+    };
+    $('home').onclick = home;
+    // a Contest "win" (10 or more words) gives Stick Hubs XP, up to the daily limit
+    if (g.mode === 'contest' && g.right >= 10 && window.SH && SH.session && SH.session()) {
+      SH.api('/xp/win', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({game: 'spelling-bee'})})
+        .then(function (r) { $('xpwin').innerHTML = '<p class="xpnote">' + ic('star', 16) + (r.got ? ' +' + r.got + ' XP for winning! You have ' + r.xp + ' XP.' : ' ' + esc(r.message || 'You got all your win XP for today.')) + '</p>'; })
+        .catch(function () {});
+    } else if (g.mode === 'contest' && g.right < 10) {
+      $('xpwin').innerHTML = '<p class="note">Spell 10 words right in a contest to win XP.</p>';
+    }
+  }
+
+  xpLine();
+  setTimeout(xpLine, 1500);
+  home();
+})();
+</script>
+</body>
+</html>
