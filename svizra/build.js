@@ -51,4 +51,8 @@ ${shell}
 })();
 `;
 fs.writeFileSync(path.join(here, 'svizra.js'), out);
+// a new version number in the page, so browsers fetch the new svizra.js instead of an old saved copy
+const v = require('crypto').createHash('sha256').update(out).digest('hex').slice(0, 10);
+const page = path.join(here, 'index.html');
+fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/src="svizra\.js(\?v=[0-9a-f]+)?"/, `src="svizra.js?v=${v}"`));
 console.log('svizra.js:', out.length, 'bytes');
