@@ -1365,6 +1365,14 @@ const hanUnsafe = t => {
     BAD_WORDS.lastIndex = 0;
     return b || HAN_BAD.test(t);
 };
+// Pages and answers are checked a little more kindly than questions: science pages say things like
+// "sexual reproduction" or talk about weapons in history, which shouldn't throw the whole page away.
+const HAN_STRONG = /\b(porn\w*|nude\w*|naked|nsfw|hentai|xxx|onlyfans|f+u+c+k\w*|sh[i1]t\w*|b[i1]tch\w*|cunt\w*|n[i1]gg\w*|slut\w*|wh[o0]re\w*|kontol\w*|memek\w*|ngentot\w*)\b/i;
+const hanUnsafeText = t => HAN_STRONG.test(String(t || ''));
+// why Hanover last gave up (the owner can look in KV: han:last)
+const hanWhy = async (env, why, detail) => {
+    try { await env.DUO_KV.put('han:last', JSON.stringify({why, detail: String(detail || '').slice(0, 300), at: Date.now()}), {expirationTtl: 3 * 86400}); } catch (e) { /* ignore */ }
+};
 
 const hanWikipedia = async (q, lang) => {
     try {
@@ -1378,7 +1386,7 @@ const hanWikipedia = async (q, lang) => {
         if (!page.extract || page.type === 'disambiguation') return null;
         return {url: `${base}/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, title: `${page.title} - Wikipedia`, host: `${lang}.wikipedia.org`, text: page.extract.slice(0, 1200)};
     } catch (e) {
-        return null;
+        return {error: String(e && e.message)};
     }
 };
 
@@ -1395,8 +1403,9 @@ const hanSwissPages = async (env, q) => {
         let rows = await run(false);
         if (rows.length < 2) rows = rows.concat((await run(true)).filter(r => !rows.some(x => x.url === r.url))).slice(0, 4);
         return rows.map(r => ({url: r.url, title: hanClean(r.title) || r.host, host: r.host, text: hanClean(`${r.description || ''} ${r.snip || ''}`).slice(0, 700)}))
-            .filter(r => r.text.length > 40 && !hanUnsafe(`${r.title} ${r.text}`));
+            .filter(r => r.text.length > 40 && !hanUnsafeText(`${r.title} ${r.text}`));
     } catch (e) {
+        await hanWhy(env, 'swissError', e && e.message);
         return [];
     }
 };
@@ -1419,9 +1428,14 @@ const handleHanoverAsk = async (request, env, cors) => {
     if (!(await bump(a.d, `han:${today()}:${a.me}`, HAN_DAILY_USER))) return json(200, {none: true, why: 'mine'}, cors);
     await a.d.prepare('DELETE FROM ws_rate WHERE k LIKE ? AND k NOT LIKE ?').bind('han:%', `han:${today()}:%`).run();
 
-    const [pages, wiki] = await Promise.all([hanSwissPages(env, q), hanWikipedia(q, lang)]);
-    const sources = (wiki && !hanUnsafe(`${wiki.title} ${wiki.text}`) ? [wiki] : []).concat(pages).slice(0, 5);
-    if (!sources.length) return json(200, {none: true, why: 'noPages'}, cors);
+    const [pages, wikiGot] = await Promise.all([hanSwissPages(env, q), hanWikipedia(q, lang)]);
+    if (wikiGot && wikiGot.error) await hanWhy(env, 'wikiError', wikiGot.error);
+    const wiki = wikiGot && !wikiGot.error ? wikiGot : null;
+    const sources = (wiki && !hanUnsafeText(`${wiki.title} ${wiki.text}`) ? [wiki] : []).concat(pages).slice(0, 5);
+    if (!sources.length) {
+        await hanWhy(env, 'noPages', `wiki: ${wiki ? 'yes' : 'no'}, swiss pages: ${pages.length}, q: ${q}`);
+        return json(200, {none: true, why: 'noPages'}, cors);
+    }
     const system = 'You are Hanover, the answer helper on Swiss, a safe search engine for children and teenagers made by Stick Hubs. ' +
         'Answer the question using ONLY the numbered sources. Write 2 to 4 short, clear sentences in simple words, in the same language as the question. ' +
         'After each fact put the number of the source it came from, like [1] or [2]. No lists, no headings, no links, no emoji. ' +
@@ -1435,10 +1449,12 @@ const handleHanoverAsk = async (request, env, cors) => {
     } catch (e) {
         // the free allowance is used up (or the AI is very busy): rest until tomorrow
         if (/4006|neuron|allocation|quota|limit/i.test(String(e && e.message))) await env.DUO_KV.put(`han:rest:${today()}`, '1', {expirationTtl: 86400});
+        await hanWhy(env, 'aiError', e && e.message);
         return json(200, {none: true, why: 'busy'}, cors);
     }
     let answer = hanClean(String(raw)).replace(/\*\*?|__|#+\s|`/g, '').replace(/https?:\/\/\S+/g, '').trim();
-    if (!answer || /NO_ANSWER/.test(answer) || answer.length < 20 || hanUnsafe(answer)) {
+    if (!answer || /NO_ANSWER/.test(answer) || answer.length < 20 || hanUnsafeText(answer)) {
+        await hanWhy(env, 'noAnswer', answer.slice(0, 200));
         const out = {none: true, why: 'noAnswer'};
         await env.DUO_KV.put(key, JSON.stringify(out), {expirationTtl: 86400});
         return json(200, out, cors);
