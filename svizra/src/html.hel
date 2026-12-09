@@ -1,0 +1,431 @@
+// Svizra, the web engine by Helvetic Software. Part 1: reading HTML into a tree of nodes.
+// Written in Helvetic Script.
+
+extern window
+extern document
+extern URL
+extern RegExp
+extern String
+extern Object
+extern Reflect
+
+// make a JavaScript object that needs `new` (like URL)
+fn jsNew(cls: any, args: any[]) -> any { return Reflect.construct(cls, args) }
+
+// any value as text (null is "")
+fn sv(x: any) -> str { return x == null ? "" : String(x) }
+
+fn setOf(words: str) -> any {
+  let s: any = {}
+  for w in words.split(" ") { s[w] = true }
+  return s
+}
+
+let VOID = setOf("area base br col embed hr img input link meta source track wbr param keygen")
+let RAW = setOf("script style textarea title xmp plaintext")
+let CLOSES_P = setOf("address article aside blockquote details dialog div dl fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr main menu nav ol p pre section table ul search")
+
+class Node {
+  id: int = 0
+  tag: str = ""        // "#text" for text, "#root" for the top
+  text: str = ""
+  attrs: any = null
+  kids: Node[] = []
+  parent: any = null
+  decls: any = null    // the CSS declarations that apply, in order
+  st: any = null       // the worked-out style for this layout
+  mw: num = -1         // max-content width (cached for one layout)
+  mn: num = -1         // min-content width
+  stamp: int = 0
+  cb: int = 0          // 1: has block-level parts inside (for this layout)
+  cbStamp: int = 0
+  svgUrl: str = ""
+  svgColor: str = ""
+  fn new(tag: str) {
+    self.tag = tag
+    self.attrs = {}
+  }
+  fn attr(name: str) -> str {
+    let v: any = self.attrs[name]
+    return v == null ? "" : v
+  }
+  fn hasAttr(name: str) -> bool { return self.attrs[name] != null }
+  cl: any = null
+  fn classes() -> str[] {
+    if self.cl != null { return self.cl }
+    let c = self.attr("class").trim()
+    if c == "" {
+      self.cl = []
+      return self.cl
+    }
+    let a: any = c
+    self.cl = a.split(RegExp("\\s+"))
+    return self.cl
+  }
+  fn textContent() -> str {
+    if self.tag == "#text" { return self.text }
+    let out: str[] = []
+    for k in self.kids { out.push(k.textContent()) }
+    return out.join("")
+  }
+}
+
+class Doc {
+  root: Node
+  html: Node
+  body: Node
+  url: str = ""
+  base: str = ""
+  title: str = ""
+  icon: str = ""
+  count: int = 0
+  styles: any[] = []      // {text, base, order}
+  links: str[] = []       // stylesheet addresses to load
+  byId: any = null        // node id -> node
+  values: any = null      // what people typed into boxes: node id -> value
+  checked: any = null     // node id -> bool
+  rules: any = null       // the CSS rules, indexed
+  scripts: int = 0
+  styled: bool = false
+  mediaW: num = -1
+  styleW: num = -1
+  fn new(url: str) {
+    self.url = url
+    self.base = url
+    self.byId = {}
+    self.values = {}
+    self.checked = {}
+    self.root = self.make("#root")
+    self.html = self.make("html")
+    self.body = self.make("body")
+    self.html.parent = self.root
+    self.root.kids.push(self.html)
+    self.body.parent = self.html
+    self.html.kids.push(self.body)
+  }
+  fn make(tag: str) -> Node {
+    let n = Node(tag)
+    self.count += 1
+    n.id = self.count
+    self.byId[str(n.id)] = n
+    return n
+  }
+  fn node(id: int) -> any { return self.byId[str(id)] }
+  fn resolve(href: str) -> str {
+    let h = href.trim()
+    if h == "" { return "" }
+    try {
+      let u: any = jsNew(URL, [h, self.base])
+      return u.href
+    } catch e {
+      return ""
+    }
+  }
+}
+
+// ---------------------------------------------------------------- character references like &amp; and &#169;
+let ENT: any = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", copy: "©", reg: "®", trade: "™",
+  mdash: "—", ndash: "–", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", sbquo: "‚", bdquo: "„",
+  bull: "•", middot: "·", deg: "°", times: "×", divide: "÷", euro: "€", pound: "£", yen: "¥", cent: "¢",
+  laquo: "«", raquo: "»", larr: "←", rarr: "→", uarr: "↑", darr: "↓", harr: "↔", sect: "§", para: "¶",
+  plusmn: "±", frac12: "½", frac14: "¼", frac34: "¾", sup1: "¹", sup2: "²", sup3: "³", micro: "µ",
+  auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", eacute: "é", egrave: "è",
+  ecirc: "ê", aacute: "á", agrave: "à", acirc: "â", iacute: "í", oacute: "ó", uacute: "ú", ccedil: "ç",
+  ntilde: "ñ", Eacute: "É", aring: "å", oslash: "ø", aelig: "æ", thinsp: " ", ensp: " ", emsp: " ",
+  zwj: "", zwnj: "", shy: "", lrm: "", rlm: "", hearts: "♥", star: "☆", check: "✓", minus: "−", prime: "′",
+  le: "≤", ge: "≥", ne: "≠", infin: "∞", pi: "π", alpha: "α", beta: "β", gamma: "γ", delta: "δ", theta: "θ",
+  lambda: "λ", mu: "μ", sigma: "σ", omega: "ω", Delta: "Δ", Omega: "Ω", nbhy: "‑", dagger: "†", loz: "◊"}
+let ENT_RE: any = RegExp("&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);?", "g")
+
+fn entity(m: str, g: str) -> str {
+  if g.startsWith("#") {
+    let hex = g.startsWith("#x") or g.startsWith("#X")
+    let gs: any = g
+    let n: any = window.parseInt(hex ? gs.slice(2) : gs.slice(1), hex ? 16 : 10)
+    if n > 0 and n < 1114112 {
+      if n >= 128 and n < 160 { return "" }
+      return String.fromCodePoint(n)
+    }
+    return ""
+  }
+  let v: any = ENT[g]
+  return v == null ? m : v
+}
+
+fn decode(t: str) -> str {
+  if not t.has("&") { return t }
+  let ta: any = t
+  return ta.replace(ENT_RE, (m: any, g: any) => entity(m, g))
+}
+
+// ---------------------------------------------------------------- the HTML reader
+fn isAlpha(c: int) -> bool { return (c >= 97 and c <= 122) or (c >= 65 and c <= 90) }
+fn isNameChar(c: int) -> bool {
+  return isAlpha(c) or (c >= 48 and c <= 57) or c == 45 or c == 95 or c == 58 or c == 46
+}
+fn isSpace(c: int) -> bool { return c == 32 or c == 10 or c == 9 or c == 13 or c == 12 }
+
+class Reader {
+  doc: Doc
+  src: any = ""
+  low: any = ""
+  i: int = 0
+  stack: Node[] = []
+  selfClose: bool = false
+  fn new(doc: Doc, html: str) {
+    self.doc = doc
+    self.src = html
+    let h: any = html
+    self.low = h.toLowerCase()
+    self.stack = [doc.root, doc.html, doc.body]
+  }
+  fn top() -> Node { return self.stack[self.stack.length - 1] }
+
+  fn addText(t: str) {
+    if t == "" { return }
+    let p = self.top()
+    let txt = decode(t)
+    let last = p.kids.length > 0 ? p.kids[p.kids.length - 1] : null
+    if last != null and last.tag == "#text" {
+      last.text = last.text + txt
+      return
+    }
+    let n = self.doc.make("#text")
+    n.text = txt
+    n.parent = p
+    p.kids.push(n)
+  }
+
+  // close the nearest open `names` element, but not past any of `stops`
+  fn closeNearest(names: any, stops: any) {
+    let k = self.stack.length - 1
+    while k > 2 {
+      let t = self.stack[k].tag
+      if names[t] == true {
+        self.stack = self.stack.slice(0, k)
+        return
+      }
+      if stops[t] == true { return }
+      k -= 1
+    }
+  }
+
+  fn closeTag(name: str) {
+    let k = self.stack.length - 1
+    while k > 2 {
+      if self.stack[k].tag.lower() == name {
+        self.stack = self.stack.slice(0, k)
+        return
+      }
+      k -= 1
+    }
+  }
+
+  fn readAttrs(el: Node, keepCase: bool) {
+    let s = self.src
+    let n: int = s.length
+    self.selfClose = false
+    while self.i < n {
+      let c: int = s.charCodeAt(self.i)
+      if isSpace(c) { self.i += 1; continue }
+      if c == 62 { self.i += 1; return }               // >
+      if c == 47 {                                     // /
+        self.i += 1
+        if self.i < n and s.charCodeAt(self.i) == 62 { self.selfClose = true; self.i += 1; return }
+        continue
+      }
+      let start = self.i
+      while self.i < n {
+        let d: int = s.charCodeAt(self.i)
+        if isSpace(d) or d == 61 or d == 62 or (d == 47 and self.i > start) { break }
+        self.i += 1
+      }
+      if self.i == start { self.i += 1; continue }
+      let name: str = keepCase ? s.slice(start, self.i) : self.low.slice(start, self.i)
+      while self.i < n and isSpace(s.charCodeAt(self.i)) { self.i += 1 }
+      let value = ""
+      if self.i < n and s.charCodeAt(self.i) == 61 {   // =
+        self.i += 1
+        while self.i < n and isSpace(s.charCodeAt(self.i)) { self.i += 1 }
+        let q: int = self.i < n ? s.charCodeAt(self.i) : 0
+        if q == 34 or q == 39 {
+          let e: int = s.indexOf(q == 34 ? "\"" : "'", self.i + 1)
+          if e < 0 { e = n }
+          value = s.slice(self.i + 1, e)
+          self.i = e + 1
+        } else {
+          let vs = self.i
+          while self.i < n {
+            let d: int = s.charCodeAt(self.i)
+            if isSpace(d) or d == 62 { break }
+            self.i += 1
+          }
+          value = s.slice(vs, self.i)
+        }
+      }
+      if el.attrs[name] == null { el.attrs[name] = decode(value) }
+    }
+  }
+
+  fn open(name: str) -> Node {
+    if CLOSES_P[name] == true { self.closeNearest({p: true}, {button: true, td: true, th: true, table: true, li: true}) }
+    if name == "li" { self.closeNearest({li: true}, {ul: true, ol: true, menu: true, td: true, table: true}) }
+    if name == "dt" or name == "dd" { self.closeNearest({dt: true, dd: true}, {dl: true, table: true}) }
+    if name == "tr" { self.closeNearest({tr: true}, {table: true, tbody: true, thead: true, tfoot: true}) }
+    if name == "td" or name == "th" { self.closeNearest({td: true, th: true}, {tr: true, table: true}) }
+    if name == "tbody" or name == "thead" or name == "tfoot" { self.closeNearest({tbody: true, thead: true, tfoot: true}, {table: true}) }
+    if name == "option" { self.closeNearest({option: true}, {select: true, datalist: true}) }
+    if name == "optgroup" { self.closeNearest({option: true, optgroup: true}, {select: true}) }
+    if name == "a" { self.closeNearest({a: true}, {td: true, table: true, div: true, li: true}) }
+    let el = self.doc.make(name)
+    return el
+  }
+
+  fn run() {
+    let s = self.src
+    let n: int = s.length
+    while self.i < n {
+      let lt: int = s.indexOf("<", self.i)
+      if lt < 0 {
+        self.addText(s.slice(self.i))
+        break
+      }
+      if lt > self.i { self.addText(s.slice(self.i, lt)) }
+      self.i = lt
+      if self.low.startsWith("<!--", lt) {
+        let e: int = s.indexOf("-->", lt + 4)
+        self.i = e < 0 ? n : e + 3
+        continue
+      }
+      let c2: int = lt + 1 < n ? s.charCodeAt(lt + 1) : 0
+      if c2 == 33 or c2 == 63 {                       // <! or <?
+        let e: int = s.indexOf(">", lt)
+        self.i = e < 0 ? n : e + 1
+        continue
+      }
+      if c2 == 47 {                                   // </
+        let e: int = s.indexOf(">", lt)
+        if e < 0 { self.i = n; break }
+        let j = lt + 2
+        while j < e and isNameChar(s.charCodeAt(j)) { j += 1 }
+        let name: str = self.low.slice(lt + 2, j)
+        if name == "br" {
+          let br = self.doc.make("br")
+          br.parent = self.top()
+          self.top().kids.push(br)
+        } else if name == "p" and not self.stack.some(x => x.tag == "p") {
+          let p = self.doc.make("p")
+          p.parent = self.top()
+          self.top().kids.push(p)
+        } else if name != "" {
+          self.closeTag(name)
+        }
+        self.i = e + 1
+        continue
+      }
+      if not isAlpha(c2) {
+        self.addText("<")
+        self.i = lt + 1
+        continue
+      }
+      let j = lt + 1
+      while j < n and isNameChar(s.charCodeAt(j)) { j += 1 }
+      let name: str = self.low.slice(lt + 1, j)
+      self.i = j
+      if name == "html" or name == "head" or name == "body" {
+        let skip = Node(name)
+        self.readAttrs(skip, false)
+        let into: any = name == "html" ? self.doc.html : (name == "body" ? self.doc.body : null)
+        if into != null {
+          for k in Object.keys(skip.attrs) { if into.attrs[k] == null { into.attrs[k] = skip.attrs[k] } }
+        }
+        continue
+      }
+      let inSvg = name == "svg" or self.stack.some(x => x.tag == "svg")
+      let el = self.open(name)
+      if inSvg { el.tag = s.slice(lt + 1, j) }
+      self.readAttrs(el, inSvg)
+      let parent = self.top()
+      el.parent = parent
+      parent.kids.push(el)
+      if RAW[name] == true {
+        let e: int = self.low.indexOf("</" + name, self.i)
+        if e < 0 { e = n }
+        let raw: str = s.slice(self.i, e)
+        if name == "script" {
+          self.doc.scripts += 1
+        } else if name == "style" {
+          self.doc.styles.push({text: raw, base: "", order: self.doc.styles.length})
+        } else if name == "title" {
+          if self.doc.title == "" { self.doc.title = decode(raw).trim() }
+        } else {
+          let t = self.doc.make("#text")
+          t.text = decode(raw)
+          t.parent = el
+          el.kids.push(t)
+        }
+        let gt: int = s.indexOf(">", e)
+        self.i = gt < 0 ? n : gt + 1
+        continue
+      }
+      if VOID[name] == true or (self.selfClose and inSvg) {
+        self.seeVoid(el)
+        continue
+      }
+      self.stack.push(el)
+    }
+  }
+
+  fn seeVoid(el: Node) {
+    if el.tag == "base" and self.doc.base == self.doc.url {
+      let b = self.doc.resolve(el.attr("href"))
+      if b != "" { self.doc.base = b }
+    }
+    if el.tag == "link" {
+      let rel = el.attr("rel").lower()
+      if rel.has("stylesheet") and not rel.has("alternate") {
+        let media = el.attr("media").lower()
+        if media == "" or media.has("screen") or media.has("all") or media.has("min-width") or media.has("max-width") {
+          let u = self.doc.resolve(el.attr("href"))
+          if u != "" {
+            self.doc.links.push(u)
+            // keep its place, so the page's styles stay in the right order
+            self.doc.styles.push({text: "", base: u, href: u, order: self.doc.styles.length})
+          }
+        }
+      }
+      if rel.has("icon") and self.doc.icon == "" { self.doc.icon = self.doc.resolve(el.attr("href")) }
+    }
+  }
+}
+
+fn parseHtml(html: str, url: str) -> Doc {
+  let doc = Doc(url)
+  let r = Reader(doc, html)
+  r.run()
+  return doc
+}
+
+// Turn an <svg> part of the page back into markup, so it can be drawn as a picture.
+fn svgMarkup(n: Node, color: str) -> str {
+  if n.tag == "#text" {
+    let t: any = n.text
+    return t.replace(RegExp("&", "g"), "&amp;").replace(RegExp("<", "g"), "&lt;")
+  }
+  let out: str[] = ["<" + n.tag]
+  let names: any = Object.keys(n.attrs)
+  let hasNs = false
+  for k in names {
+    let v: any = n.attrs[k]
+    if k == "xmlns" { hasNs = true }
+    if k.startsWith("on") { continue }
+    let vv: any = String(v).replace(RegExp("currentColor", "gi"), color).replace(RegExp("&", "g"), "&amp;").replace(RegExp("\"", "g"), "&quot;")
+    out.push(" " + k + "=\"" + vv + "\"")
+  }
+  if n.tag == "svg" and not hasNs { out.push(" xmlns=\"http://www.w3.org/2000/svg\"") }
+  if n.tag == "svg" and n.attr("fill") == "" { out.push(" fill=\"" + color + "\"") }
+  out.push(">")
+  for k in n.kids { out.push(svgMarkup(k, color)) }
+  out.push("</" + n.tag + ">")
+  return out.join("")
+}

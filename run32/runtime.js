@@ -22,7 +22,8 @@
 
   function eq(a, b) {
     if (a === b) return true;
-    if (a == null || b == null) return false;
+    // Helvetic Script has only null: a missing JavaScript value (undefined) counts as null too
+    if (a == null || b == null) return a == null && b == null;
     if (Array.isArray(a) && Array.isArray(b)) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (!eq(a[i], b[i])) return false; return true; }
     if (typeof a === 'object' && typeof b === 'object' && a.constructor === Object && b.constructor === Object) {
       var ka = Object.keys(a), kb = Object.keys(b);

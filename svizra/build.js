@@ -1,0 +1,54 @@
+// Builds Svizra: turns its Helvetic Script files (src/*.hel) into svizra.js.
+// Run with:  node svizra/build.js
+const fs = require('fs');
+const path = require('path');
+const Run32 = require('../run32/run32.js');
+
+const here = __dirname;
+const ENGINE = ['html.hel', 'css.hel', 'style.hel', 'layout.hel', 'boxes.hel'];
+const SHELL = ['shell.hel'];
+
+function build(files) {
+  const parts = files.map(f => ({f, text: fs.readFileSync(path.join(here, 'src', f), 'utf8')}));
+  const src = parts.map(p => p.text).join('\n');
+  const res = Run32.compile(src);
+  if (!res.ok) {
+    let off = 0;
+    const where = line => {
+      let o = 0;
+      for (const p of parts) {
+        const n = p.text.split('\n').length;
+        if (line <= o + n) return `${p.f}:${line - o}`;
+        o += n;
+      }
+      return String(line);
+    };
+    for (const e of res.errors) console.error(`${where(e.line)}:${e.col}  ${e.message}${e.hint ? '  (' + e.hint + ')' : ''}`);
+    process.exit(1);
+  }
+  return res.js;
+}
+
+const engine = build(ENGINE);
+const shell = build(SHELL);
+const out = `/* Svizra ${new Date().toISOString().slice(0, 10)}: the web engine by Helvetic Software.
+   Made from Helvetic Script (svizra/src/*.hel) by svizra/build.js. Don't edit this file: edit the .hel files and build again. */
+(function () {
+  'use strict';
+  var rt = Run32.makeRuntime({ print: function (t) { console.log(t); }, onError: function (e) { console.error(e); } });
+  rt.guard = function () {};   // Svizra's loops are meant to run long on big pages
+  var engine = (function () {
+${engine}
+  })();
+  var shell = (function () {
+${shell}
+  })();
+  engine(rt).then(function () { return shell(rt); }).catch(function (e) {
+    console.error(e);
+    var p = document.getElementById('sv-note');
+    if (p) { p.textContent = 'Svizra couldn\\'t start: ' + (e && e.message); p.hidden = false; }
+  });
+})();
+`;
+fs.writeFileSync(path.join(here, 'svizra.js'), out);
+console.log('svizra.js:', out.length, 'bytes');

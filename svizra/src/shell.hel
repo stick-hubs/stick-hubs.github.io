@@ -1,0 +1,599 @@
+// Svizra's window: the address bar, back and forward, and everything around the page.
+// Written in Helvetic Script. The engine (the part that reads and draws pages) is in the other files.
+
+extern window
+extern document
+extern location
+extern history
+extern fetch
+extern Image
+extern setTimeout
+extern clearTimeout
+extern requestAnimationFrame
+extern ResizeObserver
+extern Promise
+extern String
+extern RegExp
+extern Reflect
+extern URL
+
+let SV: any = window.SvizraEngine
+let SERVER = "https://stick-hubs-server.stickmanx2015.workers.dev"
+let HOME = "svizra:home"
+
+let doc: any = null
+let lay: any = null
+let curUrl = ""
+let back: any[] = []
+let fwd: any[] = []
+let token = 0
+let images: any = {}
+let relayoutTimer: any = null
+let painting = false
+
+fn el(id: str) -> any { return document.getElementById(id) }
+let view = el("sv-view")
+let canvas = el("sv-canvas")
+let spacer = el("sv-spacer")
+let addr = el("sv-addr")
+let status = el("sv-status")
+let bar = el("sv-progress")
+let note = el("sv-note")
+let ctx: any = canvas.getContext("2d")
+
+fn jsNew(cls: any, args: any[]) -> any { return Reflect.construct(cls, args) }
+
+fn esc(s: str) -> str {
+  let a: any = s
+  return a.replace(RegExp("&", "g"), "&amp;").replace(RegExp("<", "g"), "&lt;").replace(RegExp(">", "g"), "&gt;").replace(RegExp("\"", "g"), "&quot;")
+}
+
+// ---------------------------------------------------------------- what you typed -> a web address
+fn toUrl(text0: str) -> str {
+  let text = text0.trim()
+  if text == "" { return HOME }
+  if text.startsWith("svizra:") { return text }
+  let ta: any = text
+  if ta.match(RegExp("^https?://", "i")) != null { return text }
+  if not text.has(" ") and ta.match(RegExp("^[\\w-]+(\\.[\\w-]+)+(:\\d+)?(/.*)?$")) != null { return "https://" + text }
+  return "svizra:search?q=" + window.encodeURIComponent(text)
+}
+
+// ---------------------------------------------------------------- loading
+fn sameSite(u: str) -> bool { return u.startsWith(location.origin + "/") }
+
+// gives {url, kind, text} or {blocked} or {error}
+fn getPage(u: str) -> any {
+  if sameSite(u) {
+    try {
+      let r: any = await fetch(u)
+      if not r.ok and r.status == 404 { return {error: "Svizra couldn't find this page.", url: u} }
+      let type: str = String(r.headers.get("content-type") ?? "").toLowerCase()
+      let kind = type.has("css") ? "css" : (type.has("text/plain") ? "text" : "html")
+      return {url: r.url, kind: kind, text: await r.text()}
+    } catch e {
+      return {error: "Svizra couldn't reach this page.", url: u}
+    }
+  }
+  try {
+    let r: any = await fetch(SERVER + "/svizra/get?url=" + window.encodeURIComponent(u))
+    if not r.ok { return {error: "Svizra's helper is busy. Try again in a minute.", url: u} }
+    return await r.json()
+  } catch e {
+    return {error: "Svizra couldn't reach the internet. Check your connection.", url: u}
+  }
+}
+
+fn withTimeout(p: any, ms: int) -> any {
+  return Promise.race([p, jsNew(Promise, [(ok: any) => setTimeout(() => ok(null), ms)])])
+}
+
+fn loadStyles(d: any, my: int, done: any) {
+  let links: str[] = SV.links(d).filter(u => not done.includes(u)).slice(0, 20 - done.length)
+  if links.length == 0 { return }
+  for u in links { done.push(u) }
+  let jobs: any[] = []
+  for u in links { jobs.push(withTimeout(getPage(u), 6000)) }
+  let got: any[] = await Promise.all(jobs)
+  if my != token { return }
+  for i in 0..links.length {
+    let g: any = got[i]
+    if g != null and g.kind == "css" and g.text != null { SV.addStyle(d, g.text, links[i]) }
+  }
+}
+
+fn showProgress(busy: bool) {
+  bar.className = busy ? "on" : ""
+}
+
+fn go(input: str) {
+  navigate(toUrl(input), true, 0)
+}
+
+fn navigate(u: str, remember: bool, scrollTo: num) {
+  if remember and curUrl != "" {
+    back.push({url: curUrl, y: view.scrollTop})
+    fwd = []
+  }
+  token += 1
+  let my = token
+  closeOverlays()
+  addr.value = u == HOME ? "" : u
+  showProgress(true)
+  note.hidden = true
+  let page: any = null
+  if u.startsWith("svizra:") {
+    page = await internal(u)
+  } else {
+    page = await getPage(u)
+  }
+  if my != token { return }
+  if page.blocked == true {
+    page = {url: page.url, kind: "html", text: blockedPage(page.url, page.host ?? ""), real: page.url}
+  } else if page.error != null {
+    page = {url: page.url ?? u, kind: "html", text: errorPage(page.url ?? u, page.error), real: page.url ?? u}
+  }
+  let finalUrl: str = page.url ?? u
+  let text: str = page.text ?? ""
+  if page.kind == "text" or page.kind == "css" { text = "<pre>" + esc(text) + "</pre>" }
+  let d: any = SV.parse(text, finalUrl.startsWith("svizra:") ? location.origin + "/svizra/" : finalUrl)
+  d.url = finalUrl
+  images = {}
+  let done: str[] = []
+  await loadStyles(d, my, done)
+  if my != token { return }
+  doc = d
+  curUrl = page.real ?? finalUrl
+  addr.value = curUrl == HOME ? "" : curUrl
+  document.title = (d.title != "" ? d.title + " · " : "") + "Svizra"
+  history.replaceState(null, "", curUrl == HOME ? location.pathname : location.pathname + "?url=" + window.encodeURIComponent(curUrl))
+  relayout()
+  // style sheets that the first ones bring in with @import
+  await loadStyles(d, my, done)
+  if my == token and doc == d { relayout() }
+  showProgress(false)
+  updateButtons()
+  let hashAt: int = curUrl.indexOf("#")
+  if scrollTo > 0 {
+    view.scrollTop = scrollTo
+  } else if hashAt >= 0 {
+    jumpTo(curUrl.slice(hashAt + 1))
+  } else {
+    view.scrollTop = 0
+  }
+  if lay != null and lay.empty { showNote("This page is built with JavaScript, which Svizra doesn't run yet, so some of it may be missing.") }
+  paintNow()
+}
+
+fn jumpTo(id: str) {
+  if lay == null { return }
+  let y: any = lay.anchors[window.decodeURIComponent(id)]
+  if y != null { view.scrollTop = max(0, y - 8) }
+}
+
+fn showNote(t: str) {
+  note.textContent = t
+  note.hidden = false
+}
+
+// ---------------------------------------------------------------- pictures
+fn imgSize(u: str) -> any {
+  if u == "" { return [0, 0] }
+  let e: any = images[u]
+  if e == null {
+    e = {state: 0, img: null}
+    images[u] = e
+    let im: any = jsNew(Image, [])
+    im.referrerPolicy = "no-referrer"
+    im.decoding = "async"
+    im.onload = () => {
+      e.state = 1
+      e.img = im
+      later()
+    }
+    im.onerror = () => {
+      e.state = 2
+      later()
+    }
+    im.src = u
+    return null
+  }
+  if e.state == 1 { return [e.img.naturalWidth, e.img.naturalHeight] }
+  if e.state == 2 { return [0, 0] }
+  return null
+}
+
+fn imgGet(u: str) -> any {
+  let e: any = images[u]
+  if e == null {
+    imgSize(u)
+    return null
+  }
+  return e.state == 1 ? e.img : null
+}
+
+// a picture arrived: lay the page out again soon (once, for many pictures)
+fn later() {
+  if relayoutTimer != null { return }
+  relayoutTimer = setTimeout(() => {
+    relayoutTimer = null
+    relayout()
+  }, 180)
+}
+
+// ---------------------------------------------------------------- layout and drawing
+fn relayout() {
+  if doc == null { return }
+  let w: num = view.clientWidth
+  let h: num = view.clientHeight
+  try {
+    lay = SV.layout(doc, w, h, imgSize)
+    window.__svLay = lay
+    window.__svDoc = doc
+  } catch e {
+    window.console.error(e)
+    showNote("Svizra had trouble with part of this page.")
+    return
+  }
+  spacer.style.height = str(max(0, round(lay.height - view.clientHeight))) + "px"
+  paintNow()
+}
+
+fn paintNow() {
+  if painting { return }
+  painting = true
+  requestAnimationFrame(() => {
+    painting = false
+    draw()
+  })
+}
+
+fn draw() {
+  let w: num = view.clientWidth
+  let h: num = view.clientHeight
+  let dpr: num = window.devicePixelRatio ?? 1
+  let cw = round(w * dpr)
+  let ch = round(h * dpr)
+  if canvas.width != cw or canvas.height != ch {
+    canvas.width = cw
+    canvas.height = ch
+    canvas.style.width = str(w) + "px"
+    canvas.style.height = str(h) + "px"
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  if lay == null {
+    ctx.fillStyle = "#fff"
+    ctx.fillRect(0, 0, w, h)
+    return
+  }
+  SV.paint(lay, ctx, view.scrollTop, w, h, imgGet)
+}
+
+// ---------------------------------------------------------------- clicking and typing
+fn pageXY(ev: any) -> num[] {
+  let r: any = view.getBoundingClientRect()
+  return [ev.clientX - r.left, ev.clientY - r.top + view.scrollTop]
+}
+
+fn follow(href: str) {
+  let ha: any = href
+  if href.startsWith("svizra:open?url=") {
+    window.open(window.decodeURIComponent(ha.slice(16)), "_blank", "noopener")
+    return
+  }
+  if href.startsWith("mailto:") or href.startsWith("tel:") {
+    showNote("Svizra can't send emails or make calls. The address is: " + href.split(":").slice(1).join(":"))
+    return
+  }
+  let here: str = curUrl.split("#")[0]
+  let hashAt: int = href.indexOf("#")
+  if hashAt >= 0 and href.slice(0, hashAt) == here {
+    curUrl = href
+    addr.value = href
+    jumpTo(href.slice(hashAt + 1))
+    return
+  }
+  if not (href.startsWith("http:") or href.startsWith("https:") or href.startsWith("svizra:")) {
+    showNote("Svizra can't open this kind of link.")
+    return
+  }
+  navigate(href, true, 0)
+}
+
+fn onClick(ev: any) {
+  if lay == null { return }
+  let p = pageXY(ev)
+  let h: any = SV.hit(lay, p[0], p[1])
+  if h == null { return }
+  ev.preventDefault()
+  if h.kind == "link" { follow(h.href) }
+  if h.kind == "check" {
+    SV.toggle(doc, h.id)
+    relayout()
+  }
+  if h.kind == "button" and h.submit == true { submit(h.id) }
+  if h.kind == "input" { typeBox(h) }
+  if h.kind == "select" { pickBox(h) }
+}
+
+fn submit(id: int) {
+  let r: any = SV.submit(doc, id)
+  if r == null { return }
+  if r.method == "get" { navigate(r.url, true, 0) } else { showNote("Svizra can't send this kind of form yet.") }
+}
+
+let overlay: any = null
+
+fn closeOverlays() {
+  if overlay != null {
+    let o: any = overlay
+    overlay = null
+    o.remove()
+  }
+}
+
+let typing: any = null
+
+fn onTypeKey(ev: any) {
+  let h: any = typing
+  if h == null or overlay == null { return }
+  if ev.key == "Enter" and not h.multi {
+    ev.preventDefault()
+    SV.setValue(doc, h.id, overlay.value)
+    closeOverlays()
+    submit(h.id)
+  }
+  if ev.key == "Escape" {
+    closeOverlays()
+    relayout()
+  }
+}
+
+fn typeBox(h: any) {
+  closeOverlays()
+  let box: any = document.createElement(h.multi ? "textarea" : "input")
+  box.className = "sv-type"
+  if not h.multi { box.type = h.type == "password" ? "password" : "text" }
+  box.value = SV.value(doc, h.id)
+  box.style.left = str(h.x) + "px"
+  box.style.top = str(h.y) + "px"
+  box.style.width = str(h.w) + "px"
+  box.style.height = str(h.h) + "px"
+  box.style.font = h.font
+  overlay = box
+  el("sv-pageui").appendChild(box)
+  box.focus()
+  typing = h
+  box.addEventListener("input", () => SV.setValue(doc, h.id, box.value))
+  box.addEventListener("keydown", onTypeKey)
+  box.addEventListener("blur", () => {
+    if overlay == box {
+      closeOverlays()
+      relayout()
+    }
+  })
+}
+
+fn pickBox(h: any) {
+  closeOverlays()
+  let sel: any = document.createElement("select")
+  sel.className = "sv-type"
+  let cur = SV.value(doc, h.id)
+  for o in SV.options(doc, h.id) {
+    let opt: any = document.createElement("option")
+    opt.value = o.v
+    opt.textContent = o.t
+    if o.v == cur or (cur == "" and o.sel) { opt.selected = true }
+    sel.appendChild(opt)
+  }
+  sel.style.left = str(h.x) + "px"
+  sel.style.top = str(h.y) + "px"
+  sel.style.width = str(h.w) + "px"
+  sel.style.height = str(h.h) + "px"
+  overlay = sel
+  el("sv-pageui").appendChild(sel)
+  sel.focus()
+  try { sel.showPicker() } catch e { }
+  sel.addEventListener("change", () => {
+    SV.setValue(doc, h.id, sel.value)
+    closeOverlays()
+    relayout()
+  })
+  sel.addEventListener("blur", () => {
+    if overlay == sel { closeOverlays() }
+  })
+}
+
+fn onMove(ev: any) {
+  if lay == null { return }
+  let p = pageXY(ev)
+  let h: any = SV.hit(lay, p[0], p[1])
+  let cur = "default"
+  if h != null {
+    cur = h.kind == "input" ? "text" : "pointer"
+  }
+  view.style.cursor = cur
+  if h != null and h.kind == "link" {
+    status.textContent = h.href.startsWith("svizra:open?url=") ? window.decodeURIComponent(h.href.slice(16)) : h.href
+    status.hidden = false
+  } else {
+    status.hidden = true
+  }
+}
+
+// ---------------------------------------------------------------- back, forward, reload, home
+fn goBack() {
+  if back.length == 0 { return }
+  let e: any = back.pop()
+  fwd.push({url: curUrl, y: view.scrollTop})
+  navigate(e.url, false, e.y)
+}
+
+fn goForward() {
+  if fwd.length == 0 { return }
+  let e: any = fwd.pop()
+  back.push({url: curUrl, y: view.scrollTop})
+  navigate(e.url, false, e.y)
+}
+
+fn reload() { navigate(curUrl == "" ? HOME : curUrl, false, view.scrollTop) }
+
+fn updateButtons() {
+  el("sv-back").disabled = back.length == 0
+  el("sv-fwd").disabled = fwd.length == 0
+}
+
+// ---------------------------------------------------------------- Svizra's own pages (drawn by Svizra too)
+let PAGE_CSS = [
+  'body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #1d1d1f; background: #f6f5f2 }',
+  'a { color: #b3261e; text-decoration: none }',
+  '.wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px }',
+  '.logo { font-size: 44px; font-weight: 800; color: #1d1d1f; letter-spacing: -1px; text-align: center; margin: 24px 0 4px }',
+  '.logo span { color: #d52b1e }',
+  '.by { text-align: center; color: #6b6b6b; margin: 0 0 28px; font-size: 15px }',
+  '.find { display: flex; gap: 8px; margin: 0 auto 36px; max-width: 560px }',
+  '.find input { flex: 1; font-size: 17px; padding: 12px 16px; border: 2px solid #d8d4cc; border-radius: 26px; background: #fff }',
+  '.find button { font-size: 16px; padding: 10px 20px; border: 0; border-radius: 26px; background: #d52b1e; color: #fff; font-weight: 700 }',
+  '.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px }',
+  '.tile { display: block; background: #fff; border: 1px solid #e4e0d8; border-radius: 12px; padding: 14px 16px; color: #1d1d1f }',
+  '.tile b { display: block; font-size: 16px; margin-bottom: 2px }',
+  '.tile small { color: #6b6b6b; font-size: 13px }',
+  'h2 { font-size: 15px; color: #6b6b6b; font-weight: 600; margin: 0 0 12px }',
+  '.foot { margin-top: 40px; color: #6b6b6b; font-size: 13px; text-align: center; line-height: 1.6 }',
+  '.res { background: #fff; border: 1px solid #e4e0d8; border-radius: 12px; padding: 14px 18px; margin: 0 0 10px }',
+  '.res a { font-size: 18px; font-weight: 600 }',
+  '.res .u { color: #2e7d32; font-size: 13px; margin: 2px 0 6px }',
+  '.res p { margin: 0; color: #3d3d3d; line-height: 1.5; font-size: 14px }',
+  '.msg { background: #fff; border: 1px solid #e4e0d8; border-radius: 14px; padding: 28px }',
+  '.msg h1 { font-size: 24px; margin: 0 0 10px }',
+  '.msg p { line-height: 1.6; margin: 0 0 12px; color: #3d3d3d }',
+  '.btn { display: inline-block; background: #d52b1e; color: #fff; border-radius: 20px; padding: 8px 18px; font-weight: 700 }',
+  '.small { font-size: 14px; color: #6b6b6b }'
+].join("\n")
+
+fn page(title: str, body: str) -> str {
+  return "<!doctype html><html><head><title>" + esc(title) + "</title><style>" + PAGE_CSS + "</style></head><body><div class=wrap>" + body + "</div></body></html>"
+}
+
+let TILES = [
+  ["https://stick-hubs.github.io/", "Stick Hubs", "Games and more"],
+  ["https://en.wikipedia.org/wiki/Main_Page", "Wikipedia", "The free encyclopedia"],
+  ["https://spaceplace.nasa.gov/", "NASA Space Place", "Space for kids"],
+  ["https://www.ducksters.com/", "Ducksters", "History and science"],
+  ["https://www.mathsisfun.com/", "Maths is Fun", "Maths made easy"],
+  ["https://www.bbc.co.uk/bitesize", "BBC Bitesize", "Learning help"],
+  ["https://developer.mozilla.org/en-US/", "MDN", "Learn to make websites"],
+  ["https://www.gutenberg.org/", "Project Gutenberg", "Free books"]
+]
+
+fn homePage() -> str {
+  let tiles: str[] = []
+  for t in TILES { tiles.push("<a class=tile href=\"" + t[0] + "\"><b>" + t[1] + "</b><small>" + t[2] + "</small></a>") }
+  return page("Home", "<p class=logo>Sviz<span>ra</span></p><p class=by>by Helvetic Software</p>" +
+    "<form class=find action=\"svizra:search\"><input name=q placeholder=\"Search with Swiss\"><button>Search</button></form>" +
+    "<h2>Good places to start</h2><div class=tiles>" + tiles.join("") + "</div>" +
+    "<p class=foot>Svizra draws every page itself. It's written in Helvetic Script.<br>It opens Stick Hubs, Wikipedia and the websites Swiss trusts. <a href=\"svizra:about\">About Svizra</a></p>")
+}
+
+fn searchPage(q: str) -> str {
+  let body = "<form class=find action=\"svizra:search\"><input name=q value=\"" + esc(q) + "\"><button>Search</button></form>"
+  if q.trim() == "" { return page("Search", body) }
+  try {
+    let r: any = await fetch(SERVER + "/swiss/search?q=" + window.encodeURIComponent(q))
+    let d: any = await r.json()
+    let list: any[] = d.results ?? []
+    if list.length == 0 {
+      return page(q, body + "<div class=msg><h1>Nothing found</h1><p>Swiss hasn't read a page about this yet. Try other words.</p></div>")
+    }
+    let out: str[] = []
+    for res in list {
+      let snip: any = String(res.snip ?? res.description ?? "")
+      let clean: str = snip.replace(RegExp("[\\u0001\\u0002]", "g"), "")
+      out.push("<div class=res><a href=\"" + esc(res.url) + "\">" + esc(res.title ?? res.url) + "</a><div class=u>" + esc(res.url) + "</div><p>" + esc(clean) + "</p></div>")
+    }
+    return page(q + " - Search", body + out.join(""))
+  } catch e {
+    return page("Search", body + "<div class=msg><h1>Swiss didn't answer</h1><p>Check your connection and try again.</p></div>")
+  }
+}
+
+fn blockedPage(u: str, host: str) -> str {
+  return page("Not on the list", "<div class=msg><h1>Svizra can't open this website yet</h1>" +
+    "<p>To keep everyone safe, Svizra only opens Stick Hubs, Wikipedia and the websites that Swiss trusts. <b>" + esc(host) + "</b> isn't one of them yet.</p>" +
+    "<p>You can suggest it in Swiss, and the owner can add it.</p>" +
+    "<p><a class=btn href=\"svizra:open?url=" + window.encodeURIComponent(location.origin + "/swiss/") + "\">Open Swiss</a></p>" +
+    "<p class=small>" + esc(u) + "</p></div>")
+}
+
+fn errorPage(u: str, why: str) -> str {
+  return page("Couldn't open", "<div class=msg><h1>Svizra couldn't open this page</h1><p>" + esc(why) + "</p><p class=small>" + esc(u) + "</p></div>")
+}
+
+fn aboutPage() -> str {
+  return page("About Svizra", "<p class=logo>Sviz<span>ra</span></p><p class=by>Version " + SV.version + " · by Helvetic Software</p>" +
+    "<div class=msg><h1>A web engine made by Stick Hubs</h1>" +
+    "<p>Svizra reads each web page's HTML and CSS and draws it all by itself: the words, boxes, colours and pictures. It doesn't use Chromium to draw the page. The engine is written in <b>Helvetic Script</b>.</p>" +
+    "<p>What it can do: text, links, headings, lists, tables, pictures, flex boxes and grids, colours, fonts and simple forms like search boxes.</p>" +
+    "<p>Not yet: JavaScript, videos, and websites that aren't on Swiss's safe list.</p>" +
+    "<p><a href=\"svizra:open?url=" + window.encodeURIComponent("https://github.com/stick-hubs/stick-hubs.github.io/tree/main/svizra/src") + "\">See Svizra's Helvetic Script code</a></p></div>")
+}
+
+fn internal(u: str) -> any {
+  let ua: any = u
+  let name: str = ua.slice(7).split("?")[0]
+  let q = ""
+  let qi: int = u.indexOf("?q=")
+  if qi >= 0 { q = window.decodeURIComponent(ua.slice(qi + 3).split("&")[0].replace(RegExp("\\+", "g"), " ")) }
+  if name == "search" {
+    addr.value = q
+    return {url: u, kind: "html", text: await searchPage(q)}
+  }
+  if name == "about" { return {url: u, kind: "html", text: aboutPage()} }
+  return {url: HOME, kind: "html", text: homePage()}
+}
+
+// ---------------------------------------------------------------- wiring it up
+fn onGo(ev: any) {
+  ev.preventDefault()
+  addr.blur()
+  go(addr.value)
+}
+fn onHome() { navigate(HOME, true, 0) }
+el("sv-form").addEventListener("submit", onGo)
+el("sv-back").addEventListener("click", goBack)
+el("sv-fwd").addEventListener("click", goForward)
+el("sv-reload").addEventListener("click", reload)
+el("sv-home").addEventListener("click", onHome)
+addr.addEventListener("focus", () => addr.select())
+view.addEventListener("scroll", () => {
+  paintNow()
+})
+view.addEventListener("click", onClick)
+view.addEventListener("mousemove", (ev: any) => onMove(ev))
+view.addEventListener("mouseleave", () => { status.hidden = true })
+note.addEventListener("click", () => { note.hidden = true })
+fn onKeys(ev: any) {
+  let k: str = ev.key
+  if (ev.ctrlKey or ev.metaKey) and k.lower() == "l" {
+    ev.preventDefault()
+    addr.focus()
+  }
+  if k == "F5" or ((ev.ctrlKey or ev.metaKey) and k.lower() == "r") {
+    ev.preventDefault()
+    reload()
+  }
+  if ev.altKey and k == "ArrowLeft" { goBack() }
+  if ev.altKey and k == "ArrowRight" { goForward() }
+}
+window.addEventListener("keydown", onKeys)
+let ro: any = jsNew(ResizeObserver, [() => {
+  if relayoutTimer != null { clearTimeout(relayoutTimer) }
+  relayoutTimer = setTimeout(() => {
+    relayoutTimer = null
+    relayout()
+  }, 120)
+}])
+ro.observe(view)
+
+let start: any = jsNew(URL, [location.href]).searchParams.get("url")
+navigate(start != null and start != "" ? toUrl(start) : HOME, false, 0)

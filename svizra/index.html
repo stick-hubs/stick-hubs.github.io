@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Svizra · Helvetic Software</title>
+<meta name="description" content="Svizra: the web engine by Helvetic Software. It draws web pages itself, and it's written in Helvetic Script.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --red: #d52b1e; --ink: #1d1d1f; --line: #c9cfd8; color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: var(--ink); background: #e9edf2; }
+  .sv-top { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: linear-gradient(#fbfcfe, #dfe6ef); border-bottom: 1px solid #aeb8c6; position: relative; }
+  .sv-logo { display: flex; align-items: center; gap: 7px; text-decoration: none; color: var(--ink); font-weight: 800; letter-spacing: -.3px; margin-right: 4px; }
+  .sv-logo img { width: 26px; height: 26px; }
+  .sv-logo span { font-size: 16px; }
+  .sv-btn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #9aa8ba; background: linear-gradient(#ffffff, #dbe3ee 55%, #cbd6e4); color: #22427a; cursor: pointer; padding: 0; box-shadow: inset 0 1px 0 #fff; }
+  .sv-btn:hover:not(:disabled) { background: linear-gradient(#f4fbff, #cfe6fb 55%, #b8d7f5); border-color: #5b8fc9; }
+  .sv-btn:active:not(:disabled) { background: linear-gradient(#cfe0f3, #e8f1fb); }
+  .sv-btn:disabled { opacity: .45; cursor: default; }
+  .sv-btn svg { width: 18px; height: 18px; }
+  .sv-btn:focus-visible, .sv-addr:focus-visible, .sv-go:focus-visible { outline: 2px solid #2f6fd8; outline-offset: 2px; }
+  form.sv-bar { flex: 1; display: flex; min-width: 0; }
+  .sv-addr { flex: 1; min-width: 0; height: 34px; border: 1px solid #9aa8ba; border-right: 0; border-radius: 17px 0 0 17px; padding: 0 14px; font: inherit; font-size: 15px; background: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+  .sv-go { height: 34px; border: 1px solid #9aa8ba; border-radius: 0 17px 17px 0; padding: 0 16px; font: inherit; font-weight: 700; color: #fff; background: linear-gradient(#e6574b, var(--red)); cursor: pointer; }
+  .sv-go:hover { background: linear-gradient(#ee6a5f, #c0241a); }
+  #sv-progress { position: absolute; left: 0; bottom: -2px; height: 3px; width: 0; background: var(--red); opacity: 0; transition: width 1.5s ease-out, opacity .3s; }
+  #sv-progress.on { width: 80%; opacity: 1; }
+  .sv-main { flex: 1; position: relative; min-height: 0; }
+  #sv-view { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; background: #fff; outline: none; }
+  #sv-canvas { position: sticky; top: 0; left: 0; display: block; }
+  #sv-pageui { position: absolute; left: 0; top: 0; right: 0; height: 0; }
+  #sv-spacer { width: 1px; }
+  .sv-type { position: absolute; z-index: 2; margin: 0; border: 2px solid #2f6fd8; border-radius: 4px; padding: 0 4px; background: #fff; color: #000; box-shadow: 0 0 0 3px rgba(47,111,216,.2); }
+  #sv-status { position: absolute; left: 0; bottom: 0; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #f2f4f7; border: 1px solid #c5cdd8; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; padding: 3px 10px; font-size: 12px; color: #333; pointer-events: none; }
+  #sv-note { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 3; max-width: min(560px, 92%); background: #fff8e1; border: 1px solid #e0c46c; border-radius: 10px; padding: 10px 16px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.15); cursor: pointer; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .sv-logo span, #sv-home { display: none; }
+    .sv-top { gap: 4px; padding: 6px; }
+    .sv-go { padding: 0 12px; }
+  }
+</style>
+</head>
+<body>
+<header class="sv-top">
+  <a class="sv-logo" href="../index.html" title="Back to Stick Hubs"><img src="icon.svg" alt=""><span>Svizra</span></a>
+  <button class="sv-btn" id="sv-back" type="button" title="Back (Alt+Left)" aria-label="Back" disabled>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>
+  </button>
+  <button class="sv-btn" id="sv-fwd" type="button" title="Forward (Alt+Right)" aria-label="Forward" disabled>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg>
+  </button>
+  <button class="sv-btn" id="sv-reload" type="button" title="Reload (F5)" aria-label="Reload">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 3.5v3.7h-3.7"/></svg>
+  </button>
+  <button class="sv-btn" id="sv-home" type="button" title="Home" aria-label="Home">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 10 4l6.5 5.5"/><path d="M5.5 8.5V16h9V8.5"/><path d="M8.5 16v-4h3v4"/></svg>
+  </button>
+  <form class="sv-bar" id="sv-form" role="search">
+    <label for="sv-addr" hidden>Web address or search</label>
+    <input class="sv-addr" id="sv-addr" type="text" autocomplete="off" spellcheck="false" placeholder="Search with Swiss or type a web address">
+    <button class="sv-go" type="submit">Go</button>
+  </form>
+  <div id="sv-progress"></div>
+</header>
+<main class="sv-main">
+  <div id="sv-view" tabindex="0" aria-label="Web page">
+    <canvas id="sv-canvas"></canvas>
+    <div id="sv-pageui"></div>
+    <div id="sv-spacer"></div>
+  </div>
+  <div id="sv-status" hidden></div>
+  <div id="sv-note" role="status" hidden></div>
+</main>
+<script>window.Run32 = window.Run32 || {};</script>
+<script src="../run32/runtime.js"></script>
+<script src="svizra.js"></script>
+</body>
+</html>

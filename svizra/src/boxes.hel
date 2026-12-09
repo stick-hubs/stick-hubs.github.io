@@ -1,0 +1,940 @@
+// Svizra part 5: flex boxes, grids and tables, then laying out and drawing a whole page.
+
+// ---------------------------------------------------------------- flex
+fn flexItems(n: Node) -> Node[] {
+  let out: Node[] = []
+  for k in flowKids(n) {
+    if k.tag == "#text" {
+      if k.text.trim() == "" { continue }
+      // loose text in a flex box becomes its own item
+      let anon = Node("#anon")
+      anon.kids = [k]
+      let st = freshStyle(n.st)
+      st.display = "block"
+      finishStyle(st)
+      anon.st = st
+      anon.parent = n
+      out.push(anon)
+      continue
+    }
+    if k.st.pos == "absolute" or k.st.pos == "fixed" {
+      // taken out of the flex line: still shown, on its own
+      out.push(k)
+      continue
+    }
+    out.push(k)
+  }
+  let ordered = out.some(k => k.st.r["order"] != null)
+  if ordered {
+    let keyed = out.map((k: Node, i: int) => [k, int(window.parseInt(k.st.r["order"] ?? "0", 10) || 0), i])
+    keyed.sort((a: any, b: any) => a[1] - b[1] or a[2] - b[2])
+    out = keyed.map((x: any) => x[0])
+  }
+  return out
+}
+
+fn layoutFlex(n: Node, x: num, y: num, w: num, out: any[]) -> num {
+  let st: any = n.st
+  let items = flexItems(n)
+  let column = st.fd.startsWith("column")
+  let gapC = orZero(px(st.r["column-gap"], st, w))
+  let gapR = orZero(px(st.r["row-gap"], st, w))
+  let ai: str = st.ai
+  if column {
+    let cur = y
+    let first = true
+    for it in items {
+      if not first { cur += gapR }
+      first = false
+      let al: str = it.st.as != "auto" ? it.st.as : ai
+      let sw = px(it.st.r["width"], it.st, w)
+      if (al == "center" or al == "flex-end" or al == "end" or al == "flex-start" or al == "start" or al == "baseline") and nan(sw) and not isAtomLike(it) {
+        let b = boxOf(it.st, w)
+        let bw = min(maxW(it, w), w) - b.ml - b.mr
+        let tmp: any[] = []
+        let h = layoutBlock(it, 0, 0, w, tmp, max(0, bw))
+        let used = bw + b.ml + b.mr
+        let dx: num = 0
+        if al == "center" { dx = (w - used) / 2 }
+        if al == "flex-end" or al == "end" { dx = w - used }
+        shift(tmp, x + dx, cur)
+        append(out, tmp)
+        cur += h
+      } else {
+        cur += layoutBlock(it, x, cur, w, out, -1)
+      }
+    }
+    return cur - y
+  }
+  // row: work out each item's starting size
+  let basis: num[] = []
+  let outer: num[] = []
+  let mins: num[] = []
+  let boxes: any[] = []
+  for it in items {
+    let ist: any = it.st
+    let b = boxOf(ist, w)
+    boxes.push(b)
+    let raw = String(ist.r["flex-basis"] ?? "auto")
+    let bp = px(raw == "auto" or raw == "content" ? ist.r["width"] : raw, ist, w)
+    let bb: num = 0
+    if not nan(bp) {
+      bb = ist.bs == "border-box" ? max(bp, hExtra(b)) : bp + hExtra(b)
+    } else {
+      bb = min(maxW(it, w), w) - b.ml - b.mr
+    }
+    let mx = px(ist.r["max-width"], ist, w)
+    if not nan(mx) { bb = min(bb, ist.bs == "border-box" ? mx : mx + hExtra(b)) }
+    let mn = px(ist.r["min-width"], ist, w)
+    let minB = nan(mn) ? min(minW(it, w) - b.ml - b.mr, bb) : (ist.bs == "border-box" ? mn : mn + hExtra(b))
+    if not nan(mn) { bb = max(bb, minB) }
+    if ist.r["flex-basis"] == "0%" or ist.r["flex-basis"] == "0" or ist.r["flex-basis"] == "0px" { minB = min(minB, max(0, minW(it, w) - b.ml - b.mr)) }
+    basis.push(max(0, bb))
+    mins.push(max(0, minB))
+    outer.push(max(0, bb) + b.ml + b.mr)
+  }
+  // break into lines
+  let lines: any[] = []
+  let cur: int[] = []
+  let used: num = 0
+  for i in 0..items.length {
+    let need = outer[i] + (cur.length > 0 ? gapC : 0)
+    if st.wrap and cur.length > 0 and used + need > w + 0.5 {
+      lines.push(cur)
+      cur = []
+      used = 0
+      need = outer[i]
+    }
+    cur.push(i)
+    used += need
+  }
+  if cur.length > 0 { lines.push(cur) }
+  let explicitH = px(st.r["height"], st, VH)
+  let minH = px(st.r["min-height"], st, VH)
+  let boxH: num = 0
+  if not nan(explicitH) and not sv(st.r["height"]).has("%") { boxH = explicitH - (st.bs == "border-box" ? vExtra(boxOf(st, w)) : 0) }
+  if not nan(minH) and not sv(st.r["min-height"]).has("%") { boxH = max(boxH, minH - (st.bs == "border-box" ? vExtra(boxOf(st, w)) : 0)) }
+  let cy = y
+  let firstLine = true
+  for line0 in lines {
+    let line: int[] = line0
+    if not firstLine { cy += gapR }
+    firstLine = false
+    let sizes: num[] = []
+    let total: num = gapC * max(0, line.length - 1)
+    let growSum: num = 0
+    let shrinkSum: num = 0
+    for i in line {
+      sizes.push(basis[i])
+      total += outer[i]
+      growSum += items[i].st.grow
+      shrinkSum += items[i].st.shrink * basis[i]
+    }
+    let free = w - total
+    if free > 0 and growSum > 0 {
+      for j in 0..line.length {
+        let i = line[j]
+        sizes[j] += free * items[i].st.grow / growSum
+        let mx = px(items[i].st.r["max-width"], items[i].st, w)
+        if not nan(mx) { sizes[j] = min(sizes[j], items[i].st.bs == "border-box" ? mx : mx + hExtra(boxes[i])) }
+      }
+      free = 0
+    } else if free < 0 and shrinkSum > 0 {
+      for j in 0..line.length {
+        let i = line[j]
+        sizes[j] = max(mins[i], sizes[j] + free * items[i].st.shrink * basis[i] / shrinkSum)
+      }
+      free = 0
+    }
+    let usedW: num = gapC * max(0, line.length - 1)
+    for j in 0..line.length { usedW += sizes[j] + boxes[line[j]].ml + boxes[line[j]].mr }
+    free = max(0, w - usedW)
+    // auto margins soak up free space first
+    let autos = 0
+    for i in line {
+      if boxes[i].mlAuto { autos += 1 }
+      if boxes[i].mrAuto { autos += 1 }
+    }
+    let start: num = 0
+    let between = gapC
+    let jc: str = st.jc
+    if autos == 0 {
+      if jc == "center" { start = free / 2 }
+      if jc == "flex-end" or jc == "end" or jc == "right" { start = free }
+      if jc == "space-between" and line.length > 1 { between = gapC + free / (line.length - 1) }
+      if jc == "space-around" and line.length > 0 {
+        between = gapC + free / line.length
+        start = free / line.length / 2
+      }
+      if jc == "space-evenly" and line.length > 0 {
+        between = gapC + free / (line.length + 1)
+        start = free / (line.length + 1)
+      }
+    }
+    let autoEach: num = autos > 0 ? free / autos : 0
+    // lay out each item, then line them up
+    let laid: any[] = []
+    let lineH: num = 0
+    for j in 0..line.length {
+      let i = line[j]
+      let tmp: any[] = []
+      let h = layoutBlock(items[i], 0, 0, w, tmp, sizes[j])
+      laid.push({ops: tmp, h: h, bg: L.lastBg, bd: L.lastBd})
+      lineH = max(lineH, h)
+    }
+    if lines.length == 1 { lineH = max(lineH, boxH) }
+    let cx = x + start
+    let order: int[] = []
+    for j in 0..line.length { order.push(j) }
+    if st.fd == "row-reverse" { order.reverse() }
+    for j in order {
+      let i = line[j]
+      let b: any = boxes[i]
+      if b.mlAuto { cx += autoEach }
+      let it: any = laid[j]
+      let al: str = items[i].st.as != "auto" ? items[i].st.as : ai
+      let dy: num = 0
+      if al == "center" { dy = (lineH - it.h) / 2 }
+      if al == "flex-end" or al == "end" { dy = lineH - it.h }
+      if al == "stretch" or al == "normal" {
+        let grow = lineH - it.h
+        if grow > 0 and nan(px(items[i].st.r["height"], items[i].st, VH)) {
+          if it.bg != null and it.ops.includes(it.bg) { it.bg.h += grow }
+          if it.bd != null and it.ops.includes(it.bd) { it.bd.h += grow }
+        }
+      }
+      shift(it.ops, cx, cy + dy)
+      append(out, it.ops)
+      cx += sizes[j] + b.ml + b.mr + between
+      if b.mrAuto { cx += autoEach }
+    }
+    cy += lineH
+  }
+  return cy - y
+}
+
+fn isAtomLike(n: Node) -> bool { return REPLACED[n.tag] == true }
+
+// ---------------------------------------------------------------- grid
+fn expandRepeat(t: str, w: num, gap: num, st: any) -> str[] {
+  let out: str[] = []
+  for tok in words(t) {
+    let tl = tok.lower()
+    if tl.startsWith("repeat(") {
+      let inner: any = tok.slice(7, -1)
+      let parts = splitTop(inner, ",")
+      if parts.length < 2 { continue }
+      let cnt = parts[0].trim().lower()
+      let rest = words(parts.slice(1).join(","))
+      let times = 1
+      if cnt == "auto-fill" or cnt == "auto-fit" {
+        let each: num = 0
+        for r in rest { each += trackMin(r, st, w) }
+        each = max(each, 1)
+        times = max(1, floor((w + gap) / (each + gap * rest.length)))
+      } else {
+        times = max(1, int(window.parseInt(cnt, 10) || 1))
+      }
+      for k in 0..min(times, 60) { for r in rest { out.push(r) } }
+    } else if not tl.startsWith("[") {
+      out.push(tok)
+    }
+  }
+  return out
+}
+
+fn trackMin(t: str, st: any, w: num) -> num {
+  let tl = t.lower()
+  if tl.startsWith("minmax(") {
+    let parts = splitTop(t.slice(7, -1), ",")
+    let a = px(parts[0], st, w)
+    if not nan(a) { return a }
+    return 100
+  }
+  let v = px(t, st, w)
+  return nan(v) ? 100 : v
+}
+
+fn gridCols(n: Node, w: num, gap: num) -> num[] {
+  let st: any = n.st
+  let raw = sv(st.r["grid-template-columns"] ?? "").trim()
+  if raw == "" or raw == "none" or raw == "subgrid" or raw.startsWith("masonry") { return [w] }
+  let tracks = expandRepeat(raw, w, gap, st)
+  if tracks.length == 0 { return [w] }
+  let fixed: num = 0
+  let frs: num = 0
+  let kind: any[] = []
+  for t in tracks {
+    let tl = t.lower()
+    if tl.endsWith("fr") {
+      let f: num = float(window.parseFloat(tl) || 1)
+      frs += f
+      kind.push(["fr", f, 0])
+    } else if tl.startsWith("minmax(") {
+      let parts = splitTop(t.slice(7, -1), ",")
+      let lo = px(parts[0], st, w)
+      let hi: str = (parts[1] ?? "1fr").trim().lower()
+      if hi.endsWith("fr") {
+        let f: num = float(window.parseFloat(hi) || 1)
+        frs += f
+        kind.push(["fr", f, orZero(lo)])
+      } else {
+        let hv = px(hi, st, w)
+        let v = nan(hv) ? orZero(lo) : hv
+        fixed += v
+        kind.push(["px", v, 0])
+      }
+    } else if tl == "auto" or tl == "min-content" or tl == "max-content" or tl.startsWith("fit-content") {
+      frs += 1
+      kind.push(["fr", 1, 0])
+    } else {
+      let v = px(t, st, w)
+      if nan(v) {
+        frs += 1
+        kind.push(["fr", 1, 0])
+      } else {
+        fixed += v
+        kind.push(["px", v, 0])
+      }
+    }
+  }
+  let room = max(0, w - fixed - gap * (tracks.length - 1))
+  return kind.map((k: any) => k[0] == "px" ? k[1] : max(k[2], frs > 0 ? room * k[1] / frs : 0))
+}
+
+fn spanOf(it: Node, cols: int) -> int {
+  let gc = sv(it.st.r["grid-column"] ?? it.st.r["grid-column-end"]).lower().trim()
+  if gc == "" { return 1 }
+  let gca: any = gc
+  let m: any = gca.match(RegExp("span\\s+(\\d+)"))
+  if m != null { return clamp(int(window.parseInt(m[1], 10)), 1, cols) }
+  if gc.has("/") {
+    let parts: any = gc.split("/")
+    let a: any = window.parseInt(parts[0], 10)
+    let b: any = window.parseInt(parts[1], 10)
+    if b == -1 or String(parts[1]).trim() == "-1" { return cols }
+    if not window.isNaN(a) and not window.isNaN(b) { return clamp(b - a, 1, cols) }
+  }
+  return 1
+}
+
+fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
+  let st: any = n.st
+  let gapC = orZero(px(st.r["column-gap"], st, w))
+  let gapR = orZero(px(st.r["row-gap"], st, w))
+  let cols = gridCols(n, w, gapC)
+  let nc = cols.length
+  let items = flexItems(n)
+  let cy = y
+  let col = 0
+  let row: any[] = []
+  let rowH: num = 0
+  let firstRow = true
+  let flush = () => {
+    if row.length == 0 { return }
+    if not firstRow { cy += gapR }
+    firstRow = false
+    for it in row {
+      let ai: str = it.al
+      let dy: num = 0
+      if ai == "center" { dy = (rowH - it.h) / 2 }
+      if ai == "end" or ai == "flex-end" { dy = rowH - it.h }
+      if (ai == "stretch" or ai == "normal") and rowH > it.h {
+        if it.bg != null { it.bg.h += rowH - it.h }
+        if it.bd != null { it.bd.h += rowH - it.h }
+      }
+      shift(it.ops, it.x, cy + dy)
+      append(out, it.ops)
+    }
+    cy += rowH
+    row = []
+    rowH = 0
+  }
+  for it in items {
+    let span = spanOf(it, nc)
+    if col + span > nc {
+      flush()
+      col = 0
+    }
+    let cw: num = gapC * (span - 1)
+    let cx: num = x
+    for c in 0..col { cx += cols[c] + gapC }
+    for c in col..min(nc, col + span) { cw += cols[c] }
+    let tmp: any[] = []
+    let b = boxOf(it.st, cw)
+    let sw = px(it.st.r["width"], it.st, cw)
+    let js: str = String(it.st.r["justify-self"] ?? st.r["justify-items"] ?? "stretch")
+    let bw: num = cw - b.ml - b.mr
+    if not nan(sw) { bw = min(bw, it.st.bs == "border-box" ? sw : sw + hExtra(b)) }
+    else if js == "center" or js == "start" or js == "end" { bw = min(bw, maxW(it, cw) - b.ml - b.mr) }
+    let mx = px(it.st.r["max-width"], it.st, cw)
+    if not nan(mx) { bw = min(bw, it.st.bs == "border-box" ? mx : mx + hExtra(b)) }
+    let h = layoutBlock(it, 0, 0, cw, tmp, max(0, bw))
+    let dx: num = 0
+    if js == "center" { dx = (cw - bw - b.ml - b.mr) / 2 }
+    if js == "end" { dx = cw - bw - b.ml - b.mr }
+    let al: str = it.st.as != "auto" ? it.st.as : st.ai
+    row.push({ops: tmp, h: h, x: cx + dx, bg: L.lastBg, bd: L.lastBd, al: al})
+    rowH = max(rowH, h)
+    col += span
+    if col >= nc {
+      flush()
+      col = 0
+    }
+  }
+  flush()
+  return cy - y
+}
+
+// ---------------------------------------------------------------- tables
+fn tableParts(t: Node) -> any {
+  let rows: Node[] = []
+  let caps: Node[] = []
+  for k in flowKids(t) {
+    if k.tag == "#text" { continue }
+    let d: str = k.st.display
+    if d == "table-row" or k.tag == "tr" {
+      rows.push(k)
+    } else if d.startsWith("table-") and d.endsWith("group") or k.tag == "tbody" or k.tag == "thead" or k.tag == "tfoot" {
+      for r in flowKids(k) { if r.tag != "#text" { rows.push(r) } }
+    } else if d == "table-caption" or k.tag == "caption" {
+      caps.push(k)
+    } else {
+      caps.push(k)
+    }
+  }
+  return {rows: rows, caps: caps}
+}
+
+fn cellsOf(r: Node) -> Node[] { return flowKids(r).filter(c => c.tag != "#text" or c.text.trim() != "") }
+
+fn colspan(c: Node) -> int {
+  let v: any = window.parseInt(c.attr("colspan"), 10)
+  return window.isNaN(v) ? 1 : clamp(v, 1, 50)
+}
+
+fn tableCols(t: Node, cw: num) -> any {
+  let parts = tableParts(t)
+  let nc = 0
+  for r in parts.rows {
+    let c = 0
+    for cell in cellsOf(r) { c += cell.tag == "#text" ? 1 : colspan(cell) }
+    nc = max(nc, c)
+  }
+  let mx: num[] = []
+  let mn: num[] = []
+  let fixed: num[] = []
+  for i in 0..nc {
+    mx.push(0)
+    mn.push(0)
+    fixed.push(-1)
+  }
+  for r in parts.rows {
+    let c = 0
+    for cell in cellsOf(r) {
+      let span = cell.tag == "#text" ? 1 : colspan(cell)
+      if c >= nc { break }
+      let a = maxW(cell, cw)
+      let b = minW(cell, cw)
+      if span == 1 {
+        mx[c] = max(mx[c], a)
+        mn[c] = max(mn[c], b)
+        if cell.tag != "#text" {
+          let sw = px(cell.st.r["width"], cell.st, cw)
+          if not nan(sw) {
+            let ext = hExtra(boxOf(cell.st, cw))
+            fixed[c] = max(fixed[c], cell.st.bs == "border-box" ? sw : sw + ext)
+          }
+        }
+      } else {
+        let each = a / span
+        let eachMin = b / span
+        for k in c..min(nc, c + span) {
+          mx[k] = max(mx[k], each)
+          mn[k] = max(mn[k], eachMin)
+        }
+      }
+      c += span
+    }
+  }
+  for i in 0..nc {
+    if fixed[i] >= 0 {
+      mx[i] = max(fixed[i], mn[i])
+      mn[i] = max(mn[i], min(fixed[i], mx[i]))
+    }
+  }
+  return {parts: parts, nc: nc, mx: mx, mn: mn, fixed: fixed}
+}
+
+fn spacingOf(t: Node, w: num) -> num {
+  if sv(t.st.r["border-collapse"]).lower() == "collapse" { return 0 }
+  let raw = String(t.st.r["border-spacing"] ?? "2px")
+  return orZero(px(words(raw)[0] ?? "0", t.st, w))
+}
+
+fn tableMax(t: Node, cw: num) -> num {
+  let info = tableCols(t, cw)
+  let sp = spacingOf(t, cw)
+  let total: num = sp * (info.nc + 1)
+  for v in info.mx { total += v }
+  return total
+}
+
+fn layoutTable(t: Node, x: num, y: num, w: num, out: any[]) -> num {
+  let info = tableCols(t, w)
+  let sp = spacingOf(t, w)
+  let nc: int = info.nc
+  let cur = y
+  for cap in info.parts.caps { cur += layoutBlock(cap, x, cur, w, out, -1) }
+  if nc == 0 { return cur - y }
+  let avail = max(0, w - sp * (nc + 1))
+  let mx: num[] = info.mx
+  let mn: num[] = info.mn
+  let sumMax: num = 0
+  let sumMin: num = 0
+  for i in 0..nc {
+    sumMax += mx[i]
+    sumMin += mn[i]
+  }
+  let widths: num[] = []
+  let setW = not nan(px(t.st.r["width"], t.st, w))
+  if sumMax <= avail {
+    let extra = avail - sumMax
+    for i in 0..nc {
+      let add: num = 0
+      if setW {
+        let flex = info.fixed[i] < 0
+        let flexSum: num = 0
+        for k in 0..nc { if info.fixed[k] < 0 { flexSum += mx[k] } }
+        if flex { add = flexSum > 0 ? extra * mx[i] / flexSum : extra / nc }
+      }
+      widths.push(mx[i] + add)
+    }
+  } else if sumMin < avail {
+    let extra = avail - sumMin
+    let diff = sumMax - sumMin
+    for i in 0..nc { widths.push(mn[i] + (diff > 0 ? extra * (mx[i] - mn[i]) / diff : 0)) }
+  } else {
+    for i in 0..nc { widths.push(sumMin > 0 ? avail * mn[i] / sumMin : avail / nc) }
+  }
+  cur += sp
+  for r in info.parts.rows {
+    let cells = cellsOf(r)
+    let laid: any[] = []
+    let rowH: num = 0
+    let c = 0
+    let cx = x + sp
+    let rowOps: any[] = []
+    if r.st.bg != "" {
+      let bgOp: any = {k: "r", x: x + sp, y: cur, w: w - sp * 2, h: 0, c: r.st.bg, rad: 0}
+      out.push(bgOp)
+      rowOps.push(bgOp)
+    }
+    for cell in cells {
+      if c >= nc { break }
+      let span = cell.tag == "#text" ? 1 : colspan(cell)
+      let cw: num = sp * (span - 1)
+      for k in c..min(nc, c + span) { cw += widths[k] }
+      let tmp: any[] = []
+      let h: num = 0
+      if cell.tag == "#text" {
+        h = layoutInline([cell], r, 0, 0, cw, tmp)
+      } else {
+        h = layoutBlock(cell, 0, 0, cw, tmp, cw)
+      }
+      let va: str = cell.tag == "#text" ? "middle" : cell.st.va
+      laid.push({ops: tmp, h: h, x: cx, bg: L.lastBg, bd: L.lastBd, va: va})
+      rowH = max(rowH, h)
+      cx += cw + sp
+      c += span
+    }
+    let rh = px(r.st.r["height"], r.st, VH)
+    if not nan(rh) { rowH = max(rowH, rh) }
+    for it in laid {
+      let dy: num = 0
+      if it.va == "middle" { dy = (rowH - it.h) / 2 }
+      if it.va == "bottom" { dy = rowH - it.h }
+      if it.bg != null and it.ops.includes(it.bg) { it.bg.h = rowH }
+      if it.bd != null and it.ops.includes(it.bd) { it.bd.h = rowH }
+      if it.bg != null and it.ops.includes(it.bg) { it.bg.y -= dy }
+      if it.bd != null and it.ops.includes(it.bd) { it.bd.y -= dy }
+      shift(it.ops, it.x, cur + dy)
+      append(out, it.ops)
+    }
+    for op in rowOps { op.h = rowH }
+    cur += rowH + sp
+  }
+  return cur - y
+}
+
+// ---------------------------------------------------------------- the whole page
+let LAST_W: num = -1
+
+fn layoutDoc(doc: Doc, width: num, height: num, imgFn: any) -> any {
+  VW = width
+  VH = height
+  if not doc.styled or abs(doc.mediaW - width) > 0.5 {
+    MEDIA_W = width
+    MEDIA_H = height
+    doc.mediaW = width
+    styleDoc(doc)
+  }
+  STAMP += 1
+  L = {doc: doc, img: imgFn, link: "", anchors: {}, need: false, lastBg: null, lastBd: null, lastMb: 0, lineW: width, forceRW: -1, pageBg: null, floats: []}
+  ROOT_FS = 16
+  computeAll(doc.root, baseStyle())
+  let ops: any[] = []
+  let h = layoutBlock(doc.html, 0, 0, width, ops, -1)
+  let bg: str = doc.html.st.bg
+  if bg == "" and doc.body.st != null { bg = doc.body.st.bg }
+  if bg == "" { bg = "#ffffff" }
+  // the page's own background fills the whole window, like in other browsers
+  let pb: any = L.pageBg
+  if pb != null {
+    pb.x = 0
+    pb.y = 0
+    pb.w = width
+    pb.h = max(h, height)
+    pb.rad = 0
+    pb.page = true
+  }
+  let hits: any[] = ops.filter(o => o.k == "h")
+  let draw: any[] = ops.filter(o => o.k != "h")
+  let text = doc.body.textContent().trim()
+  return {ops: draw, hits: hits, height: max(h, 1), bg: bg, anchors: L.anchors, need: L.need, empty: text.length < 40 and doc.scripts > 0}
+}
+
+// ---------------------------------------------------------------- drawing
+let PFONT = ""
+
+fn paint(lay: any, ctx: any, sy: num, vw: num, vh: num, imgGet: any) {
+  ctx.fillStyle = lay.bg
+  ctx.fillRect(0, 0, vw, vh)
+  PFONT = ""
+  ctx.textBaseline = "alphabetic"
+  let top = sy
+  let bottom = sy + vh
+  for op in lay.ops {
+    let oy: num = op.top ?? op.y
+    if oy > bottom or oy + op.h < top { continue }
+    let k: str = op.k
+    let y: num = op.y - sy
+    if k == "t" {
+      if PFONT != op.f {
+        ctx.font = op.f
+        PFONT = op.f
+      }
+      ctx.fillStyle = "#000"
+      ctx.fillStyle = op.c
+      ctx.fillText(op.s, op.x, y)
+      if op.ul == true or op.lt == true {
+        let th: num = max(1, op.fs / 15)
+        if op.ul == true { ctx.fillRect(op.x, y + max(1, op.fs * 0.12), op.w, th) }
+        if op.lt == true { ctx.fillRect(op.x, y - op.fs * 0.3, op.w, th) }
+      }
+    } else if k == "r" {
+      if op.c != "" {
+        ctx.fillStyle = "#000"
+        ctx.fillStyle = op.c
+        fillBox(ctx, op.x, y, op.w, op.h, op.rad)
+      }
+      if op.g != null {
+        let gh: num = op.page == true ? min(op.h, max(vh, 1)) : op.h
+        let gy: num = op.page == true ? 0 : y
+        if op.page == true and op.h > vh { gy = y }
+        ctx.fillStyle = gradient(ctx, op.g, op.x, gy, op.w, op.page == true ? op.h : gh)
+        fillBox(ctx, op.x, y, op.w, op.h, op.rad)
+      }
+      if op.img != null {
+        let im: any = imgGet(op.img)
+        if im != null { drawBg(ctx, im, op, y) }
+      }
+    } else if k == "b" {
+      drawBorder(ctx, op, y)
+    } else if k == "i" {
+      let im: any = imgGet(op.u)
+      if im != null {
+        ctx.save()
+        if op.rad != null and op.rad > 0 and ctx.roundRect != null {
+          ctx.beginPath()
+          ctx.roundRect(op.x, y, op.w, op.h, op.rad)
+          ctx.clip()
+        }
+        if op.fit == "cover" or op.fit == "contain" {
+          let iw: num = im.naturalWidth
+          let ih: num = im.naturalHeight
+          let s: num = op.fit == "cover" ? max(op.w / iw, op.h / ih) : min(op.w / iw, op.h / ih)
+          let dw = iw * s
+          let dh = ih * s
+          if op.fit == "cover" {
+            ctx.beginPath()
+            ctx.rect(op.x, y, op.w, op.h)
+            ctx.clip()
+          }
+          ctx.drawImage(im, op.x + (op.w - dw) / 2, y + (op.h - dh) / 2, dw, dh)
+        } else {
+          ctx.drawImage(im, op.x, y, op.w, op.h)
+        }
+        ctx.restore()
+      } else {
+        ctx.fillStyle = "rgba(128,128,128,0.12)"
+        ctx.fillRect(op.x, y, op.w, op.h)
+      }
+    }
+  }
+}
+
+fn gradient(ctx: any, g: any, x: num, y: num, w: num, h: num) -> any {
+  let gr: any = null
+  if g.radial {
+    gr = ctx.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, max(1, max(w, h) / 2))
+  } else {
+    let a: num = g.angle * 3.14159265 / 180
+    let sa = Math.sin(a)
+    let ca = Math.cos(a)
+    let len: num = abs(w * sa) + abs(h * ca)
+    let cx = x + w / 2
+    let cy = y + h / 2
+    let dx = sa * len / 2
+    let dy = -ca * len / 2
+    gr = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy)
+  }
+  let stops: any[] = g.stops
+  let n = stops.length
+  let last: num = 0
+  for i in 0..n {
+    let sp: any = stops[i]
+    let pos: num = sp[1]
+    if pos < 0 { pos = n == 1 ? 0 : i / (n - 1) }
+    pos = clamp(max(pos, last), 0, 1)
+    last = pos
+    let c: str = sp[0]
+    try { gr.addColorStop(pos, c == "" ? "rgba(0,0,0,0)" : c) } catch e { }
+  }
+  return gr
+}
+
+fn fillBox(ctx: any, x: num, y: num, w: num, h: num, rad: num) {
+  if rad > 0 and ctx.roundRect != null {
+    ctx.beginPath()
+    ctx.roundRect(x, y, w, h, min(rad, min(w, h) / 2))
+    ctx.fill()
+  } else {
+    ctx.fillRect(x, y, w, h)
+  }
+}
+
+fn drawBg(ctx: any, im: any, op: any, y: num) {
+  let iw: num = im.naturalWidth
+  let ih: num = im.naturalHeight
+  if iw <= 0 or ih <= 0 or op.w <= 0 or op.h <= 0 { return }
+  ctx.save()
+  ctx.beginPath()
+  if op.rad > 0 and ctx.roundRect != null { ctx.roundRect(op.x, y, op.w, op.h, op.rad) } else { ctx.rect(op.x, y, op.w, op.h) }
+  ctx.clip()
+  let size: str = op.size ?? ""
+  let dw = iw
+  let dh = ih
+  if size.has("cover") {
+    let s = max(op.w / iw, op.h / ih)
+    dw = iw * s
+    dh = ih * s
+  } else if size.has("contain") {
+    let s = min(op.w / iw, op.h / ih)
+    dw = iw * s
+    dh = ih * s
+  } else if size.has("100%") {
+    dw = op.w
+    dh = size.has("100% 100%") ? op.h : ih * op.w / iw
+  }
+  let posn: str = op.posn ?? ""
+  let dx: num = 0
+  let dy: num = 0
+  if posn.has("center") or size.has("cover") or size.has("contain") {
+    dx = (op.w - dw) / 2
+    dy = (op.h - dh) / 2
+  }
+  if posn.has("top") { dy = 0 }
+  if posn.has("left") { dx = 0 }
+  if posn.has("right") { dx = op.w - dw }
+  if posn.has("bottom") { dy = op.h - dh }
+  let rep: str = op.rep ?? ""
+  if rep.has("no-repeat") or size.has("cover") or size.has("contain") {
+    ctx.drawImage(im, op.x + dx, y + dy, dw, dh)
+  } else {
+    let yy = y + dy
+    let count = 0
+    while yy - dh > y + dy - dh and yy < y + op.h and count < 400 {
+      let xx = op.x + dx
+      while xx < op.x + op.w and count < 400 {
+        ctx.drawImage(im, xx, yy, dw, dh)
+        xx += dw
+        count += 1
+        if rep.has("repeat-y") { break }
+      }
+      yy += dh
+      if rep.has("repeat-x") { break }
+    }
+  }
+  ctx.restore()
+}
+
+fn drawBorder(ctx: any, op: any, y: num) {
+  let bw: num[] = op.bw
+  let bc: str[] = op.bc
+  let x: num = op.x
+  let w: num = op.w
+  let h: num = op.h
+  let same = bw[0] == bw[1] and bw[1] == bw[2] and bw[2] == bw[3] and bc[0] == bc[1] and bc[1] == bc[2] and bc[2] == bc[3]
+  if same and op.rad > 0 and ctx.roundRect != null and bc[0] != "" {
+    ctx.strokeStyle = "#000"
+    ctx.strokeStyle = bc[0]
+    ctx.lineWidth = bw[0]
+    ctx.beginPath()
+    ctx.roundRect(x + bw[0] / 2, y + bw[0] / 2, max(0, w - bw[0]), max(0, h - bw[0]), max(0, min(op.rad, min(w, h) / 2) - bw[0] / 2))
+    ctx.stroke()
+    return
+  }
+  let sides = [[x, y, w, bw[0]], [x + w - bw[1], y, bw[1], h], [x, y + h - bw[2], w, bw[2]], [x, y, bw[3], h]]
+  for k in 0..4 {
+    if bw[k] <= 0 or bc[k] == "" { continue }
+    let s: num[] = sides[k]
+    ctx.fillStyle = "#000"
+    ctx.fillStyle = bc[k]
+    let sty: str = op.bs[k]
+    if sty == "dotted" or sty == "dashed" {
+      let step: num = sty == "dotted" ? bw[k] * 2 : bw[k] * 6
+      let along = k == 0 or k == 2
+      let len = along ? s[2] : s[3]
+      let pos: num = 0
+      while pos < len {
+        let seg = min(step / 2, len - pos)
+        if along { ctx.fillRect(s[0] + pos, s[1], seg, s[3]) } else { ctx.fillRect(s[0], s[1] + pos, s[2], seg) }
+        pos += step
+      }
+    } else {
+      ctx.fillRect(s[0], s[1], s[2], s[3])
+    }
+  }
+}
+
+fn hitAt(lay: any, x: num, y: num) -> any {
+  let hits: any[] = lay.hits
+  let i = hits.length - 1
+  while i >= 0 {
+    let h: any = hits[i]
+    if x >= h.x and x <= h.x + h.w and y >= h.y and y <= h.y + h.h {
+      // a form box beats a link it's inside
+      return h
+    }
+    i -= 1
+  }
+  return null
+}
+
+// ---------------------------------------------------------------- forms
+fn submitForm(doc: Doc, fromId: int) -> any {
+  let from: any = doc.node(fromId)
+  if from == null { return null }
+  let form: any = from.tag == "form" ? from : null
+  if form == null {
+    let fid = formOf(from)
+    form = fid > 0 ? doc.node(fid) : null
+  }
+  if form == null { return null }
+  let pairs: any[] = []
+  for el in descendants(form) {
+    let name = el.attr("name")
+    if name == "" or el.hasAttr("disabled") { continue }
+    let key = str(el.id)
+    if el.tag == "input" {
+      let ty = sv(el.attr("type")).lower()
+      if ty == "submit" or ty == "button" or ty == "reset" or ty == "image" or ty == "file" {
+        if el.id == fromId and ty != "button" and ty != "reset" { pairs.push([name, el.attr("value")]) }
+        continue
+      }
+      if ty == "checkbox" or ty == "radio" {
+        let onv: any = doc.checked[key]
+        let checked: bool = onv != null ? onv : el.hasAttr("checked")
+        if checked { pairs.push([name, el.hasAttr("value") ? el.attr("value") : "on"]) }
+        continue
+      }
+      let v: any = doc.values[key]
+      pairs.push([name, v != null ? v : el.attr("value")])
+    } else if el.tag == "textarea" {
+      let v: any = doc.values[key]
+      pairs.push([name, v != null ? v : el.textContent()])
+    } else if el.tag == "select" {
+      let v: any = doc.values[key]
+      if v == null {
+        let opts = options(el)
+        let pick: any = opts.find(o => o.sel) ?? (opts.length > 0 ? opts[0] : null)
+        v = pick != null ? pick.v : ""
+      }
+      pairs.push([name, v])
+    } else if el.tag == "button" and el.id == fromId {
+      pairs.push([name, el.attr("value")])
+    }
+  }
+  let method = sv(form.attr("method")).lower() == "post" ? "post" : "get"
+  let action = form.attr("action").trim()
+  let target = action == "" ? doc.url : doc.resolve(action)
+  let qs: str[] = []
+  for p in pairs { qs.push(window.encodeURIComponent(p[0]) + "=" + String(window.encodeURIComponent(p[1])).replace(RegExp("%20", "g"), "+")) }
+  let base: str = target.split("#")[0].split("?")[0]
+  return {method: method, url: method == "get" ? base + "?" + qs.join("&") : target}
+}
+
+fn toggleCheck(doc: Doc, id: int) {
+  let el: any = doc.node(id)
+  if el == null { return }
+  let key = str(id)
+  let onv: any = doc.checked[key]
+  let checked: bool = onv != null ? onv : el.hasAttr("checked")
+  if sv(el.attr("type")).lower() == "radio" {
+    let fid = formOf(el)
+    let scope: any = fid > 0 ? doc.node(fid) : doc.root
+    for other in descendants(scope) {
+      if other.tag == "input" and sv(other.attr("type")).lower() == "radio" and other.attr("name") == el.attr("name") { doc.checked[str(other.id)] = false }
+    }
+    doc.checked[key] = true
+  } else {
+    doc.checked[key] = not checked
+  }
+}
+
+// what's in a box now (for the typing box Svizra puts on top)
+fn currentValue(doc: Doc, id: int) -> str {
+  let el: any = doc.node(id)
+  if el == null { return "" }
+  let v: any = doc.values[str(id)]
+  if v != null { return v }
+  if el.tag == "textarea" { return el.textContent() }
+  return el.attr("value")
+}
+
+fn selectOptions(doc: Doc, id: int) -> any[] {
+  let el: any = doc.node(id)
+  return el == null ? [] : options(el)
+}
+
+// the Svizra engine, ready for the window around it
+window.SvizraEngine = {
+  version: "1.0",
+  parse: (html: str, url: str) => parseHtml(html, url),
+  addStyle: (doc: Doc, text: str, href: str) => {
+    let slot: any = doc.styles.find(s => s.href == href and s.text == "")
+    if slot != null { slot.text = text } else { doc.styles.push({text: text, base: href, href: href, order: doc.styles.length}) }
+    doc.styled = false
+  },
+  links: (doc: Doc) => doc.links,
+  layout: (doc: Doc, w: num, h: num, img: any) => layoutDoc(doc, w, h, img),
+  paint: (lay: any, ctx: any, sy: num, w: num, h: num, img: any) => paint(lay, ctx, sy, w, h, img),
+  hit: (lay: any, x: num, y: num) => hitAt(lay, x, y),
+  submit: (doc: Doc, id: int) => submitForm(doc, id),
+  toggle: (doc: Doc, id: int) => toggleCheck(doc, id),
+  value: (doc: Doc, id: int) => currentValue(doc, id),
+  setValue: (doc: Doc, id: int, v: str) => { doc.values[str(id)] = v },
+  options: (doc: Doc, id: int) => selectOptions(doc, id),
+  text: (doc: Doc) => doc.body.textContent()
+}

@@ -1,0 +1,711 @@
+// Svizra part 2: reading CSS and working out each element's style.
+
+// ---------------------------------------------------------------- splitting CSS text
+// split `s` at `sep`, but not inside ( ) or quotes
+fn splitTop(s0: str, sep: str) -> str[] {
+  let s: any = s0
+  let out: str[] = []
+  let depth = 0
+  let q = ""
+  let start = 0
+  let n: int = s.length
+  let i = 0
+  while i < n {
+    let c: str = s.charAt(i)
+    if q != "" {
+      if c == q { q = "" }
+      if c == "\\" { i += 1 }
+    } else if c == "\"" or c == "'" {
+      q = c
+    } else if c == "(" or c == "[" {
+      depth += 1
+    } else if c == ")" or c == "]" {
+      depth = max(0, depth - 1)
+    } else if c == sep and depth == 0 {
+      out.push(s.slice(start, i))
+      start = i + 1
+    }
+    i += 1
+  }
+  out.push(s.slice(start))
+  return out
+}
+
+// split at spaces, but not inside ( )
+fn words(s: str) -> str[] {
+  let ws: any = s.trim()
+  return splitTop(ws.replace(RegExp("\\s+", "g"), " "), " ").filter(w => w != "")
+}
+
+// ---------------------------------------------------------------- selectors
+// One part of a selector, like  div.card#main[href]  (read right to left when matching)
+class Part {
+  tag: str = ""
+  id: str = ""
+  cls: str[] = []
+  attrs: any[] = []       // [name, op, value]
+  pseudo: any[] = []      // [name, argument]
+  comb: str = ""          // how it joins the part on its left: " " or ">" or "+" or "~"
+}
+
+class Sel {
+  parts: Part[] = []      // right-most first
+  spec: int = 0
+}
+
+let NEVER = setOf("hover active focus focus-within focus-visible visited target checked disabled indeterminate placeholder-shown invalid user-invalid open popover-open modal fullscreen autofill")
+
+fn readName(s: any, i: int) -> int {
+  let j = i
+  let n: int = s.length
+  while j < n {
+    let c: int = s.charCodeAt(j)
+    if c == 92 {
+      j += 2
+      continue
+    }
+    if (isNameChar(c) and c != 46 and c != 58) or c >= 128 { j += 1 } else { break }
+  }
+  return j
+}
+
+fn closeParen(s: any, i: int) -> int {
+  let depth = 0
+  let n: int = s.length
+  let j = i
+  while j < n {
+    let c: str = s.charAt(j)
+    if c == "(" { depth += 1 }
+    if c == ")" {
+      depth -= 1
+      if depth == 0 { return j }
+    }
+    j += 1
+  }
+  return n
+}
+
+fn unescapeCss(t: str) -> str {
+  if not t.has("\\") { return t }
+  let ta: any = t
+  return ta.replace(RegExp("\\\\(.)", "g"), "$1")
+}
+
+// returns null when Svizra can't (or shouldn't) match it, like ::before or :hover
+fn parseSel(text: str) -> any {
+  let s: any = text.trim()
+  let sel = Sel()
+  let parts: Part[] = []
+  let cur = Part()
+  let i = 0
+  let n: int = s.length
+  let comb = ""
+  let spec = 0
+  let started = false
+  while i < n {
+    let c: str = s.charAt(i)
+    if c == " " or c == "\n" or c == "\t" or c == ">" or c == "+" or c == "~" {
+      let j = i
+      let k = " "
+      while j < n {
+        let d: str = s.charAt(j)
+        if d == ">" or d == "+" or d == "~" { k = d } else if d != " " and d != "\n" and d != "\t" { break }
+        j += 1
+      }
+      if started {
+        cur.comb = comb
+        parts.push(cur)
+        cur = Part()
+        started = false
+      }
+      comb = k
+      i = j
+      continue
+    }
+    started = true
+    if c == "*" { i += 1; continue }
+    if c == "#" {
+      let j = readName(s, i + 1)
+      cur.id = unescapeCss(s.slice(i + 1, j))
+      spec += 100
+      i = j
+      continue
+    }
+    if c == "." {
+      let j = readName(s, i + 1)
+      cur.cls.push(unescapeCss(s.slice(i + 1, j)))
+      spec += 10
+      i = j
+      continue
+    }
+    if c == "[" {
+      let j: int = s.indexOf("]", i)
+      if j < 0 { return null }
+      let inner: any = s.slice(i + 1, j)
+      let m: any = inner.match(RegExp("^\\s*([\\w:-]+)\\s*(([~|^$*]?=)\\s*(\"[^\"]*\"|'[^']*'|[^\\s\\]]*))?\\s*(i)?\\s*$"))
+      if m == null { return null }
+      let v: str = m[4] ?? ""
+      let va: any = v
+      if v.startsWith("\"") or v.startsWith("'") { v = va.slice(1, -1) }
+      cur.attrs.push([m[1].toLowerCase(), m[3] ?? "", v])
+      spec += 10
+      i = j + 1
+      continue
+    }
+    if c == ":" {
+      if s.charAt(i + 1) == ":" { return null }      // ::before and friends
+      let j = readName(s, i + 1)
+      let name: str = s.slice(i + 1, j).toLowerCase()
+      let arg = ""
+      if s.charAt(j) == "(" {
+        let e = closeParen(s, j)
+        arg = s.slice(j + 1, e)
+        j = e + 1
+      }
+      if NEVER[name] == true { return null }
+      if name == "before" or name == "after" or name == "first-line" or name == "first-letter" { return null }
+      // :not(), :is() and :where() hold selectors of their own: read them once, now
+      let inner: any = null
+      if name == "not" or name == "is" or name == "where" or name == "matches" or name == "-webkit-any" {
+        inner = []
+        for one in splitTop(arg, ",") {
+          let sub: any = parseSel(one)
+          if sub != null { inner.push(sub) }
+        }
+      }
+      cur.pseudo.push([name, arg, inner])
+      if name != "where" { spec += 10 }
+      i = j
+      continue
+    }
+    if c == "&" { return null }                      // nested CSS
+    let j = readName(s, i)
+    if j == i { return null }
+    cur.tag = s.slice(i, j).toLowerCase()
+    spec += 1
+    i = j
+  }
+  if not started and parts.length == 0 { return null }
+  if started {
+    cur.comb = comb
+    parts.push(cur)
+  }
+  // parts were read left to right: flip them, and move each joiner onto the part to its right
+  let out: Part[] = []
+  let k = parts.length - 1
+  while k >= 0 {
+    let p = parts[k]
+    p.comb = k > 0 ? parts[k].comb : ""
+    out.push(p)
+    k -= 1
+  }
+  sel.parts = out
+  sel.spec = spec
+  return sel
+}
+
+fn prevEl(n: Node) -> any {
+  let p: any = n.parent
+  if p == null { return null }
+  let kids: Node[] = p.kids
+  let i = kids.indexOf(n) - 1
+  while i >= 0 {
+    if kids[i].tag != "#text" { return kids[i] }
+    i -= 1
+  }
+  return null
+}
+
+fn elIndex(n: Node, fromEnd: bool, sameTag: bool) -> int {
+  let p: any = n.parent
+  if p == null { return 1 }
+  let kids: Node[] = p.kids
+  let count = 0
+  let list = fromEnd ? kids.slice().reverse() : kids
+  for k in list {
+    if k.tag == "#text" { continue }
+    if sameTag and k.tag != n.tag { continue }
+    count += 1
+    if k == n { return count }
+  }
+  return count
+}
+
+fn nthOk(arg: str, idx: int) -> bool {
+  let a0: any = arg.trim().lower()
+  let a: any = a0.split(" of ")[0].replace(RegExp("\\s+", "g"), "")
+  if a == "odd" { return idx % 2 == 1 }
+  if a == "even" { return idx % 2 == 0 }
+  let m: any = a.match(RegExp("^([+-]?\\d*)n([+-]\\d+)?$"))
+  if m != null {
+    let ms: str = m[1]
+    let step: num = ms == "" or ms == "+" ? 1 : (ms == "-" ? -1 : float(ms))
+    let off: num = m[2] != null ? float(m[2]) : 0
+    if step == 0 { return idx == off }
+    let k = (idx - off) / step
+    return k >= 0 and floor(k) == k
+  }
+  let num0: any = window.parseInt(a, 10)
+  return num0 == idx
+}
+
+fn partOk(p: Part, n: Node) -> bool {
+  if n.tag == "#text" or n.tag == "#root" { return false }
+  if p.tag != "" and p.tag != n.tag.lower() { return false }
+  if p.id != "" and n.attr("id") != p.id { return false }
+  if p.cls.length > 0 {
+    let have = n.classes()
+    for c in p.cls { if not have.has(c) { return false } }
+  }
+  for a in p.attrs {
+    let v: any = n.attrs[a[0]]
+    if v == null { return false }
+    let want: str = a[2]
+    let vs: any = v
+    let op: str = a[1]
+    if op == "=" and v != want { return false }
+    if op == "~=" and not vs.split(" ").includes(want) { return false }
+    if op == "^=" and not vs.startsWith(want) { return false }
+    if op == "$=" and not vs.endsWith(want) { return false }
+    if op == "*=" and not vs.includes(want) { return false }
+    if op == "|=" and v != want and not vs.startsWith(want + "-") { return false }
+  }
+  for ps in p.pseudo {
+    let name: str = ps[0]
+    let arg: str = ps[1]
+    let ok = match name {
+      "root" => n.parent != null and n.parent.tag == "#root" and n.tag == "html"
+      "link" | "any-link" => n.tag == "a" and n.hasAttr("href")
+      "first-child" => elIndex(n, false, false) == 1
+      "last-child" => elIndex(n, true, false) == 1
+      "only-child" => elIndex(n, false, false) == 1 and elIndex(n, true, false) == 1
+      "first-of-type" => elIndex(n, false, true) == 1
+      "last-of-type" => elIndex(n, true, true) == 1
+      "nth-child" => nthOk(arg, elIndex(n, false, false))
+      "nth-last-child" => nthOk(arg, elIndex(n, true, false))
+      "nth-of-type" => nthOk(arg, elIndex(n, false, true))
+      "empty" => n.kids.every(k => k.tag == "#text" and k.text.trim() == "")
+      "not" => not anyOk(ps[2], n)
+      "is" | "where" | "matches" | "-webkit-any" => anyOk(ps[2], n)
+      "has" => false
+      "lang" => true
+      "enabled" | "required" | "optional" | "read-write" | "defined" | "scope" => true
+      _ => false
+    }
+    if not ok { return false }
+  }
+  return true
+}
+
+fn anyOk(list: any, n: Node) -> bool {
+  for s in list { if selOk(s, n) { return true } }
+  return false
+}
+
+fn listOk(list: str, n: Node) -> bool {
+  for one in splitTop(list, ",") {
+    let s: any = parseSel(one)
+    if s != null and selOk(s, n) { return true }
+  }
+  return false
+}
+
+fn selOk(sel: Sel, n: Node) -> bool { return matchFrom(sel.parts, 0, n) }
+
+fn matchFrom(parts: Part[], k: int, n: Node) -> bool {
+  let p = parts[k]
+  if not partOk(p, n) { return false }
+  if k == parts.length - 1 { return true }
+  let comb = p.comb
+  if comb == ">" {
+    let up: any = n.parent
+    return up != null and matchFrom(parts, k + 1, up)
+  }
+  if comb == "+" {
+    let pr: any = prevEl(n)
+    return pr != null and matchFrom(parts, k + 1, pr)
+  }
+  if comb == "~" {
+    let pr: any = prevEl(n)
+    while pr != null {
+      if matchFrom(parts, k + 1, pr) { return true }
+      pr = prevEl(pr)
+    }
+    return false
+  }
+  let up: any = n.parent
+  while up != null {
+    if matchFrom(parts, k + 1, up) { return true }
+    up = up.parent
+  }
+  return false
+}
+
+// ---------------------------------------------------------------- style sheets
+class Rule {
+  sel: Sel
+  seen: int = 0
+  decls: any[] = []      // [property, value, important]
+  key: num = 0           // cascade order: browser rules first, then specificity, then order
+  fn new(sel: Sel) { self.sel = sel }
+}
+
+class Rules {
+  byId: any = null
+  byClass: any = null
+  byTag: any = null
+  any: Rule[] = []
+  count: int = 0
+  fn new() {
+    self.byId = {}
+    self.byClass = {}
+    self.byTag = {}
+  }
+  fn add(r: Rule) {
+    let p = r.sel.parts[0]
+    let box: any = null
+    let key = ""
+    if p.id != "" { box = self.byId; key = p.id }
+    else if p.cls.length > 0 { box = self.byClass; key = p.cls[0] }
+    else if p.tag != "" { box = self.byTag; key = p.tag }
+    if box == null { self.any.push(r); return }
+    let list: any = box[key]
+    if list == null {
+      list = []
+      box[key] = list
+    }
+    list.push(r)
+  }
+}
+
+fn parseDecls(body: str) -> any[] {
+  let out: any[] = []
+  for d in splitTop(body, ";") {
+    let c: int = d.indexOf(":")
+    if c <= 0 { continue }
+    let da: any = d
+    let prop: str = da.slice(0, c).trim()
+    let value: str = da.slice(c + 1).trim()
+    if not prop.startsWith("--") { prop = prop.lower() }
+    let imp = false
+    let va: any = value
+    let m: any = va.match(RegExp("!\\s*important\\s*$", "i"))
+    if m != null {
+      imp = true
+      value = va.slice(0, m.index).trim()
+    }
+    if value == "" and not prop.startsWith("--") { continue }
+    out.push([prop, value, imp])
+  }
+  return out
+}
+
+let MEDIA_W: num = 1024
+let MEDIA_H: num = 768
+
+fn mediaOk(q0: str) -> bool {
+  let q: any = q0.lower().trim()
+  if q == "" { return true }
+  for one in splitTop(q, ",") {
+    if mediaOne(one.trim()) { return true }
+  }
+  return false
+}
+
+fn mediaOne(q: str) -> bool {
+  let qa: any = q
+  if q.startsWith("print") or q.startsWith("speech") { return false }
+  if q.startsWith("not ") { return not mediaOne(qa.slice(4)) }
+  let ok = true
+  let re: any = RegExp("\\(\\s*([a-z-]+)\\s*(:\\s*([^)]+))?\\)", "g")
+  let m: any = re.exec(q)
+  while m != null {
+    let f: str = m[1]
+    let v: str = m[3] ?? ""
+    let px: num = mediaLen(v)
+    if f == "min-width" and not (MEDIA_W >= px) { ok = false }
+    if f == "max-width" and not (MEDIA_W <= px) { ok = false }
+    if f == "min-height" and not (MEDIA_H >= px) { ok = false }
+    if f == "max-height" and not (MEDIA_H <= px) { ok = false }
+    if f == "prefers-color-scheme" and v.trim() == "dark" { ok = false }
+    if f == "prefers-reduced-motion" and v.trim() == "reduce" { ok = false }
+    if f == "orientation" { ok = ok and (v.trim() == "portrait") == (MEDIA_H > MEDIA_W) }
+    if f == "hover" and v.trim() == "none" { ok = false }
+    if f == "pointer" and v.trim() == "coarse" { ok = false }
+    m = re.exec(q)
+  }
+  // width >= 600px style
+  let r2: any = RegExp("\\(\\s*(\\d*\\.?\\d+)(px|em|rem)\\s*(<=?|>=?)\\s*width\\s*(<=?|>=?)?\\s*(\\d*\\.?\\d+)?(px|em|rem)?\\s*\\)|\\(\\s*width\\s*(<=?|>=?)\\s*(\\d*\\.?\\d+)(px|em|rem)\\s*\\)", "g")
+  let m2: any = r2.exec(q)
+  while m2 != null {
+    if m2[7] != null {
+      let px: num = mediaLen(m2[8] + m2[9])
+      let op: str = m2[7]
+      if (op == ">=" or op == ">") and MEDIA_W < px { ok = false }
+      if (op == "<=" or op == "<") and MEDIA_W > px { ok = false }
+    }
+    m2 = r2.exec(q)
+  }
+  return ok
+}
+
+fn mediaLen(v: str) -> num {
+  let a: any = v.trim()
+  let n: num = window.parseFloat(a)
+  if window.isNaN(n) { return 0 }
+  if a.endsWith("em") { return n * 16 }
+  return n
+}
+
+// read a whole style sheet into `rules`
+fn addSheet(rules: Rules, text0: str, origin: int, doc: any, base: str) {
+  let t: any = text0
+  let text: any = t.replace(RegExp("/\\*[\\s\\S]*?\\*/", "g"), "")
+  let n: int = text.length
+  let i = 0
+  while i < n {
+    let open: int = text.indexOf('{', i)
+    let semi: int = text.indexOf(";", i)
+    if open < 0 and semi < 0 { break }
+    let pre: str = text.slice(i, open < 0 ? n : open).trim()
+    if pre.startsWith("@") and semi >= 0 and (open < 0 or semi < open) {
+      // @import url(...);  @charset ...;
+      let st: any = text.slice(i, semi).trim()
+      if st.startsWith("@import") and doc != null {
+        let m: any = st.match(RegExp("@import\\s+(url\\()?\\s*[\"']?([^\"')\\s]+)[\"']?\\s*\\)?\\s*([^;]*)"))
+        if m != null and mediaOk(m[3] ?? "") {
+          let href: str = m[2]
+          try {
+            let u: any = jsNew(URL, [href, base])
+            doc.links.push(u.href)
+          } catch e { }
+        }
+      }
+      i = semi + 1
+      continue
+    }
+    if open < 0 { break }
+    let close = blockEnd(text, open)
+    let body: str = text.slice(open + 1, close)
+    if pre.startsWith("@") {
+      let at: str = pre.lower()
+      if at.startsWith("@media") {
+        let pa: any = pre
+        if mediaOk(pa.slice(6)) { addSheet(rules, body, origin, doc, base) }
+      } else if at.startsWith("@supports") or at.startsWith("@layer") or at.startsWith("@container") or at.startsWith("@document") {
+        if not at.has("not ") { addSheet(rules, body, origin, doc, base) }
+      }
+      i = close + 1
+      continue
+    }
+    let decls = parseDecls(body)
+    if decls.length > 0 and not body.has('{') {
+      for one in splitTop(pre, ",") {
+        let s: any = parseSel(one)
+        if s == null { continue }
+        let r = Rule(s)
+        r.decls = decls
+        rules.count += 1
+        r.key = origin * 100000000 + s.spec * 100000 + rules.count
+        rules.add(r)
+      }
+    }
+    i = close + 1
+  }
+}
+
+fn blockEnd(text: any, open: int) -> int {
+  let depth = 0
+  let n: int = text.length
+  let j = open
+  while j < n {
+    let c: int = text.charCodeAt(j)
+    if c == 123 { depth += 1 }
+    if c == 125 {
+      depth -= 1
+      if depth == 0 { return j }
+    }
+    j += 1
+  }
+  return n
+}
+
+// the browser's own style sheet: how plain HTML looks
+let UA_CSS = [
+  'html, body, div, section, article, aside, nav, header, footer, main, address, figure, figcaption, form, fieldset, details, summary, hgroup, center, dl, dd, dt, blockquote, p, pre, h1, h2, h3, h4, h5, h6, ul, ol, menu, dir, hr, caption, legend, noscript, search, frameset, optgroup { display: block }',
+  'li { display: list-item }',
+  'head, script, style, link, meta, title, template, base, datalist, area, map, param, source, track, dialog, noembed, rp { display: none }',
+  '[hidden] { display: none }',
+  'dialog[open] { display: block }',
+  'table { display: table; border-spacing: 2px; border-collapse: separate; box-sizing: border-box }',
+  'thead, tbody, tfoot { display: table-row-group }',
+  'tr { display: table-row }',
+  'td, th { display: table-cell; padding: 1px; vertical-align: middle }',
+  'th { font-weight: bold; text-align: center }',
+  'caption { text-align: center }',
+  'body { margin: 8px }',
+  'p, dl, multicol { margin: 1em 0 }',
+  'blockquote, figure { margin: 1em 40px }',
+  'dd { margin-left: 40px }',
+  'h1 { font-size: 2em; margin: 0.67em 0; font-weight: bold }',
+  'h2 { font-size: 1.5em; margin: 0.83em 0; font-weight: bold }',
+  'h3 { font-size: 1.17em; margin: 1em 0; font-weight: bold }',
+  'h4 { margin: 1.33em 0; font-weight: bold }',
+  'h5 { font-size: 0.83em; margin: 1.67em 0; font-weight: bold }',
+  'h6 { font-size: 0.67em; margin: 2.33em 0; font-weight: bold }',
+  'ul, ol, menu, dir { margin: 1em 0; padding-left: 40px }',
+  'ul ul, ol ul, ul ol, ol ol { margin-top: 0; margin-bottom: 0 }',
+  'ul { list-style-type: disc }',
+  'ol { list-style-type: decimal }',
+  'ul ul { list-style-type: circle }',
+  'ul ul ul { list-style-type: square }',
+  'b, strong, th { font-weight: bold }',
+  'i, em, cite, var, dfn, address { font-style: italic }',
+  'u, ins { text-decoration: underline }',
+  's, strike, del { text-decoration: line-through }',
+  'small { font-size: smaller }',
+  'big { font-size: larger }',
+  'sub, sup { font-size: smaller }',
+  'sup { vertical-align: super }',
+  'sub { vertical-align: sub }',
+  'pre, code, kbd, samp, tt, xmp, plaintext, listing { font-family: monospace }',
+  'pre, xmp, plaintext, listing { white-space: pre; margin: 1em 0 }',
+  'mark { background-color: yellow; color: black }',
+  'a[href] { color: #1a0dab; text-decoration: underline }',
+  'hr { border: 1px inset #c8c8c8; margin: 0.5em auto; color: gray }',
+  'center { text-align: center }',
+  'nobr { white-space: nowrap }',
+  'img, svg, video, canvas, iframe, embed, object, audio, input, button, select, textarea, meter, progress { display: inline-block }',
+  'iframe { border: 2px inset #c8c8c8 }',
+  'input, select, textarea, button { font-size: 13.333px; font-family: system-ui, sans-serif; color: black }',
+  'button, input[type=submit], input[type=button], input[type=reset] { padding: 1px 6px; border: 2px outset #c8c8c8; background-color: #efefef; text-align: center }',
+  'fieldset { margin: 0 2px; padding: 0.35em 0.75em 0.625em; border: 2px groove #c0c0c0 }',
+  'legend { padding: 0 2px }',
+  'summary { display: block; font-weight: bold }',
+  'details > :not(summary) { display: none }',
+  'details[open] > :not(summary) { display: block }',
+  'marquee { display: block }',
+  'abbr[title] { text-decoration: underline }'
+].join("\n")
+let UA_RULES = Rules()
+addSheet(UA_RULES, UA_CSS, 0, null, "")
+
+fn styleDoc(doc: Doc) {
+  let rules = Rules()
+  for s in doc.styles {
+    let b: str = s.base ?? ""
+    addSheet(rules, s.text, 1, doc, b == "" ? doc.base : b)
+  }
+  doc.rules = rules
+  doc.styled = true
+  matchAll(doc, doc.root, rules)
+}
+
+fn candidates(rules: Rules, n: Node, out: Rule[]) {
+  let id = n.attr("id")
+  if id != "" {
+    let l: any = rules.byId[id]
+    if l != null { for r in l { out.push(r) } }
+  }
+  let cls = n.classes()
+  if cls.length == 1 {
+    let l: any = rules.byClass[cls[0]]
+    if l != null { for r in l { out.push(r) } }
+  } else if cls.length > 1 {
+    for c in cls {
+      let l: any = rules.byClass[c]
+      if l != null {
+        for r in l {
+          // a rule can be listed under one class only, but the same class may be written twice
+          if r.seen != n.id {
+            r.seen = n.id
+            out.push(r)
+          }
+        }
+      }
+    }
+  }
+  let l2: any = rules.byTag[n.tag.lower()]
+  if l2 != null { for r in l2 { out.push(r) } }
+  for r in rules.any { out.push(r) }
+}
+
+fn matchAll(doc: Doc, n: Node, rules: Rules) {
+  if n.tag != "#text" and n.tag != "#root" {
+    let decls: any[] = []
+    let ua: Rule[] = []
+    candidates(UA_RULES, n, ua)
+    let uaHit = ua.filter(r => selOk(r.sel, n))
+    uaHit.sort((a: Rule, b: Rule) => a.key - b.key)
+    for r in uaHit { for d in r.decls { decls.push(d) } }
+    // old HTML attributes that set the look count like weak CSS, before the page's own
+    for d in presentational(n) { decls.push(d) }
+    let list: Rule[] = []
+    candidates(rules, n, list)
+    let hit = list.filter(r => selOk(r.sel, n))
+    hit.sort((a: Rule, b: Rule) => a.key - b.key)
+    for r in hit { for d in r.decls { decls.push(d) } }
+    let inline = n.attr("style")
+    if inline != "" { for d in parseDecls(inline) { decls.push(d) } }
+    n.decls = decls
+  }
+  for k in n.kids { matchAll(doc, k, rules) }
+}
+
+// <font color>, <table bgcolor>, <img width> and friends
+fn presentational(n: Node) -> any[] {
+  let extra: any[] = []
+  let bg = n.attr("bgcolor")
+  if bg != "" { extra.push(["background-color", bg, false]) }
+  if n.tag == "font" {
+    if n.attr("color") != "" { extra.push(["color", n.attr("color"), false]) }
+    if n.attr("face") != "" { extra.push(["font-family", n.attr("face"), false]) }
+    let sz = n.attr("size")
+    if sz != "" {
+      let sizes = ["10px", "13px", "16px", "18px", "24px", "32px", "48px"]
+      let v: any = window.parseInt(sz, 10)
+      if sz.startsWith("+") or sz.startsWith("-") { v = 3 + v }
+      if not window.isNaN(v) { extra.push(["font-size", sizes[clamp(v, 1, 7) - 1], false]) }
+    }
+  }
+  let align = n.attr("align").lower()
+  if align != "" {
+    if n.tag == "img" or n.tag == "table" {
+      if align == "center" and n.tag == "table" { extra.push(["margin-left", "auto", false]); extra.push(["margin-right", "auto", false]) }
+      if align == "left" or align == "right" { extra.push(["float", align, false]) }
+    } else {
+      extra.push(["text-align", align, false])
+    }
+  }
+  if n.tag == "body" or n.tag == "#root" {
+    if n.attr("text") != "" { extra.push(["color", n.attr("text"), false]) }
+  }
+  for k in ["width", "height"] {
+    let v = n.attr(k)
+    if v != "" and (n.tag == "img" or n.tag == "table" or n.tag == "td" or n.tag == "th" or n.tag == "iframe" or n.tag == "video" or n.tag == "canvas" or n.tag == "svg" or n.tag == "embed" or n.tag == "object" or n.tag == "hr") {
+      let va: any = v
+      let px = va.match(RegExp("^\\s*\\d+(\\.\\d+)?\\s*$")) != null ? v.trim() + "px" : v
+      extra.push([k, px, false])
+    }
+  }
+  if n.tag == "table" {
+    let b = n.attr("border")
+    if b != "" and b != "0" { extra.push(["border", b + "px outset gray", false]) }
+    let cs = n.attr("cellspacing")
+    if cs != "" { extra.push(["border-spacing", cs + "px", false]) }
+  }
+  if (n.tag == "td" or n.tag == "th") {
+    let t: any = n.parent
+    while t != null and t.tag != "table" { t = t.parent }
+    if t != null {
+      let cp = t.attr("cellpadding")
+      if cp != "" { extra.push(["padding", cp + "px", false]) }
+      let b = t.attr("border")
+      if b != "" and b != "0" { extra.push(["border", "1px inset gray", false]) }
+    }
+    if n.attr("valign") != "" { extra.push(["vertical-align", n.attr("valign"), false]) }
+    if n.hasAttr("nowrap") { extra.push(["white-space", "nowrap", false]) }
+  }
+  if n.tag == "hr" and n.attr("color") != "" { extra.push(["border-color", n.attr("color"), false]) }
+  return extra
+}
