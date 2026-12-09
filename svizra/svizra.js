@@ -2176,6 +2176,7 @@ return (async function (__rt) {
     return ((n !== n) ? 0 : n);
   }
   let REPLACED = setOf("img svg input select textarea video iframe canvas embed object audio progress meter");
+  let FORM_BOX = setOf("input select textarea progress meter audio");
   let BLOCKISH = setOf("block flex grid table list-item table-row table-cell table-row-group table-header-group table-footer-group table-caption");
   function gone(n) {
     if ((n.tag === "#text")) {
@@ -3509,10 +3510,10 @@ return (async function (__rt) {
       h = sh;
     } else if ((!nan(sw))) {
       w = sw;
-      h = ((nw > 0) ? ((sw * nh) / nw) : (((t === "svg") ? sw : 0)));
+      h = (__rt.eq(FORM_BOX[t], true) ? nh : (((nw > 0) ? ((sw * nh) / nw) : (((t === "svg") ? sw : 0)))));
     } else if ((!nan(sh))) {
       h = sh;
-      w = ((nh > 0) ? ((sh * nw) / nh) : (((t === "svg") ? sh : 0)));
+      w = (__rt.eq(FORM_BOX[t], true) ? nw : (((nh > 0) ? ((sh * nw) / nh) : (((t === "svg") ? sh : 0)))));
     } else if ((!__rt.eq(nat, null) && (((nw > 0) || (nh > 0))))) {
       w = nw;
       h = nh;
@@ -3528,6 +3529,14 @@ return (async function (__rt) {
       if (((a > 0) && (bb > 0))) {
         h = ((w * bb) / a);
       }
+    }
+    let minH = px(st.r["min-height"], st, VH);
+    if (((!nan(minH)) && (!sv(st.r["min-height"]).includes("%")))) {
+      h = Math.max(h, (__rt.eq(st.bs, "border-box") ? (minH - vExtra(b)) : minH));
+    }
+    let maxH = px(st.r["max-height"], st, VH);
+    if (((!nan(maxH)) && (!sv(st.r["max-height"]).includes("%")))) {
+      h = Math.min(h, (__rt.eq(st.bs, "border-box") ? (maxH - vExtra(b)) : maxH));
     }
     let room = (((cw - b.ml) - b.mr) - hExtra(b));
     let mx = px(st.r["max-width"], st, cw);
@@ -3698,8 +3707,8 @@ return (async function (__rt) {
       ops.push(({"k": "h", "kind": "button", "x": x, "y": y, "w": w, "h": h, "id": n.id, "form": form, "submit": ((ty !== "button") && (ty !== "reset"))}));
       return;
     }
-    let pad = 4;
     let hasBorder = ((((st.bw[0] + st.bw[1]) + st.bw[2]) + st.bw[3]) > 0);
+    let pad = (hasBorder ? 0 : 4);
     if ((!hasBorder)) {
       ops.push(({"k": "r", "x": x, "y": y, "w": w, "h": h, "c": (!__rt.eq(st.bg, "") ? st.bg : "#ffffff"), "rad": 3}));
       ops.push(({"k": "b", "x": x, "y": y, "w": w, "h": h, "bw": [1, 1, 1, 1], "bc": ["#767676", "#767676", "#767676", "#767676"], "bs": ["solid", "solid", "solid", "solid"], "rad": 3}));

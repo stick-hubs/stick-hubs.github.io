@@ -31,6 +31,7 @@ fn orZero(n: num) -> num { return n != n ? 0 : n }
 
 // ---------------------------------------------------------------- what kind of box is it?
 let REPLACED = setOf("img svg input select textarea video iframe canvas embed object audio progress meter")
+let FORM_BOX = setOf("input select textarea progress meter audio")
 let BLOCKISH = setOf("block flex grid table list-item table-row table-cell table-row-group table-header-group table-footer-group table-caption")
 
 fn gone(n: Node) -> bool {
@@ -1112,10 +1113,11 @@ fn replacedSize(n: Node, cw: num) -> num[] {
     h = sh
   } else if not nan(sw) {
     w = sw
-    h = nw > 0 ? sw * nh / nw : (t == "svg" ? sw : 0)
+    // pictures keep their shape; form boxes keep their own height
+    h = FORM_BOX[t] == true ? nh : (nw > 0 ? sw * nh / nw : (t == "svg" ? sw : 0))
   } else if not nan(sh) {
     h = sh
-    w = nh > 0 ? sh * nw / nh : (t == "svg" ? sh : 0)
+    w = FORM_BOX[t] == true ? nw : (nh > 0 ? sh * nw / nh : (t == "svg" ? sh : 0))
   } else if nat != null and (nw > 0 or nh > 0) {
     w = nw
     h = nh
@@ -1130,6 +1132,11 @@ fn replacedSize(n: Node, cw: num) -> num[] {
     let bb: num = parts.length > 1 ? float(window.parseFloat(parts[1])) : 1
     if a > 0 and bb > 0 { h = w * bb / a }
   }
+  // min-height and max-height
+  let minH = px(st.r["min-height"], st, VH)
+  if not nan(minH) and not sv(st.r["min-height"]).has("%") { h = max(h, st.bs == "border-box" ? minH - vExtra(b) : minH) }
+  let maxH = px(st.r["max-height"], st, VH)
+  if not nan(maxH) and not sv(st.r["max-height"]).has("%") { h = min(h, st.bs == "border-box" ? maxH - vExtra(b) : maxH) }
   // never wider than the space it's in
   let room = cw - b.ml - b.mr - hExtra(b)
   let mx = px(st.r["max-width"], st, cw)
@@ -1269,8 +1276,9 @@ fn formBox(n: Node, x: num, y: num, w: num, h: num, ops: any[]) {
     return
   }
   // a box to type in, or a list to pick from
-  let pad: num = 4
   let hasBorder = st.bw[0] + st.bw[1] + st.bw[2] + st.bw[3] > 0
+  // the page's own padding already makes room round the words; Svizra's plain box adds a little
+  let pad: num = hasBorder ? 0 : 4
   if not hasBorder {
     ops.push({k: "r", x: x, y: y, w: w, h: h, c: st.bg != "" ? st.bg : "#ffffff", rad: 3})
     ops.push({k: "b", x: x, y: y, w: w, h: h, bw: [1, 1, 1, 1], bc: ["#767676", "#767676", "#767676", "#767676"], bs: ["solid", "solid", "solid", "solid"], rad: 3})
