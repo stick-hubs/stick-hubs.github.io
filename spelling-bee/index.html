@@ -77,6 +77,36 @@ h2 { font: bold 20px var(--display); color: var(--blue); margin: 0 0 12px; displ
 .next { margin-top: 12px; }
 .note { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
 
+/* sound it out + read with me */
+.modes.two { grid-template-columns: repeat(2, 1fr); margin-top: 14px; }
+.mode.kid { background: linear-gradient(180deg, #fffdf2, #fff6d6); border-color: #ead08a; }
+.findform { display: flex; gap: 8px; max-width: 560px; margin: 6px auto 0; }
+.findform input { flex: 1; min-width: 0; font-size: 26px; padding: 8px 12px; border: 2px solid #a9bcd3; border-radius: 4px; text-align: center; letter-spacing: 1px; }
+.findform input:focus { outline: none; border-color: #3c7fb1; box-shadow: 0 0 0 3px #cfe3fa; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 16px 0 0; }
+.pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; font: bold 20px var(--display); color: #1b2a3d; text-align: left; }
+.pick:hover { border-color: #3c7fb1; background: #f3faff; }
+.pick .ear { display: inline-flex; padding: 4px; border-radius: 4px; border: 1px solid #c3d1e2; background: var(--soft); }
+.found { text-align: center; margin-top: 14px; }
+.found .word { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 8px 0; }
+.found .word span { display: inline-block; min-width: 40px; padding: 6px 4px; font: bold 34px var(--display); border-radius: 5px; background: #fff; border: 2px solid #c3d1e2; color: #1b2a3d; }
+.found .word span.bad { background: #fff3c4; border-color: #e0a800; color: #8a3a00; }
+.found .you { font-size: 14px; color: var(--muted); }
+.found .you s { color: #8a1d12; }
+.tiplist { max-width: 560px; margin: 12px auto 0; padding: 0; list-style: none; text-align: left; display: grid; gap: 6px; }
+.tiplist li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 5px; background: #f3faff; border: 1px solid #c3d9f0; font-size: 14px; }
+.chips2 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chips2 button { border: 1px solid #ead08a; background: #fffbe6; border-radius: 12px; padding: 2px 10px; cursor: pointer; }
+.reader { font: 28px/1.9 var(--display); padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-height: 120px; }
+.reader button.w { font: inherit; border: 0; background: none; padding: 0 3px; margin: 0 1px; border-radius: 5px; cursor: pointer; color: #1b2a3d; }
+.reader button.w:hover { background: #e7f1fc; }
+.reader button.w.now { background: #ffd34d; }
+.reader button.w.odd { text-decoration: underline wavy #d0563f; text-underline-offset: 6px; }
+.readbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.readbar .sp { flex: 1; }
+.readin textarea { width: 100%; min-height: 110px; font-size: 18px; border: 1px solid #a9bcd3; border-radius: 4px; padding: 8px 10px; }
+.helpbox { margin-top: 12px; padding: 12px 14px; border-radius: 6px; background: #fffbe6; border: 1px solid #ead08a; }
+
 /* end */
 .score { text-align: center; padding: 10px 0 6px; }
 .score b { display: block; font: bold 44px/1.1 var(--display); color: #8a5a00; }
@@ -91,7 +121,8 @@ h2 { font: bold 20px var(--display); color: var(--blue); margin: 0 0 12px; displ
 @media (max-width: 720px) {
   body { padding: 0; }
   .frame { border: 0; }
-  .modes { grid-template-columns: 1fr; }
+  .modes, .modes.two { grid-template-columns: 1fr; }
+  .found .word span { min-width: 30px; font-size: 26px; }
   main { padding: 16px; }
   .title b { font-size: 26px; }
   .top .xp { margin-left: 0; text-align: left; }
@@ -193,6 +224,12 @@ h2 { font: bold 20px var(--display); color: var(--blue); margin: 0 0 12px; displ
       '<textarea id="mine" placeholder="necessary&#10;beautiful&#10;Wednesday">' + esc(store.get('mine', '')) + '</textarea>' +
       '<div class="go"><button class="btn" id="mygo">Practise my words</button></div></section>' +
       '</div>' +
+      '<div class="modes two">' +
+      '<section class="mode kid"><h3>' + ic('search', 22) + 'Sound it out</h3><p>Don\'t know how to spell a word? Write it the way it sounds, like <b>seezer</b>, and I\'ll find the real word: <b>Caesar</b>. Then learn the tricky letters.</p>' +
+      '<div class="go"><button class="btn gold" id="sound">Sound it out</button>' + (store.get('tricky', []).length ? '<button class="btn" id="trickygo">Practise my ' + store.get('tricky', []).length + ' tricky words</button>' : '') + '</div></section>' +
+      '<section class="mode kid"><h3>' + ic('speaker', 22) + 'Read with me</h3><p>Type or paste some words. Tap any word to hear it, or let me read it all while each word lights up.</p>' +
+      '<div class="go"><button class="btn gold" id="readgo">Read with me</button></div></section>' +
+      '</div>' +
       '<div class="best">' + ic('trophy', 16) + ' <b>Your best contest:</b> ' + (best.contest ? best.contest + ' words right' : 'not played yet') +
       ' &nbsp;·&nbsp; Accent: <select id="accent"><option value="en-US">American</option><option value="en-GB">British</option></select></div>' +
       (canSpeak ? '' : '<p class="best" style="background:#fdeceb;border-color:#e3a093">This browser can\'t read words aloud. Try Chrome, Edge or Safari, and turn your sound on.</p>') +
@@ -217,6 +254,9 @@ h2 { font: bold 20px var(--display); color: var(--blue); margin: 0 0 12px; displ
       });
       start({mode: 'mine', words: list});
     };
+    $('sound').onclick = function () { withDict(soundOut); };
+    $('readgo').onclick = function () { withDict(readWithMe); };
+    if ($('trickygo')) $('trickygo').onclick = function () { practise(store.get('tricky', [])); };
     var acc = $('accent');
     acc.value = store.get('accent', 'en-US');
     acc.onchange = function () { store.set('accent', acc.value); pickVoice(); speak('Hello! Ready to spell?'); };
@@ -330,6 +370,177 @@ h2 { font: bold 20px var(--display); color: var(--blue); margin: 0 0 12px; displ
     } else if (g.mode === 'contest' && g.right < 10) {
       $('xpwin').innerHTML = '<p class="note">Spell 10 words right in a contest to win XP.</p>';
     }
+  }
+
+  // ---- Sound it out and Read with me need the big word list: load it the first time
+  var dictState = 0, dictWait = [];
+  function withDict(fn) {
+    if (dictState === 2) { fn(); return; }
+    dictWait.push(fn);
+    main.innerHTML = '<p class="note" style="font-size:15px;padding:40px 0">' + ic('refresh', 20) + ' Getting the word list ready…</p>';
+    if (dictState === 1) return;
+    dictState = 1;
+    var a = document.createElement('script');
+    a.src = 'wordlist.js';
+    a.onload = function () {
+      var b = document.createElement('script');
+      b.src = 'sound.js';
+      b.onload = function () { BeeSound.warm(); dictState = 2; var l = dictWait; dictWait = []; l.forEach(function (f) { f(); }); };
+      document.head.appendChild(b);
+    };
+    a.onerror = function () { dictState = 0; main.innerHTML = '<p class="note">Couldn\'t load the word list. Check your internet and try again.</p>'; };
+    document.head.appendChild(a);
+  }
+  var ALL = function () { return [].concat(BEE_WORDS.easy, BEE_WORDS.medium, BEE_WORDS.hard, BEE_WORDS.champion); };
+  function entry(w) { return ALL().filter(function (x) { return x[0].toLowerCase() === w.toLowerCase(); })[0] || [w, '', '', '']; }
+  function practise(list) {
+    if (!list.length) return;
+    start({mode: 'mine', words: shuffle(list).map(entry)});
+  }
+  function addTricky(w) {
+    var t = store.get('tricky', []);
+    if (t.indexOf(w) < 0) { t.unshift(w); store.set('tricky', t.slice(0, 60)); }
+  }
+
+  // ---- Sound it out: write it how it sounds, find the real word
+  function soundOut(start0) {
+    if (canSpeak) speechSynthesis.cancel();
+    var tricky = store.get('tricky', []);
+    main.innerHTML =
+      '<div class="bar"><h2 style="margin:0">' + ic('search', 24) + 'Sound it out</h2><span class="sp"></span><button class="btn" id="back">Home</button></div>' +
+      '<p style="text-align:center;margin:0 0 4px">Write the word <b>the way it sounds</b>. It\'s OK to get it wrong!</p>' +
+      '<form class="findform" id="ff" autocomplete="off"><input id="said" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="like seezer" aria-label="Write the word how it sounds">' +
+      '<button class="btn gold big" type="submit">Find it</button></form>' +
+      '<div id="out"></div>' +
+      (tricky.length ? '<div class="helpbox"><b>' + ic('star', 16) + ' My tricky words</b> <button class="btn" id="tp" style="margin-left:8px">Practise them</button><div class="chips2">' +
+        tricky.map(function (w) { return '<button type="button" data-w="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div></div>' : '');
+    $('back').onclick = home;
+    if ($('tp')) $('tp').onclick = function () { practise(store.get('tricky', [])); };
+    main.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-w'), b.getAttribute('data-w')); }; });
+    $('ff').onsubmit = function (e) {
+      e.preventDefault();
+      var typed = $('said').value.trim();
+      if (!typed) { $('said').focus(); return; }
+      if (!/^[A-Za-z' ]+$/.test(typed)) { $('out').innerHTML = '<p class="note">Use letters only.</p>'; return; }
+      typed = typed.split(/\s+/)[0];
+      if (BeeSound.isWord(typed)) {
+        // already a real word: still show it, and the words that sound like it
+        var also = BeeSound.guess(typed, 5).filter(function (w) { return w.toLowerCase() !== typed.toLowerCase(); }).slice(0, 3);
+        show(typed, typed, also);
+        return;
+      }
+      var list = BeeSound.guess(typed, 4);
+      if (!list.length) { $('out').innerHTML = '<p class="note">I couldn\'t find that word. Try writing it another way.</p>'; return; }
+      $('out').innerHTML = '<h2 style="margin-top:16px;justify-content:center">Did you mean…</h2><div class="picks">' + list.map(function (w) {
+        return '<div class="pick" role="button" tabindex="0" data-pick="' + esc(w) + '"><span>' + esc(w) + '</span><span class="ear" data-ear="' + esc(w) + '" title="Hear it">' + ic('speaker', 20) + '</span></div>';
+      }).join('') + '</div><p class="note">Press ' + ic('speaker', 13) + ' to hear each one, then pick the word you mean. <a href="#" id="none">None of these</a></p>';
+      speak(list[0]);
+      $('out').querySelectorAll('[data-ear]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); speak(b.getAttribute('data-ear')); }; });
+      $('out').querySelectorAll('[data-pick]').forEach(function (b) {
+        var go = function () { show(typed, b.getAttribute('data-pick')); };
+        b.onclick = go;
+        b.onkeydown = function (ev) { if (ev.key === 'Enter') go(); };
+      });
+      $('none').onclick = function (ev) { ev.preventDefault(); $('out').innerHTML = '<p class="note" style="font-size:14px">Try writing it a different way, like with other letters for the sounds. Or ask someone at home to say it slowly.</p>'; $('said').select(); };
+    };
+    if (start0) { $('said').value = start0; $('ff').requestSubmit(); }
+    setTimeout(function () { if ($('said')) $('said').focus(); }, 50);
+  }
+  function show(typed, word, also) {
+    var cmp = BeeSound.compare(typed, word), same = typed.toLowerCase() === word.toLowerCase(), e = entry(word);
+    var tips = same ? BeeSound.tips(word, word) : BeeSound.tips(typed, word);
+    $('out').innerHTML = '<div class="found">' +
+      (same ? '' : '<div class="you">You wrote: <s>' + esc(typed) + '</s></div>') +
+      '<div class="word">' + cmp.map(function (x) { return '<span class="' + (x.bad && !same ? 'bad' : '') + '">' + esc(x.ch) + '</span>'; }).join('') + '</div>' +
+      (same ? '' : '<div class="you">The <b style="color:#8a3a00">yellow</b> letters are the tricky ones.</div>') +
+      (e[2] ? '<p style="margin:8px 0 0"><b>Meaning:</b> ' + esc(e[2]) + '</p>' : '') +
+      '<div class="endbtns" style="margin-top:12px"><button class="btn gold" id="hw">' + ic('speaker', 16) + 'Hear it</button><button class="btn" id="hs">' + ic('news', 16) + 'Spell it out loud</button>' +
+      '<button class="btn" id="pr">' + ic('star', 16) + 'Practise it</button><button class="btn" id="kp">Save to my tricky words</button></div>' +
+      (tips.length ? '<ul class="tiplist">' + tips.map(function (t) { return '<li>' + ic('help', 18) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (also && also.length ? '<p class="note">Words that sound like it: ' + also.map(function (w) { return '<a href="#" data-also="' + esc(w) + '">' + esc(w) + '</a>'; }).join(', ') + '</p>' : '') +
+      '</div>';
+    speak(word);
+    $('hw').onclick = function () { speak(word); };
+    $('hs').onclick = function () { spellOut(word); };
+    $('pr').onclick = function () { addTricky(word); start({mode: 'mine', words: [entry(word), entry(word), entry(word)]}); };
+    $('kp').onclick = function () { addTricky(word); this.disabled = true; this.textContent = 'Saved!'; };
+    $('out').querySelectorAll('[data-also]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); show(a.getAttribute('data-also'), a.getAttribute('data-also')); }; });
+  }
+
+  // ---- Read with me: tap a word to hear it, or hear it all with each word lighting up
+  function readWithMe() {
+    if (canSpeak) speechSynthesis.cancel();
+    var text = store.get('readtext', 'The little bee flew to the garden. She was looking for flowers because she was hungry.');
+    main.innerHTML =
+      '<div class="bar"><h2 style="margin:0">' + ic('speaker', 24) + 'Read with me</h2><span class="sp"></span><button class="btn" id="back">Home</button></div>' +
+      '<div class="readin"><textarea id="rt" maxlength="2000" aria-label="Words to read">' + esc(text) + '</textarea></div>' +
+      '<div class="readbar"><button class="btn gold" id="rgo">' + ic('play', 16) + 'Show the words</button><span class="sp"></span></div>' +
+      '<div id="rv"></div>';
+    $('back').onclick = home;
+    $('rgo').onclick = function () { store.set('readtext', $('rt').value); render($('rt').value); };
+    render(text);
+  }
+  function render(text) {
+    var parts = String(text).slice(0, 2000).split(/(\s+)/), html = '', idx = 0, pos = 0, spans = [];
+    parts.forEach(function (p) {
+      if (/^\s+$/.test(p)) { html += p.replace(/\n/g, '<br>'); pos += p.length; return; }
+      if (!p) return;
+      var m = /^([^A-Za-z']*)([A-Za-z']+(?:-[A-Za-z']+)*)?(.*)$/.exec(p);
+      var word = m[2] || '';
+      if (word) {
+        var odd = word.length > 1 && !BeeSound.isWord(word) && !BeeSound.isWord(word.replace(/'s$/, '')) && !BeeSound.isWord(word.replace(/s$/, ''));
+        spans.push({start: pos + m[1].length, end: pos + m[1].length + word.length});
+        html += esc(m[1]) + '<button type="button" class="w' + (odd ? ' odd' : '') + '" data-i="' + idx + '" data-word="' + esc(word) + '"' + (odd ? ' title="Is this spelled right? Tap to check."' : '') + '>' + esc(word) + '</button>' + esc(m[3]);
+        idx++;
+      } else html += esc(p);
+      pos += p.length;
+    });
+    $('rv').innerHTML = '<div class="readbar"><button class="btn gold" id="all">' + ic('speaker', 16) + 'Read it all to me</button><button class="btn" id="slowall">' + ic('clock', 16) + 'Read it slowly</button>' +
+      '<button class="btn" id="stopr">Stop</button></div><div class="reader" id="reader">' + (html || '<span class="note">Type some words above.</span>') + '</div>' +
+      '<p class="note">Tap any word to hear it. Words with a wavy red line might be spelled wrong: tap them to check.</p><div id="rhelp"></div>';
+    var reader = $('reader');
+    var btns = reader.querySelectorAll('button.w');
+    function light(k) { btns.forEach(function (b, n) { b.classList.toggle('now', n === k); }); }
+    btns.forEach(function (b) {
+      b.onclick = function () {
+        var w = b.getAttribute('data-word');
+        light(+b.getAttribute('data-i'));
+        speak(w, 0.8);
+        if (b.classList.contains('odd')) {
+          var g = BeeSound.guess(w, 3);
+          $('rhelp').innerHTML = '<div class="helpbox">' + ic('help', 16) + ' <b>' + esc(w) + '</b> might be spelled wrong. Did you mean: ' +
+            g.map(function (x) { return '<button class="btn" data-fix="' + esc(x) + '">' + esc(x) + '</button>'; }).join(' ') + '</div>';
+          $('rhelp').querySelectorAll('[data-fix]').forEach(function (f) {
+            f.onclick = function () {
+              var right = f.getAttribute('data-fix');
+              speak(right);
+              b.textContent = right; b.setAttribute('data-word', right); b.classList.remove('odd');
+              $('rt').value = $('rt').value.replace(new RegExp('\\b' + w.replace(/[^A-Za-z']/g, '') + '\\b'), right);
+              store.set('readtext', $('rt').value);
+              addTricky(right);
+              $('rhelp').innerHTML = '<div class="helpbox">' + ic('check', 16) + ' Fixed! <b>' + esc(right) + '</b> is saved in your tricky words.</div>';
+            };
+          });
+        } else $('rhelp').innerHTML = '';
+      };
+    });
+    function readAll(rate) {
+      if (!canSpeak) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text).slice(0, 2000));
+      if (voice) u.voice = voice;
+      u.rate = rate;
+      // light up each word as it is read
+      u.onboundary = function (ev) {
+        if (ev.name && ev.name !== 'word') return;
+        for (var k = 0; k < spans.length; k++) if (ev.charIndex >= spans[k].start && ev.charIndex < spans[k].end + 1) { light(k); break; }
+      };
+      u.onend = function () { light(-1); };
+      speechSynthesis.speak(u);
+    }
+    $('all').onclick = function () { readAll(0.85); };
+    $('slowall').onclick = function () { readAll(0.55); };
+    $('stopr').onclick = function () { if (canSpeak) speechSynthesis.cancel(); light(-1); };
   }
 
   xpLine();
