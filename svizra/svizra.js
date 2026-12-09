@@ -192,7 +192,6 @@ return (async function (__rt) {
       const self$ = this;
       this.doc = null;
       this.src = "";
-      this.low = "";
       this.i = 0;
       this.stack = [];
       this.selfClose = false;
@@ -202,13 +201,28 @@ return (async function (__rt) {
       const self$ = this;
       self$.doc = doc;
       self$.src = html;
-      let h = html;
-      self$.low = h.toLowerCase();
       self$.stack = [doc.root, doc.html, doc.body];
     }
     top() {
       const self$ = this;
       return __rt.at(self$.stack, (self$.stack.length - 1));
+    }
+    findEnd(name, from) {
+      const self$ = this;
+      let s = self$.src;
+      let i = from;
+      while (true) {
+        __rt.guard();
+        let e = s.indexOf("</", i);
+        if ((e < 0)) {
+          return (-1);
+        }
+        if (__rt.eq(s.slice((e + 2), ((e + 2) + name.length)).toLowerCase(), name)) {
+          return e;
+        }
+        i = (e + 2);
+      }
+      return (-1);
     }
     addText(t) {
       const self$ = this;
@@ -293,7 +307,7 @@ return (async function (__rt) {
           self$.i += 1;
           continue;
         }
-        let name = (keepCase ? s.slice(start, self$.i) : self$.low.slice(start, self$.i));
+        let name = (keepCase ? s.slice(start, self$.i) : s.slice(start, self$.i).toLowerCase());
         while (((self$.i < n) && isSpace(s.charCodeAt(self$.i)))) {
           __rt.guard();
           self$.i += 1;
@@ -378,7 +392,7 @@ return (async function (__rt) {
           self$.addText(s.slice(self$.i, lt));
         }
         self$.i = lt;
-        if (self$.low.startsWith("<!--", lt)) {
+        if (s.startsWith("<!--", lt)) {
           let e = s.indexOf("-->", (lt + 4));
           self$.i = ((e < 0) ? n : (e + 3));
           continue;
@@ -400,7 +414,7 @@ return (async function (__rt) {
             __rt.guard();
             j += 1;
           }
-          let name = self$.low.slice((lt + 2), j);
+          let name = s.slice((lt + 2), j).toLowerCase();
           if ((name === "br")) {
             let br = self$.doc.make("br");
             br.parent = self$.top();
@@ -425,7 +439,7 @@ return (async function (__rt) {
           __rt.guard();
           j += 1;
         }
-        let name = self$.low.slice((lt + 1), j);
+        let name = s.slice((lt + 1), j).toLowerCase();
         self$.i = j;
         if ((((name === "html") || (name === "head")) || (name === "body"))) {
           let skip = Node.make(name);
@@ -451,7 +465,7 @@ return (async function (__rt) {
         el.parent = parent;
         parent.kids.push(el);
         if (__rt.eq(RAW[name], true)) {
-          let e = self$.low.indexOf(("</" + name), self$.i);
+          let e = self$.findEnd(name, self$.i);
           if ((e < 0)) {
             e = n;
           }

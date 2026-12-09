@@ -168,18 +168,29 @@ fn isSpace(c: int) -> bool { return c == 32 or c == 10 or c == 9 or c == 13 or c
 class Reader {
   doc: Doc
   src: any = ""
-  low: any = ""
   i: int = 0
   stack: Node[] = []
   selfClose: bool = false
   fn new(doc: Doc, html: str) {
     self.doc = doc
     self.src = html
-    let h: any = html
-    self.low = h.toLowerCase()
     self.stack = [doc.root, doc.html, doc.body]
   }
   fn top() -> Node { return self.stack[self.stack.length - 1] }
+
+  // where </name starts (any letter case), from i on; -1 if it never does
+  // (not with a lower-case copy of the page: some letters change length when made lower case)
+  fn findEnd(name: str, from: int) -> int {
+    let s = self.src
+    let i = from
+    while true {
+      let e: int = s.indexOf("</", i)
+      if e < 0 { return -1 }
+      if s.slice(e + 2, e + 2 + name.length).toLowerCase() == name { return e }
+      i = e + 2
+    }
+    return -1
+  }
 
   fn addText(t: str) {
     if t == "" { return }
@@ -241,7 +252,7 @@ class Reader {
         self.i += 1
       }
       if self.i == start { self.i += 1; continue }
-      let name: str = keepCase ? s.slice(start, self.i) : self.low.slice(start, self.i)
+      let name: str = keepCase ? s.slice(start, self.i) : s.slice(start, self.i).toLowerCase()
       while self.i < n and isSpace(s.charCodeAt(self.i)) { self.i += 1 }
       let value = ""
       if self.i < n and s.charCodeAt(self.i) == 61 {   // =
@@ -292,7 +303,7 @@ class Reader {
       }
       if lt > self.i { self.addText(s.slice(self.i, lt)) }
       self.i = lt
-      if self.low.startsWith("<!--", lt) {
+      if s.startsWith("<!--", lt) {
         let e: int = s.indexOf("-->", lt + 4)
         self.i = e < 0 ? n : e + 3
         continue
@@ -308,7 +319,7 @@ class Reader {
         if e < 0 { self.i = n; break }
         let j = lt + 2
         while j < e and isNameChar(s.charCodeAt(j)) { j += 1 }
-        let name: str = self.low.slice(lt + 2, j)
+        let name: str = s.slice(lt + 2, j).toLowerCase()
         if name == "br" {
           let br = self.doc.make("br")
           br.parent = self.top()
@@ -330,7 +341,7 @@ class Reader {
       }
       let j = lt + 1
       while j < n and isNameChar(s.charCodeAt(j)) { j += 1 }
-      let name: str = self.low.slice(lt + 1, j)
+      let name: str = s.slice(lt + 1, j).toLowerCase()
       self.i = j
       if name == "html" or name == "head" or name == "body" {
         let skip = Node(name)
@@ -349,7 +360,7 @@ class Reader {
       el.parent = parent
       parent.kids.push(el)
       if RAW[name] == true {
-        let e: int = self.low.indexOf("</" + name, self.i)
+        let e = self.findEnd(name, self.i)
         if e < 0 { e = n }
         let raw: str = s.slice(self.i, e)
         if name == "script" {
