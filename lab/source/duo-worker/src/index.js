@@ -3358,6 +3358,345 @@ const handleMailAction = async (request, env, cors) => {
     return json(200, {ok: true}, cors);
 };
 
+// ---------------------------------------------------------------- Schwätzli Live (screen streaming)
+//
+// People 13+ can stream their screen or a game window (no camera) to Schwätzli. Video goes through Cloudflare Realtime
+// (an SFU): the streamer sends one copy, Cloudflare sends it to each viewer. The app secret stays here on the server.
+//   - only 13+ can go live; anyone signed in can watch; nothing is recorded
+//   - the robot looks at a small picture of the stream now and then and ends it if it isn't right for kids
+//   - 3 reports end a stream and pause that person's streaming for 3 days
+//   - free tier: Cloudflare gives 1,000 GB a month to viewers for free. We count watch time with a high guess of the
+//     bitrate and stop new streams and new viewers at LIVE_GB_CAP, so it never goes over.
+
+const RTC_API = 'https://rtc.live.cloudflare.com/v1';
+const LIVE_GB_CAP = 700;            // stop well before the 1,000 GB free allowance
+const LIVE_GB_PER_MIN = 0.016;      // a high guess: 2 Mbps video + audio for one viewer for a minute
+const LIVE_MAX_VIEWERS = 40;        // per stream
+const LIVE_MAX_STREAMS = 6;         // at the same time
+const LIVE_STALE_MS = 45000;        // a streamer who stops pinging for this long has ended
+const LIVE_VIEW_STALE_MS = 75000;   // a viewer who stops pinging is cut off (stops the video being sent)
+const LIVE_SNAP_GAP_MS = 90000;     // the robot looks at most this often per stream
+const LIVE_CHAT_GAP_MS = 2000;
+let liveReady = null;
+
+const liveDb = env => {
+    if (!env.SH_DB) return null;
+    if (!liveReady) {
+        liveReady = szDb(env).then(() => env.SH_DB.batch([
+            'CREATE TABLE IF NOT EXISTS live_streams (id TEXT PRIMARY KEY, login TEXT NOT NULL, name TEXT, title TEXT NOT NULL, session TEXT NOT NULL, tracks TEXT NOT NULL, started INTEGER NOT NULL, ping INTEGER NOT NULL, ended INTEGER, why TEXT, snap INTEGER NOT NULL DEFAULT 0)',
+            'CREATE INDEX IF NOT EXISTS live_streams_on ON live_streams (ended, ping)',
+            'CREATE TABLE IF NOT EXISTS live_viewers (session TEXT PRIMARY KEY, stream TEXT NOT NULL, login TEXT NOT NULL, mids TEXT NOT NULL, started INTEGER NOT NULL, ping INTEGER NOT NULL, closed INTEGER NOT NULL DEFAULT 0)',
+            'CREATE INDEX IF NOT EXISTS live_viewers_stream ON live_viewers (stream, closed)',
+            'CREATE TABLE IF NOT EXISTS live_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, stream TEXT NOT NULL, login TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL)',
+            'CREATE INDEX IF NOT EXISTS live_chat_stream ON live_chat (stream, id)',
+            'CREATE TABLE IF NOT EXISTS live_reports (stream TEXT NOT NULL, login TEXT NOT NULL, owner TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (stream, login))'
+        ].map(sql => env.SH_DB.prepare(sql)))).catch(e => {
+            liveReady = null;
+            throw e;
+        });
+    }
+    return liveReady.then(() => env.SH_DB);
+};
+
+const needLive = async (request, env, cors) => {
+    const user = await sessionUser(request, env);
+    if (!user) return {error: json(401, {error: 'Sign in to watch or stream.'}, cors)};
+    const d = await liveDb(env);
+    if (!d) return {error: json(503, {error: 'Live isn\'t switched on yet.'}, cors)};
+    if (!env.REALTIME_APP || !env.REALTIME_SECRET) return {error: json(503, {error: 'Live isn\'t switched on yet.'}, cors)};
+    return {user, me: lc(user.login), d};
+};
+
+const rtc = async (env, method, path, body) => {
+    const r = await fetch(`${RTC_API}/apps/${env.REALTIME_APP}${path}`, {
+        method, headers: {authorization: `Bearer ${env.REALTIME_SECRET}`, 'content-type': 'application/json'},
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.errorCode) throw new Error(j.errorDescription || j.errorCode || `Realtime ${r.status}`);
+    return j;
+};
+
+// this month's free allowance, counted in KV
+const liveMonth = () => new Date().toISOString().slice(0, 7);
+const liveGbUsed = async env => parseFloat(await env.DUO_KV.get(`live:gb:${liveMonth()}`) || '0') || 0;
+const liveAddGb = async (env, gb) => {
+    const key = `live:gb:${liveMonth()}`;
+    const now = (parseFloat(await env.DUO_KV.get(key) || '0') || 0) + gb;
+    await env.DUO_KV.put(key, now.toFixed(4), {expirationTtl: 40 * 86400});
+    return now;
+};
+
+const liveSdp = s => (s && typeof s.sdp === 'string' && /^(offer|answer)$/.test(s.type) && s.sdp.length < 20000 ? {sdp: s.sdp, type: s.type} : null);
+
+// end a stream: stop the video for everyone watching
+const liveEnd = async (env, d, stream, why) => {
+    const now = Date.now();
+    await d.prepare('UPDATE live_streams SET ended = ?, why = ? WHERE id = ? AND ended IS NULL').bind(now, why, stream.id).run();
+    const viewers = (await d.prepare('SELECT session, mids FROM live_viewers WHERE stream = ? AND closed = 0').bind(stream.id).all()).results || [];
+    await d.prepare('UPDATE live_viewers SET closed = 1 WHERE stream = ?').bind(stream.id).run();
+    const closes = viewers.map(v => rtc(env, 'PUT', `/sessions/${v.session}/tracks/close`, {tracks: JSON.parse(v.mids).map(mid => ({mid})), force: true}).catch(() => null));
+    const tracks = JSON.parse(stream.tracks || '[]');
+    if (tracks.length) closes.push(rtc(env, 'PUT', `/sessions/${stream.session}/tracks/close`, {tracks: tracks.map(t => ({mid: t.mid})), force: true}).catch(() => null));
+    await Promise.all(closes);
+};
+
+// tidy up: streams whose streamer went away, and viewers who left without saying so
+const liveSweep = async (env, d) => {
+    const now = Date.now();
+    const gone = (await d.prepare('SELECT * FROM live_streams WHERE ended IS NULL AND ping < ? LIMIT 10').bind(now - LIVE_STALE_MS).all()).results || [];
+    for (const s of gone) await liveEnd(env, d, s, 'left');
+    const quiet = (await d.prepare('SELECT session, mids FROM live_viewers WHERE closed = 0 AND ping < ? LIMIT 20').bind(now - LIVE_VIEW_STALE_MS).all()).results || [];
+    for (const v of quiet) {
+        await d.prepare('UPDATE live_viewers SET closed = 1 WHERE session = ?').bind(v.session).run();
+        await rtc(env, 'PUT', `/sessions/${v.session}/tracks/close`, {tracks: JSON.parse(v.mids).map(mid => ({mid})), force: true}).catch(() => null);
+    }
+};
+
+const liveOut = (s, viewers) => ({id: s.id, login: s.login, name: s.name || s.login, title: s.title, started: s.started, viewers: viewers || 0});
+
+const handleLiveList = async (request, env, cors) => {
+    const d = await liveDb(env);
+    if (!d) return json(200, {streams: []}, cors);
+    await liveSweep(env, d);
+    const rows = (await d.prepare('SELECT * FROM live_streams WHERE ended IS NULL ORDER BY started DESC LIMIT 20').all()).results || [];
+    const counts = (await d.prepare('SELECT stream, COUNT(*) AS n FROM live_viewers WHERE closed = 0 GROUP BY stream').all()).results || [];
+    const by = Object.fromEntries(counts.map(c => [c.stream, c.n]));
+    const used = await liveGbUsed(env);
+    return json(200, {streams: rows.map(s => liveOut(s, by[s.id])), full: used >= LIVE_GB_CAP}, {...cors, 'cache-control': 'no-store'});
+};
+
+const handleLiveStart = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {user, me, d} = ctx;
+    if (!szTeenOk(user)) return json(403, {error: 'Going live is for people 13 and older. You can still watch!'}, cors);
+    const now = Date.now();
+    const mute = await d.prepare('SELECT until FROM mutes WHERE login = ?').bind(me).first();
+    if (mute && mute.until > now) return json(403, {error: 'You can\'t go live until ' + new Date(mute.until).toISOString().slice(0, 10) + ' because of reports.'}, cors);
+    const paused = await env.DUO_KV.get(`live:pause:${me}`);
+    if (paused && parseInt(paused, 10) > now) return json(403, {error: 'You can\'t go live until ' + new Date(parseInt(paused, 10)).toISOString().slice(0, 10) + ' because your last stream was stopped for safety.'}, cors);
+    if (await liveGbUsed(env) >= LIVE_GB_CAP) return json(429, {error: 'Live is resting until next month (the free video allowance is used up).'}, cors);
+    await liveSweep(env, d);
+    const mine = await d.prepare('SELECT * FROM live_streams WHERE login = ? AND ended IS NULL').bind(me).first();
+    if (mine) await liveEnd(env, d, mine, 'restarted');
+    const on = await d.prepare('SELECT COUNT(*) AS n FROM live_streams WHERE ended IS NULL').first();
+    if (on.n >= LIVE_MAX_STREAMS) return json(429, {error: 'Lots of people are live right now. Try again in a few minutes.'}, cors);
+    const body = await readBody(request);
+    const offer = liveSdp(body.offer);
+    const tracks = (Array.isArray(body.tracks) ? body.tracks : []).slice(0, 2)
+        .filter(t => t && /^(video|audio)$/.test(t.kind) && typeof t.mid === 'string' && t.mid.length < 10);
+    if (!offer || offer.type !== 'offer' || !tracks.some(t => t.kind === 'video')) return json(400, {error: 'Pick a screen or window to share first.'}, cors);
+    const title = filterMessage(cleanText(body.title, 80)).text || `${user.displayName || user.login} is live`;
+    const id = randomId(10);
+    try {
+        const s = await rtc(env, 'POST', '/sessions/new');
+        const named = tracks.map(t => ({location: 'local', mid: t.mid, trackName: `${id}-${t.kind}`}));
+        const r = await rtc(env, 'POST', `/sessions/${s.sessionId}/tracks/new`, {sessionDescription: offer, tracks: named});
+        await d.prepare('INSERT INTO live_streams (id, login, name, title, session, tracks, started, ping) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .bind(id, me, user.displayName || user.login, title, s.sessionId, JSON.stringify(named.map(t => ({mid: t.mid, name: t.trackName}))), now, now).run();
+        return json(200, {id, title, answer: r.sessionDescription}, cors);
+    } catch (e) {
+        return json(502, {error: 'Couldn\'t start the stream. Try again in a minute.'}, cors);
+    }
+};
+
+const liveMine = async (d, me, id) => d.prepare('SELECT * FROM live_streams WHERE id = ? AND login = ?').bind(cleanText(id, 20), me).first();
+
+const handleLivePing = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const s = await liveMine(d, me, body.id);
+    if (!s) return json(404, {error: 'Stream not found.'}, cors);
+    if (s.ended) return json(200, {ended: true, why: s.why}, cors);
+    await d.prepare('UPDATE live_streams SET ping = ? WHERE id = ?').bind(Date.now(), s.id).run();
+    const v = await d.prepare('SELECT COUNT(*) AS n FROM live_viewers WHERE stream = ? AND closed = 0').bind(s.id).first();
+    return json(200, {ok: true, viewers: v.n, snap: Date.now() - (s.snap || 0) > LIVE_SNAP_GAP_MS}, cors);
+};
+
+const handleLiveStop = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const s = await liveMine(d, me, body.id);
+    if (s && !s.ended) await liveEnd(env, d, s, 'stopped');
+    return json(200, {ok: true}, cors);
+};
+
+const handleLiveWatch = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const s = await d.prepare('SELECT * FROM live_streams WHERE id = ? AND ended IS NULL').bind(cleanText(body.id, 20)).first();
+    if (!s || Date.now() - s.ping > LIVE_STALE_MS) return json(404, {error: 'This stream has ended.'}, cors);
+    if (s.login !== me && await blockedEither(d, me, s.login)) return json(403, {error: 'You can\'t watch this stream.'}, cors);
+    if (await liveGbUsed(env) >= LIVE_GB_CAP) return json(429, {error: 'Live is resting until next month (the free video allowance is used up).'}, cors);
+    // one viewer place per person per stream
+    const old = (await d.prepare('SELECT session, mids FROM live_viewers WHERE stream = ? AND login = ? AND closed = 0').bind(s.id, me).all()).results || [];
+    for (const v of old) {
+        await d.prepare('UPDATE live_viewers SET closed = 1 WHERE session = ?').bind(v.session).run();
+        await rtc(env, 'PUT', `/sessions/${v.session}/tracks/close`, {tracks: JSON.parse(v.mids).map(mid => ({mid})), force: true}).catch(() => null);
+    }
+    const n = await d.prepare('SELECT COUNT(*) AS n FROM live_viewers WHERE stream = ? AND closed = 0').bind(s.id).first();
+    if (n.n >= LIVE_MAX_VIEWERS) return json(429, {error: 'This stream is full. Try again soon.'}, cors);
+    try {
+        const v = await rtc(env, 'POST', '/sessions/new');
+        const pull = JSON.parse(s.tracks).map(t => ({location: 'remote', sessionId: s.session, trackName: t.name}));
+        const r = await rtc(env, 'POST', `/sessions/${v.sessionId}/tracks/new`, {tracks: pull});
+        const mids = (r.tracks || []).map(t => t.mid).filter(Boolean);
+        const now = Date.now();
+        await d.prepare('INSERT INTO live_viewers (session, stream, login, mids, started, ping) VALUES (?, ?, ?, ?, ?, ?)').bind(v.sessionId, s.id, me, JSON.stringify(mids), now, now).run();
+        await liveAddGb(env, LIVE_GB_PER_MIN); // count the first minute straight away
+        return json(200, {session: v.sessionId, offer: r.sessionDescription, stream: liveOut(s, n.n + 1)}, cors);
+    } catch (e) {
+        return json(502, {error: 'Couldn\'t connect to the stream. Try again.'}, cors);
+    }
+};
+
+const handleLiveAnswer = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const answer = liveSdp(body.answer);
+    const v = await d.prepare('SELECT session FROM live_viewers WHERE session = ? AND login = ? AND closed = 0').bind(cleanText(body.session, 64), me).first();
+    if (!v || !answer || answer.type !== 'answer') return json(400, {error: 'Bad request'}, cors);
+    try {
+        await rtc(env, 'PUT', `/sessions/${v.session}/renegotiate`, {sessionDescription: answer});
+        return json(200, {ok: true}, cors);
+    } catch (e) {
+        return json(502, {error: 'Couldn\'t connect to the stream. Try again.'}, cors);
+    }
+};
+
+// viewers say they're still watching every 30 seconds; this is how watch time is counted
+const handleLiveViewPing = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const v = await d.prepare('SELECT * FROM live_viewers WHERE session = ? AND login = ?').bind(cleanText(body.session, 64), me).first();
+    if (!v || v.closed) return json(200, {ended: true}, cors);
+    const s = await d.prepare('SELECT * FROM live_streams WHERE id = ?').bind(v.stream).first();
+    if (!s || s.ended) return json(200, {ended: true, why: s && s.why}, cors);
+    const now = Date.now();
+    const mins = Math.min(2, Math.max(0, (now - v.ping) / 60000));
+    await d.prepare('UPDATE live_viewers SET ping = ? WHERE session = ?').bind(now, v.session).run();
+    const used = await liveAddGb(env, mins * LIVE_GB_PER_MIN);
+    if (used >= LIVE_GB_CAP) {
+        await d.prepare('UPDATE live_viewers SET closed = 1 WHERE session = ?').bind(v.session).run();
+        await rtc(env, 'PUT', `/sessions/${v.session}/tracks/close`, {tracks: JSON.parse(v.mids).map(mid => ({mid})), force: true}).catch(() => null);
+        return json(200, {ended: true, why: 'full'}, cors);
+    }
+    const n = await d.prepare('SELECT COUNT(*) AS n FROM live_viewers WHERE stream = ? AND closed = 0').bind(s.id).first();
+    return json(200, {ok: true, viewers: n.n, snap: now - (s.snap || 0) > LIVE_SNAP_GAP_MS * 2}, cors);
+};
+
+const handleLiveLeave = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const v = await d.prepare('SELECT * FROM live_viewers WHERE session = ? AND login = ? AND closed = 0').bind(cleanText(body.session, 64), me).first();
+    if (v) {
+        await d.prepare('UPDATE live_viewers SET closed = 1 WHERE session = ?').bind(v.session).run();
+        await rtc(env, 'PUT', `/sessions/${v.session}/tracks/close`, {tracks: JSON.parse(v.mids).map(mid => ({mid})), force: true}).catch(() => null);
+    }
+    return json(200, {ok: true}, cors);
+};
+
+// a small picture of the stream for the robot. The streamer sends one, and viewers sometimes send one too,
+// so a stream can't hide what viewers really see.
+const handleLiveSnap = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {d} = ctx;
+    const body = await readBody(request);
+    const s = await d.prepare('SELECT * FROM live_streams WHERE id = ? AND ended IS NULL').bind(cleanText(body.id, 20)).first();
+    if (!s) return json(200, {ended: true}, cors);
+    const now = Date.now();
+    if (ctx.me !== s.login && !(await d.prepare('SELECT 1 FROM live_viewers WHERE stream = ? AND login = ? AND closed = 0').bind(s.id, ctx.me).first())) {
+        return json(403, {error: 'Not watching'}, cors);
+    }
+    if (now - (s.snap || 0) < LIVE_SNAP_GAP_MS) return json(200, {ok: true, skipped: true}, cors);
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]{100,200000})$/.exec(String(body.image || ''));
+    if (!m) return json(400, {error: 'Bad picture'}, cors);
+    // claim this check first so two pictures don't both go to the robot
+    const claim = await d.prepare('UPDATE live_streams SET snap = ? WHERE id = ? AND snap = ?').bind(now, s.id, s.snap || 0).run();
+    if (!claim.meta || !claim.meta.changes) return json(200, {ok: true, skipped: true}, cors);
+    const bin = atob(m[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const r = await szRobot(env, bytes, false);
+    // if the robot can't look (busy or out of free checks), the stream goes on; reports still work
+    if (!r.ok && /isn't right/.test(r.why)) {
+        if (ctx.me === s.login) {
+            await liveEnd(env, d, s, 'robot');
+            await env.DUO_KV.put(`live:pause:${s.login}`, String(now + 86400000), {expirationTtl: 2 * 86400});
+            return json(200, {ended: true, why: 'robot'}, cors);
+        }
+        // a viewer's picture counts like a report (so one person can't end a stream with a fake picture)
+        await d.prepare('INSERT OR IGNORE INTO live_reports (stream, login, owner, created) VALUES (?, ?, ?, ?)').bind(s.id, ctx.me, s.login, now).run();
+        const n = await d.prepare('SELECT COUNT(*) AS n FROM live_reports WHERE stream = ?').bind(s.id).first();
+        if (n.n >= 3) {
+            await liveEnd(env, d, s, 'reported');
+            await env.DUO_KV.put(`live:pause:${s.login}`, String(now + 3 * 86400000), {expirationTtl: 4 * 86400});
+            return json(200, {ended: true, why: 'reported'}, cors);
+        }
+    }
+    return json(200, {ok: true}, cors);
+};
+
+const handleLiveReport = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const s = await d.prepare('SELECT * FROM live_streams WHERE id = ?').bind(cleanText(body.id, 20)).first();
+    if (!s || s.login === me) return json(400, {error: 'You can\'t report this stream.'}, cors);
+    const now = Date.now();
+    await d.prepare('INSERT OR IGNORE INTO live_reports (stream, login, owner, created) VALUES (?, ?, ?, ?)').bind(s.id, me, s.login, now).run();
+    const n = await d.prepare('SELECT COUNT(*) AS n FROM live_reports WHERE stream = ?').bind(s.id).first();
+    if (n.n >= 3 && !s.ended) {
+        await liveEnd(env, d, s, 'reported');
+        await env.DUO_KV.put(`live:pause:${s.login}`, String(now + 3 * 86400000), {expirationTtl: 4 * 86400});
+    }
+    return json(200, {ok: true}, cors);
+};
+
+const handleLiveChat = async (request, env, cors, url) => {
+    const d = await liveDb(env);
+    if (!d) return json(200, {messages: []}, cors);
+    const id = cleanText(url.searchParams.get('id'), 20);
+    const after = parseInt(url.searchParams.get('after') || '0', 10) || 0;
+    const rows = (await d.prepare('SELECT id, login, body, created FROM live_chat WHERE stream = ? AND id > ? ORDER BY id DESC LIMIT 60').bind(id, after).all()).results || [];
+    return json(200, {messages: rows.reverse()}, {...cors, 'cache-control': 'no-store'});
+};
+
+const handleLiveChatSend = async (request, env, cors) => {
+    const ctx = await needLive(request, env, cors);
+    if (ctx.error) return ctx.error;
+    const {me, d} = ctx;
+    const body = await readBody(request);
+    const s = await d.prepare('SELECT * FROM live_streams WHERE id = ? AND ended IS NULL').bind(cleanText(body.id, 20)).first();
+    if (!s) return json(404, {error: 'This stream has ended.'}, cors);
+    const now = Date.now();
+    const mute = await d.prepare('SELECT until FROM mutes WHERE login = ?').bind(me).first();
+    if (mute && mute.until > now) return json(403, {error: 'Your chat is paused because of reports.'}, cors);
+    if (s.login !== me && await blockedEither(d, me, s.login)) return json(403, {error: 'You can\'t chat here.'}, cors);
+    const last = await d.prepare('SELECT created FROM live_chat WHERE login = ? ORDER BY id DESC LIMIT 1').bind(me).first();
+    if (last && now - last.created < LIVE_CHAT_GAP_MS) return json(429, {error: 'Slow down a little!'}, cors);
+    const {text, hidden} = filterMessage(String(body.text || '').slice(0, 200));
+    if (!text) return json(400, {error: 'Type a message first.'}, cors);
+    const r = await d.prepare('INSERT INTO live_chat (stream, login, body, created) VALUES (?, ?, ?, ?)').bind(s.id, me, text, now).run();
+    if (Math.random() < 0.05) await d.prepare('DELETE FROM live_chat WHERE created < ?').bind(now - 2 * 86400000).run();
+    return json(200, {message: {id: r.meta.last_row_id, login: me, body: text, created: now}, hidden}, cors);
+};
+
 async function route (request, env) {
     {
         const origin = request.headers.get('Origin') || '';
@@ -3400,6 +3739,8 @@ async function route (request, env) {
             if (path === '/sz/comments') return handleSzComments(request, env, cors, url);
             if (path === '/sz/boards') return handleSzBoards(request, env, cors, url);
             if (path === '/twitch/streams') return handleTwitch(request, env, cors, url);
+            if (path === '/live/list') return handleLiveList(request, env, cors);
+            if (path === '/live/chat') return handleLiveChat(request, env, cors, url);
             if (path === '/mail/list') return handleMailList(request, env, cors, url);
             if (path === '/mail/read') return handleMailRead(request, env, cors, url);
             if (path === '/mail/unread') return handleMailUnread(request, env, cors);
@@ -3449,6 +3790,16 @@ async function route (request, env) {
         if (path === '/catalog/buy') return handleCatalogBuy(request, env, cors);
         if (path === '/me/age') return handleMeAge(request, env, cors);
         if (path === '/sz/post') return handleSzPost(request, env, cors);
+        if (path === '/live/start') return handleLiveStart(request, env, cors);
+        if (path === '/live/ping') return handleLivePing(request, env, cors);
+        if (path === '/live/stop') return handleLiveStop(request, env, cors);
+        if (path === '/live/watch') return handleLiveWatch(request, env, cors);
+        if (path === '/live/answer') return handleLiveAnswer(request, env, cors);
+        if (path === '/live/vping') return handleLiveViewPing(request, env, cors);
+        if (path === '/live/leave') return handleLiveLeave(request, env, cors);
+        if (path === '/live/snap') return handleLiveSnap(request, env, cors);
+        if (path === '/live/report') return handleLiveReport(request, env, cors);
+        if (path === '/live/chat') return handleLiveChatSend(request, env, cors);
         if (path === '/mail/send') return handleMailSend(request, env, cors);
         if (path === '/mail/draft') return handleMailDraft(request, env, cors);
         if (path === '/mail/action') return handleMailAction(request, env, cors);
