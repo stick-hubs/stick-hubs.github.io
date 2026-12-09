@@ -1882,7 +1882,7 @@ return (async function (__rt) {
       }
       return;
     }
-    (() => { const __m3 = p; if (__rt.eq(__m3, "color")) { st.color = ((l === "currentcolor") ? ps.color : v); return; } if (__rt.eq(__m3, "background-color")) { st.bg = v; return; } if (__rt.eq(__m3, "background")) { let layers = splitTop(v, ","); let c = colorIn(__rt.at(layers, (layers.length - 1))); st.bg = ((l.includes("gradient(") && (layers.length === 1)) ? "" : c); st.grad = gradientOf(v); st.bgImg = cssUrl(v); return; } if (__rt.eq(__m3, "background-image")) { st.bgImg = cssUrl(v); st.grad = gradientOf(v); return; } if (__rt.eq(__m3, "font-size")) { st.fs = fontSize(v, ps); return; } if (__rt.eq(__m3, "font-weight")) { st.fw = ((l === "bolder") ? (((__rt.int(ps.fw) >= 600) ? "900" : "700")) : weightOf(l)); return; } if (__rt.eq(__m3, "font-style")) { st.fi = (l.includes("italic") || l.includes("oblique")); return; } if (__rt.eq(__m3, "font-family")) { st.ff = fontFamily(v); return; } if (__rt.eq(__m3, "font")) return applyFont(st, ps, v); if (__rt.eq(__m3, "line-height")) return lineHeight(st, l); if (__rt.eq(__m3, "text-align")) { st.ta = ((l === "start") ? "left" : (((l === "end") ? "right" : ((((l === "-webkit-center") || (l === "-moz-center")) ? "center" : l))))); return; } if (__rt.eq(__m3, "white-space")) { st.ws = (l.includes("nowrap") ? "nowrap" : (((l === "pre") ? "pre" : (((l.includes("pre-wrap") || l.includes("break-spaces")) ? "pre-wrap" : (((l === "pre-line") ? "pre-line" : "normal"))))))); return; } if (__rt.eq(__m3, "white-space-collapse")) { if ((l === "preserve")) {   st.ws = "pre-wrap"; } return; } if (__rt.eq(__m3, "text-wrap") || __rt.eq(__m3, "text-wrap-mode")) { if ((l === "nowrap")) {   st.ws = "nowrap"; } return; } if (__rt.eq(__m3, "text-transform")) { st.tt = l; return; } if (__rt.eq(__m3, "list-style-type")) { st.lst = l; return; } if (__rt.eq(__m3, "list-style")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((((((((((w === "none") || (w === "disc")) || (w === "circle")) || (w === "square")) || (w === "decimal")) || w.includes("roman")) || w.includes("alpha")) || w.includes("latin")) || w.includes("decimal"))) {     st.lst = w;   } } return; } if (__rt.eq(__m3, "text-decoration") || __rt.eq(__m3, "text-decoration-line")) { if (l.includes("none")) {   st.ul = false;   st.lt = false; } if (l.includes("underline")) {   st.ul = true; } if (l.includes("line-through")) {   st.lt = true; } return; } if (__rt.eq(__m3, "visibility")) { st.vis = ((l !== "hidden") && (l !== "collapse")); return; } if (__rt.eq(__m3, "display")) { st.display = displayOf(l); return; } if (__rt.eq(__m3, "position")) { st.pos = l; return; } if (__rt.eq(__m3, "float")) { st.float = l; return; } if (__rt.eq(__m3, "box-sizing")) { st.bs = l; return; } if (__rt.eq(__m3, "vertical-align")) { st.va = l; return; } if (__rt.eq(__m3, "flex-direction")) { st.fd = l; return; } if (__rt.eq(__m3, "flex-wrap")) { st.wrap = (l.includes("wrap") && (!l.includes("nowrap"))); return; } if (__rt.eq(__m3, "flex-flow")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((w.startsWith("row") || w.startsWith("column"))) {     st.fd = w;   }   if (((w === "wrap") || (w === "wrap-reverse"))) {     st.wrap = true;   }   if ((w === "nowrap")) {     st.wrap = false;   } } return; } if (__rt.eq(__m3, "justify-content")) { st.jc = l; return; } if (__rt.eq(__m3, "align-items")) { st.ai = l; return; } if (__rt.eq(__m3, "align-self")) { st.as = l; return; } if (__rt.eq(__m3, "place-items")) { st.ai = __rt.at(words(l), 0); return; } if (__rt.eq(__m3, "flex-grow")) { st.grow = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex-shrink")) { st.shrink = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex")) return applyFlex(st, l); if (__rt.eq(__m3, "margin") || __rt.eq(__m3, "padding")) { let f = four(v); for (let k = 0, __end4 = 4; k < __end4; k++) {   __rt.guard();   st.r[((p + "-") + __rt.at(FOUR, k))] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "inset")) { let f = four(v); for (let k = 0, __end5 = 4; k < __end5; k++) {   __rt.guard();   st.r[__rt.at(FOUR, k)] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "mask") || __rt.eq(__m3, "mask-image") || __rt.eq(__m3, "-webkit-mask") || __rt.eq(__m3, "-webkit-mask-image")) { st.mask = cssUrl(v); return; } if (__rt.eq(__m3, "margin-inline") || __rt.eq(__m3, "padding-inline")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-left")] = __rt.at(w, 0); st.r[(base + "-right")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-block") || __rt.eq(__m3, "padding-block")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-top")] = __rt.at(w, 0); st.r[(base + "-bottom")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-inline-start")) { st.r["margin-left"] = v; return; } if (__rt.eq(__m3, "margin-inline-end")) { st.r["margin-right"] = v; return; } if (__rt.eq(__m3, "margin-block-start")) { st.r["margin-top"] = v; return; } if (__rt.eq(__m3, "margin-block-end")) { st.r["margin-bottom"] = v; return; } if (__rt.eq(__m3, "padding-inline-start")) { st.r["padding-left"] = v; return; } if (__rt.eq(__m3, "padding-inline-end")) { st.r["padding-right"] = v; return; } if (__rt.eq(__m3, "padding-block-start")) { st.r["padding-top"] = v; return; } if (__rt.eq(__m3, "padding-block-end")) { st.r["padding-bottom"] = v; return; } if (__rt.eq(__m3, "inline-size")) { st.r["width"] = v; return; } if (__rt.eq(__m3, "block-size")) { st.r["height"] = v; return; } if (__rt.eq(__m3, "max-inline-size")) { st.r["max-width"] = v; return; } if (__rt.eq(__m3, "min-block-size")) { st.r["min-height"] = v; return; } if (__rt.eq(__m3, "border")) { for (let k = 0, __end6 = 4; k < __end6; k++) {   __rt.guard();   borderSide(st, k, v); } return; } if (__rt.eq(__m3, "border-top")) return borderSide(st, 0, v); if (__rt.eq(__m3, "border-right") || __rt.eq(__m3, "border-inline-end")) return borderSide(st, 1, v); if (__rt.eq(__m3, "border-bottom")) return borderSide(st, 2, v); if (__rt.eq(__m3, "border-left") || __rt.eq(__m3, "border-inline-start")) return borderSide(st, 3, v); if (__rt.eq(__m3, "border-inline")) { borderSide(st, 1, v); borderSide(st, 3, v); return; } if (__rt.eq(__m3, "border-block")) { borderSide(st, 0, v); borderSide(st, 2, v); return; } if (__rt.eq(__m3, "border-width")) { let f = four(v); for (let k = 0, __end7 = 4; k < __end7; k++) {   __rt.guard();   st.bwRaw[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-style")) { let f = four(l); for (let k = 0, __end8 = 4; k < __end8; k++) {   __rt.guard();   st.bstyle[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-color")) { let f = four(v); for (let k = 0, __end9 = 4; k < __end9; k++) {   __rt.guard();   st.bc[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-radius")) { st.r["border-radius"] = (__rt.at(words(__rt.at(v.split("/"), 0)), 0) ?? "0"); return; } if (__rt.eq(__m3, "clip")) { st.clip = l.includes("rect("); return; } if (__rt.eq(__m3, "clip-path")) { st.clip = ((l.includes("inset(50%") || l.includes("inset(100%")) || l.includes("circle(0")); return; } if (__rt.eq(__m3, "gap") || __rt.eq(__m3, "grid-gap")) { let w = words(v); st.r["row-gap"] = __rt.at(w, 0); st.r["column-gap"] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "grid-row-gap")) { st.r["row-gap"] = v; return; } if (__rt.eq(__m3, "grid-column-gap")) { st.r["column-gap"] = v; return; } if (true) { if ((p.startsWith("border-") && p.endsWith("-width"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bwRaw[k] = v;   } } else if ((p.startsWith("border-") && p.endsWith("-style"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bstyle[k] = l;   } } else if ((p.startsWith("border-") && p.endsWith("-color"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bc[k] = v;   } } else {   st.r[p] = v; } return; } })();
+    (() => { const __m3 = p; if (__rt.eq(__m3, "color")) { st.color = ((l === "currentcolor") ? ps.color : v); return; } if (__rt.eq(__m3, "background-color")) { st.bg = v; return; } if (__rt.eq(__m3, "background")) { let layers = splitTop(v, ","); let c = colorIn(__rt.at(layers, (layers.length - 1))); st.bg = ((l.includes("gradient(") && (layers.length === 1)) ? "" : c); st.grad = gradientOf(v); st.bgImg = cssUrl(v); return; } if (__rt.eq(__m3, "background-image")) { st.bgImg = cssUrl(v); st.grad = gradientOf(v); return; } if (__rt.eq(__m3, "font-size")) { st.fs = fontSize(v, ps); return; } if (__rt.eq(__m3, "font-weight")) { st.fw = ((l === "bolder") ? (((__rt.int(ps.fw) >= 600) ? "900" : "700")) : weightOf(l)); return; } if (__rt.eq(__m3, "font-style")) { st.fi = (l.includes("italic") || l.includes("oblique")); return; } if (__rt.eq(__m3, "font-family")) { st.ff = fontFamily(v); return; } if (__rt.eq(__m3, "font")) return applyFont(st, ps, v); if (__rt.eq(__m3, "line-height")) return lineHeight(st, l); if (__rt.eq(__m3, "text-align")) { st.ta = ((l === "start") ? "left" : (((l === "end") ? "right" : ((((l === "-webkit-center") || (l === "-moz-center")) ? "center" : l))))); return; } if (__rt.eq(__m3, "white-space")) { st.ws = (l.includes("nowrap") ? "nowrap" : (((l === "pre") ? "pre" : (((l.includes("pre-wrap") || l.includes("break-spaces")) ? "pre-wrap" : (((l === "pre-line") ? "pre-line" : "normal"))))))); return; } if (__rt.eq(__m3, "white-space-collapse")) { if ((l === "preserve")) {   st.ws = "pre-wrap"; } return; } if (__rt.eq(__m3, "text-wrap") || __rt.eq(__m3, "text-wrap-mode")) { if ((l === "nowrap")) {   st.ws = "nowrap"; } return; } if (__rt.eq(__m3, "text-transform")) { st.tt = l; return; } if (__rt.eq(__m3, "list-style-type")) { st.lst = l; return; } if (__rt.eq(__m3, "list-style")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((((((((((w === "none") || (w === "disc")) || (w === "circle")) || (w === "square")) || (w === "decimal")) || w.includes("roman")) || w.includes("alpha")) || w.includes("latin")) || w.includes("decimal"))) {     st.lst = w;   } } return; } if (__rt.eq(__m3, "text-decoration") || __rt.eq(__m3, "text-decoration-line")) { if (l.includes("none")) {   st.ul = false;   st.lt = false; } if (l.includes("underline")) {   st.ul = true; } if (l.includes("line-through")) {   st.lt = true; } return; } if (__rt.eq(__m3, "visibility")) { st.vis = ((l !== "hidden") && (l !== "collapse")); return; } if (__rt.eq(__m3, "display")) { st.display = displayOf(l); return; } if (__rt.eq(__m3, "position")) { st.pos = l; return; } if (__rt.eq(__m3, "float")) { st.float = l; return; } if (__rt.eq(__m3, "box-sizing")) { st.bs = l; return; } if (__rt.eq(__m3, "vertical-align")) { st.va = l; return; } if (__rt.eq(__m3, "flex-direction")) { st.fd = l; return; } if (__rt.eq(__m3, "flex-wrap")) { st.wrap = (l.includes("wrap") && (!l.includes("nowrap"))); return; } if (__rt.eq(__m3, "flex-flow")) { for (const w of __rt.iter(words(l))) {   __rt.guard();   if ((w.startsWith("row") || w.startsWith("column"))) {     st.fd = w;   }   if (((w === "wrap") || (w === "wrap-reverse"))) {     st.wrap = true;   }   if ((w === "nowrap")) {     st.wrap = false;   } } return; } if (__rt.eq(__m3, "justify-content")) { st.jc = l; return; } if (__rt.eq(__m3, "align-items")) { st.ai = l; return; } if (__rt.eq(__m3, "align-self")) { st.as = l; return; } if (__rt.eq(__m3, "place-items")) { st.ai = __rt.at(words(l), 0); return; } if (__rt.eq(__m3, "flex-grow")) { st.grow = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex-shrink")) { st.shrink = __rt.float((window.parseFloat(l) || 0)); return; } if (__rt.eq(__m3, "flex")) return applyFlex(st, l); if (__rt.eq(__m3, "margin") || __rt.eq(__m3, "padding")) { let f = four(v); for (let k = 0, __end4 = 4; k < __end4; k++) {   __rt.guard();   st.r[((p + "-") + __rt.at(FOUR, k))] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "inset")) { let f = four(v); for (let k = 0, __end5 = 4; k < __end5; k++) {   __rt.guard();   st.r[__rt.at(FOUR, k)] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "mask") || __rt.eq(__m3, "mask-image") || __rt.eq(__m3, "-webkit-mask") || __rt.eq(__m3, "-webkit-mask-image")) { st.mask = cssUrl(v); return; } if (__rt.eq(__m3, "margin-inline") || __rt.eq(__m3, "padding-inline")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-left")] = __rt.at(w, 0); st.r[(base + "-right")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-block") || __rt.eq(__m3, "padding-block")) { let w = words(v); let base = p.slice(0, p.indexOf("-")); st.r[(base + "-top")] = __rt.at(w, 0); st.r[(base + "-bottom")] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "margin-inline-start")) { st.r["margin-left"] = v; return; } if (__rt.eq(__m3, "margin-inline-end")) { st.r["margin-right"] = v; return; } if (__rt.eq(__m3, "margin-block-start")) { st.r["margin-top"] = v; return; } if (__rt.eq(__m3, "margin-block-end")) { st.r["margin-bottom"] = v; return; } if (__rt.eq(__m3, "padding-inline-start")) { st.r["padding-left"] = v; return; } if (__rt.eq(__m3, "padding-inline-end")) { st.r["padding-right"] = v; return; } if (__rt.eq(__m3, "padding-block-start")) { st.r["padding-top"] = v; return; } if (__rt.eq(__m3, "padding-block-end")) { st.r["padding-bottom"] = v; return; } if (__rt.eq(__m3, "inline-size")) { st.r["width"] = v; return; } if (__rt.eq(__m3, "block-size")) { st.r["height"] = v; return; } if (__rt.eq(__m3, "max-inline-size")) { st.r["max-width"] = v; return; } if (__rt.eq(__m3, "min-block-size")) { st.r["min-height"] = v; return; } if (__rt.eq(__m3, "border")) { for (let k = 0, __end6 = 4; k < __end6; k++) {   __rt.guard();   borderSide(st, k, v); } return; } if (__rt.eq(__m3, "border-top")) return borderSide(st, 0, v); if (__rt.eq(__m3, "border-right") || __rt.eq(__m3, "border-inline-end")) return borderSide(st, 1, v); if (__rt.eq(__m3, "border-bottom")) return borderSide(st, 2, v); if (__rt.eq(__m3, "border-left") || __rt.eq(__m3, "border-inline-start")) return borderSide(st, 3, v); if (__rt.eq(__m3, "border-inline")) { borderSide(st, 1, v); borderSide(st, 3, v); return; } if (__rt.eq(__m3, "border-block")) { borderSide(st, 0, v); borderSide(st, 2, v); return; } if (__rt.eq(__m3, "border-width")) { let f = four(v); for (let k = 0, __end7 = 4; k < __end7; k++) {   __rt.guard();   st.bwRaw[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-style")) { let f = four(l); for (let k = 0, __end8 = 4; k < __end8; k++) {   __rt.guard();   st.bstyle[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-color")) { let f = four(v); for (let k = 0, __end9 = 4; k < __end9; k++) {   __rt.guard();   st.bc[k] = __rt.at(f, k); } return; } if (__rt.eq(__m3, "border-radius")) { st.r["border-radius"] = (__rt.at(words(__rt.at(v.split("/"), 0)), 0) ?? "0"); return; } if (__rt.eq(__m3, "clip")) { st.clip = l.includes("rect("); return; } if (__rt.eq(__m3, "clip-path")) { st.clip = ((l.includes("inset(50%") || l.includes("inset(100%")) || l.includes("circle(0")); return; } if (__rt.eq(__m3, "gap") || __rt.eq(__m3, "grid-gap")) { let w = words(v); st.r["row-gap"] = __rt.at(w, 0); st.r["column-gap"] = ((w.length > 1) ? __rt.at(w, 1) : __rt.at(w, 0)); return; } if (__rt.eq(__m3, "grid-template") || __rt.eq(__m3, "grid")) { let slash = splitTop(v, "/"); if ((slash.length === 2)) {   let left = __rt.at(slash, 0);   let areas = left.match(RegExp("\"[^\"]*\"|'[^']*'", "g"));   if (!__rt.eq(areas, null)) {     st.r["grid-template-areas"] = areas.join(" ");   } else {     st.r["grid-template-rows"] = __rt.at(slash, 0).trim();   }   st.r["grid-template-columns"] = __rt.at(slash, 1).trim(); } else {   let only = v;   let areas = only.match(RegExp("\"[^\"]*\"|'[^']*'", "g"));   if (!__rt.eq(areas, null)) {     st.r["grid-template-areas"] = areas.join(" ");   } } return; } if (__rt.eq(__m3, "grid-row-gap")) { st.r["row-gap"] = v; return; } if (__rt.eq(__m3, "grid-column-gap")) { st.r["column-gap"] = v; return; } if (true) { if ((p.startsWith("border-") && p.endsWith("-width"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bwRaw[k] = v;   } } else if ((p.startsWith("border-") && p.endsWith("-style"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bstyle[k] = l;   } } else if ((p.startsWith("border-") && p.endsWith("-color"))) {   let k = FOUR.indexOf(p.slice(7, (-6)));   if ((k >= 0)) {     st.bc[k] = v;   } } else {   st.r[p] = v; } return; } })();
   }
   function cssUrl(v) {
     let va = v;
@@ -4126,29 +4126,33 @@ return (async function (__rt) {
   function gridSizes(kind, w, gap, needMax, needMin) {
     let nc = kind.length;
     let out = [];
+    let cap = [];
     let fixed = (gap * Math.max(0, (nc - 1)));
     let frs = 0;
-    let autos = 0;
     for (let i = 0, __end25 = nc; i < __end25; i++) {
       __rt.guard();
       let k = __rt.at(kind, i);
       let v = 0;
+      let c = 0;
       if (__rt.eq(k[0], "px")) {
         v = k[1];
+        c = v;
       }
       if (__rt.eq(k[0], "content")) {
-        v = (__rt.eq(k[1], "min") ? __rt.at(needMin, i) : __rt.at(needMax, i));
+        let mode = k[1];
+        v = ((mode === "max") ? __rt.at(needMax, i) : __rt.at(needMin, i));
+        c = ((mode === "min") ? __rt.at(needMin, i) : __rt.at(needMax, i));
         if ((k[2] >= 0)) {
           v = Math.min(v, k[2]);
+          c = Math.min(c, k[2]);
         }
-        if (__rt.eq(k[1], "auto")) {
-          autos += 1;
-        }
+        c = Math.max(c, v);
       }
       if (__rt.eq(k[0], "fr")) {
         frs += k[1];
       }
       out.push(v);
+      cap.push(c);
       fixed += v;
     }
     let room = (w - fixed);
@@ -4156,7 +4160,7 @@ return (async function (__rt) {
       let give = 0;
       for (let i = 0, __end26 = nc; i < __end26; i++) {
         __rt.guard();
-        if ((__rt.eq(__rt.at(kind, i)[0], "content") && !__rt.eq(__rt.at(kind, i)[1], "min"))) {
+        if (__rt.eq(__rt.at(kind, i)[0], "content")) {
           give += Math.max(0, (__rt.at(out, i) - __rt.at(needMin, i)));
         }
       }
@@ -4164,26 +4168,53 @@ return (async function (__rt) {
         let cut = Math.min((-room), give);
         for (let i = 0, __end27 = nc; i < __end27; i++) {
           __rt.guard();
-          if ((__rt.eq(__rt.at(kind, i)[0], "content") && !__rt.eq(__rt.at(kind, i)[1], "min"))) {
+          if (__rt.eq(__rt.at(kind, i)[0], "content")) {
             out[i] -= ((cut * Math.max(0, (__rt.at(out, i) - __rt.at(needMin, i)))) / give);
           }
         }
       }
       room = 0;
     }
-    if ((frs > 0)) {
+    let rounds = 0;
+    while (((room > 0.5) && (rounds < 12))) {
+      __rt.guard();
+      let growing = [];
       for (let i = 0, __end28 = nc; i < __end28; i++) {
+        __rt.guard();
+        if ((__rt.eq(__rt.at(kind, i)[0], "content") && (__rt.at(out, i) < (__rt.at(cap, i) - 0.5)))) {
+          growing.push(i);
+        }
+      }
+      if ((growing.length === 0)) {
+        break;
+      }
+      let each = (room / growing.length);
+      for (const i of __rt.iter(growing)) {
+        __rt.guard();
+        let add = Math.min(each, (__rt.at(cap, i) - __rt.at(out, i)));
+        out[i] += add;
+        room -= add;
+      }
+      rounds += 1;
+    }
+    if ((frs > 0)) {
+      for (let i = 0, __end29 = nc; i < __end29; i++) {
         __rt.guard();
         if (__rt.eq(__rt.at(kind, i)[0], "fr")) {
           out[i] = Math.max(__rt.at(kind, i)[2], ((room * __rt.at(kind, i)[1]) / frs));
         }
       }
-    } else if (((autos > 0) && (room > 0))) {
-      for (let i = 0, __end29 = nc; i < __end29; i++) {
+    } else if ((room > 0)) {
+      let autos = [];
+      for (let i = 0, __end30 = nc; i < __end30; i++) {
         __rt.guard();
         if ((__rt.eq(__rt.at(kind, i)[0], "content") && __rt.eq(__rt.at(kind, i)[1], "auto"))) {
-          out[i] += (room / autos);
+          autos.push(i);
         }
+      }
+      for (const i of __rt.iter(autos)) {
+        __rt.guard();
+        out[i] += (room / autos.length);
       }
     }
     return out;
@@ -4200,12 +4231,12 @@ return (async function (__rt) {
     }
     let map = ({});
     let cols = 0;
-    for (let r = 0, __end30 = rows.length; r < __end30; r++) {
+    for (let r = 0, __end31 = rows.length; r < __end31; r++) {
       __rt.guard();
       let line = String(rows[r]).slice(1, (-1));
       let names = words(line);
       cols = Math.max(cols, names.length);
-      for (let c = 0, __end31 = names.length; c < __end31; c++) {
+      for (let c = 0, __end32 = names.length; c < __end32; c++) {
         __rt.guard();
         let nm = __rt.at(names, c);
         if (((nm === ".") || nm.startsWith(".."))) {
@@ -4259,10 +4290,13 @@ return (async function (__rt) {
     let areas = gridAreas(n);
     let kinds = gridKinds(n, w, gapC);
     if ((!__rt.eq(areas, null) && (kinds.length < areas.cols))) {
-      kinds = [];
-      for (let k = 0, __end32 = areas.cols; k < __end32; k++) {
+      let given = sv(st.r["grid-template-columns"]).trim();
+      if (((given === "") || (given === "none"))) {
+        kinds = [];
+      }
+      while ((kinds.length < areas.cols)) {
         __rt.guard();
-        kinds.push(["fr", 1, 0]);
+        kinds.push(["content", "auto", (-1)]);
       }
     }
     let nc = kinds.length;

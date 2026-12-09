@@ -462,6 +462,19 @@ fn applyDecl(st: any, ps: any, p: str, v0: str) {
       st.r["row-gap"] = w[0]
       st.r["column-gap"] = w.length > 1 ? w[1] : w[0]
     }
+    "grid-template" | "grid" => {
+      let slash = splitTop(v, "/")
+      if slash.length == 2 {
+        let left: any = slash[0]
+        let areas: any = left.match(RegExp("\"[^\"]*\"|'[^']*'", "g"))
+        if areas != null { st.r["grid-template-areas"] = areas.join(" ") } else { st.r["grid-template-rows"] = slash[0].trim() }
+        st.r["grid-template-columns"] = slash[1].trim()
+      } else {
+        let only: any = v
+        let areas: any = only.match(RegExp("\"[^\"]*\"|'[^']*'", "g"))
+        if areas != null { st.r["grid-template-areas"] = areas.join(" ") }
+      }
+    }
     "grid-row-gap" => { st.r["row-gap"] = v }
     "grid-column-gap" => { st.r["column-gap"] = v }
     _ => {

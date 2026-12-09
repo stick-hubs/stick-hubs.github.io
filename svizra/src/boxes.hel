@@ -305,43 +305,67 @@ fn gridKinds(n: Node, w: num, gap: num) -> any[] {
   return kind
 }
 
-// column widths, once we know what's in each column
+// column widths, once we know what's in each column (like the CSS grid sizing steps, simplified)
 fn gridSizes(kind: any[], w: num, gap: num, needMax: num[], needMin: num[]) -> num[] {
   let nc = kind.length
   let out: num[] = []
+  let cap: num[] = []
   let fixed: num = gap * max(0, nc - 1)
   let frs: num = 0
-  let autos = 0
   for i in 0..nc {
     let k: any = kind[i]
     let v: num = 0
-    if k[0] == "px" { v = k[1] }
+    let c: num = 0
+    if k[0] == "px" {
+      v = k[1]
+      c = v
+    }
     if k[0] == "content" {
-      v = k[1] == "min" ? needMin[i] : needMax[i]
-      if k[2] >= 0 { v = min(v, k[2]) }
-      if k[1] == "auto" { autos += 1 }
+      let mode: str = k[1]
+      v = mode == "max" ? needMax[i] : needMin[i]
+      c = mode == "min" ? needMin[i] : needMax[i]
+      if k[2] >= 0 {
+        v = min(v, k[2])
+        c = min(c, k[2])
+      }
+      c = max(c, v)
     }
     if k[0] == "fr" { frs += k[1] }
     out.push(v)
+    cap.push(c)
     fixed += v
   }
   let room = w - fixed
   if room < 0 {
     // too wide: let the content columns shrink down to their narrowest
     let give: num = 0
-    for i in 0..nc { if kind[i][0] == "content" and kind[i][1] != "min" { give += max(0, out[i] - needMin[i]) } }
+    for i in 0..nc { if kind[i][0] == "content" { give += max(0, out[i] - needMin[i]) } }
     if give > 0 {
       let cut = min(-room, give)
-      for i in 0..nc {
-        if kind[i][0] == "content" and kind[i][1] != "min" { out[i] -= cut * max(0, out[i] - needMin[i]) / give }
-      }
+      for i in 0..nc { if kind[i][0] == "content" { out[i] -= cut * max(0, out[i] - needMin[i]) / give } }
     }
     room = 0
   }
+  // grow the content columns towards their widest, sharing the room fairly
+  let rounds = 0
+  while room > 0.5 and rounds < 12 {
+    let growing: int[] = []
+    for i in 0..nc { if kind[i][0] == "content" and out[i] < cap[i] - 0.5 { growing.push(i) } }
+    if growing.length == 0 { break }
+    let each = room / growing.length
+    for i in growing {
+      let add = min(each, cap[i] - out[i])
+      out[i] += add
+      room -= add
+    }
+    rounds += 1
+  }
   if frs > 0 {
     for i in 0..nc { if kind[i][0] == "fr" { out[i] = max(kind[i][2], room * kind[i][1] / frs) } }
-  } else if autos > 0 and room > 0 {
-    for i in 0..nc { if kind[i][0] == "content" and kind[i][1] == "auto" { out[i] += room / autos } }
+  } else if room > 0 {
+    let autos: int[] = []
+    for i in 0..nc { if kind[i][0] == "content" and kind[i][1] == "auto" { autos.push(i) } }
+    for i in autos { out[i] += room / autos.length }
   }
   return out
 }
@@ -413,8 +437,10 @@ fn layoutGrid(n: Node, x: num, y: num, w: num, out: any[]) -> num {
   let areas: any = gridAreas(n)
   let kinds = gridKinds(n, w, gapC)
   if areas != null and kinds.length < areas.cols {
-    kinds = []
-    for k in 0..areas.cols { kinds.push(["fr", 1, 0]) }
+    // columns the areas need but the template didn't size are "auto"
+    let given = sv(st.r["grid-template-columns"]).trim()
+    if given == "" or given == "none" { kinds = [] }
+    while kinds.length < areas.cols { kinds.push(["content", "auto", -1]) }
   }
   let nc = kinds.length
   let items = flexItems(n)
