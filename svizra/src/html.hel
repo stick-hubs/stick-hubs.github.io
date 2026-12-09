@@ -37,6 +37,7 @@ class Node {
   mw: num = -1         // max-content width (cached for one layout)
   mn: num = -1         // min-content width
   stamp: int = 0
+  mnStamp: int = 0
   cb: int = 0          // 1: has block-level parts inside (for this layout)
   cbStamp: int = 0
   svgUrl: str = ""

@@ -308,7 +308,7 @@ fn minW(n: Node, cw: num) -> num {
     return best
   }
   if gone(n) { return 0 }
-  if n.stamp == STAMP and n.mn >= 0 { return n.mn }
+  if n.mnStamp == STAMP and n.mn >= 0 { return n.mn }
   let st: any = n.st
   let b = boxOf(st, cw)
   let ext = hExtra(b) + b.ml + b.mr
@@ -329,7 +329,7 @@ fn minW(n: Node, cw: num) -> num {
     w = inner + ext
   }
   n.mn = max(0, w)
-  n.stamp = STAMP
+  n.mnStamp = STAMP
   return n.mn
 }
 

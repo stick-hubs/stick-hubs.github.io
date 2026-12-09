@@ -39,6 +39,7 @@ return (async function (__rt) {
       this.mw = (-1);
       this.mn = (-1);
       this.stamp = 0;
+      this.mnStamp = 0;
       this.cb = 0;
       this.cbStamp = 0;
       this.svgUrl = "";
@@ -2544,7 +2545,7 @@ return (async function (__rt) {
     if (gone(n)) {
       return 0;
     }
-    if (((n.stamp === STAMP) && (n.mn >= 0))) {
+    if (((n.mnStamp === STAMP) && (n.mn >= 0))) {
       return n.mn;
     }
     let st = n.st;
@@ -2574,7 +2575,7 @@ return (async function (__rt) {
       w = (inner + ext);
     }
     n.mn = Math.max(0, w);
-    n.stamp = STAMP;
+    n.mnStamp = STAMP;
     return n.mn;
   }
   function transform(t, tt) {
@@ -5253,7 +5254,7 @@ return (async function (__rt) {
     let el = doc.node(id);
     return (__rt.eq(el, null) ? [] : options(el));
   }
-  window.SvizraEngine = ({"version": "1.0", "parse": (html, url) => { return parseHtml(html, url); }, "addStyle": (doc, text, href) => { let slot = doc.styles.find((s) => { return (__rt.eq(s.href, href) && __rt.eq(s.text, "")); }); if (!__rt.eq(slot, null)) {   slot.text = text; } else {   doc.styles.push(({"text": text, "base": href, "href": href, "order": doc.styles.length})); } doc.styled = false; }, "links": (doc) => { return doc.links; }, "layout": (doc, w, h, img) => { return layoutDoc(doc, w, h, img); }, "paint": (lay, ctx, sy, w, h, img) => { return paint(lay, ctx, sy, w, h, img); }, "hit": (lay, x, y) => { return hitAt(lay, x, y); }, "submit": (doc, id) => { return submitForm(doc, id); }, "toggle": (doc, id) => { return toggleCheck(doc, id); }, "value": (doc, id) => { return currentValue(doc, id); }, "setValue": (doc, id, v) => { doc.values[__rt.str(id)] = v; }, "options": (doc, id) => { return selectOptions(doc, id); }, "text": (doc) => { return doc.body.textContent(); }});
+  window.SvizraEngine = ({"version": "1.0", "parse": (html, url) => { return parseHtml(html, url); }, "addStyle": (doc, text, href) => { let slot = doc.styles.find((s) => { return (__rt.eq(s.href, href) && __rt.eq(s.text, "")); }); if (!__rt.eq(slot, null)) {   slot.text = text; } else {   doc.styles.push(({"text": text, "base": href, "href": href, "order": doc.styles.length})); } doc.styled = false; }, "links": (doc) => { return doc.links; }, "layout": (doc, w, h, img) => { return layoutDoc(doc, w, h, img); }, "paint": (lay, ctx, sy, w, h, img) => { return paint(lay, ctx, sy, w, h, img); }, "hit": (lay, x, y) => { return hitAt(lay, x, y); }, "submit": (doc, id) => { return submitForm(doc, id); }, "toggle": (doc, id) => { return toggleCheck(doc, id); }, "value": (doc, id) => { return currentValue(doc, id); }, "setValue": (doc, id, v) => { doc.values[__rt.str(id)] = v; }, "options": (doc, id) => { return selectOptions(doc, id); }, "text": (doc) => { return doc.body.textContent(); }, "widths": (n, cw) => { return [minW(n, cw), maxW(n, cw)]; }});
 });
   })();
   var shell = (function () {

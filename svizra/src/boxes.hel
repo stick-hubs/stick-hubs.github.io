@@ -1229,5 +1229,7 @@ window.SvizraEngine = {
   value: (doc: Doc, id: int) => currentValue(doc, id),
   setValue: (doc: Doc, id: int, v: str) => { doc.values[str(id)] = v },
   options: (doc: Doc, id: int) => selectOptions(doc, id),
-  text: (doc: Doc) => doc.body.textContent()
+  text: (doc: Doc) => doc.body.textContent(),
+  // for testing: a box's narrowest and widest (needs a layout first)
+  widths: (n: Node, cw: num) => [minW(n, cw), maxW(n, cw)]
 }
