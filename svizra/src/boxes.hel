@@ -201,6 +201,15 @@ fn layoutFlex(n: Node, x: num, y: num, w: num, out: any[]) -> num {
         if grow > 0 and nan(px(items[i].st.r["height"], items[i].st, VH)) {
           if it.bg != null and it.ops.includes(it.bg) { it.bg.h += grow }
           if it.bd != null and it.ops.includes(it.bd) { it.bd.h += grow }
+          // a button keeps its words in the middle when it's stretched
+          if items[i].tag == "button" {
+            for op in it.ops {
+              if op != it.bg and op != it.bd {
+                op.y += grow / 2
+                if op.top != null { op.top += grow / 2 }
+              }
+            }
+          }
         }
       }
       shift(it.ops, cx, cy + dy)

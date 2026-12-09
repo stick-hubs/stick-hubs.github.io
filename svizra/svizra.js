@@ -3811,6 +3811,17 @@ return (async function (__rt) {
             if ((!__rt.eq(it.bd, null) && it.ops.includes(it.bd))) {
               it.bd.h += grow;
             }
+            if ((__rt.at(items, i).tag === "button")) {
+              for (const op of __rt.iter(it.ops)) {
+                __rt.guard();
+                if ((!__rt.eq(op, it.bg) && !__rt.eq(op, it.bd))) {
+                  op.y += (grow / 2);
+                  if (!__rt.eq(op.top, null)) {
+                    op.top += (grow / 2);
+                  }
+                }
+              }
+            }
           }
         }
         shift(it.ops, cx, (cy + dy));
@@ -4721,6 +4732,16 @@ return (async function (__rt) {
     }
     return ("svizra:search?q=" + window.encodeURIComponent(text));
   }
+  function shownUrl(u) {
+    if ((u === HOME)) {
+      return "";
+    }
+    if (u.startsWith("svizra:search?q=")) {
+      let ua = u;
+      return window.decodeURIComponent(ua.slice(16).split("&")[0].replace(RegExp("\\+", "g"), " "));
+    }
+    return u;
+  }
   function sameSite(u) {
     return u.startsWith((location.origin + "/"));
   }
@@ -4791,26 +4812,28 @@ return (async function (__rt) {
     token += 1;
     let my = token;
     closeOverlays();
-    addr.value = ((u === HOME) ? "" : u);
+    addr.value = shownUrl(u);
     showProgress(true);
     note.hidden = true;
-    let page = null;
+    let pg = null;
     if (u.startsWith("svizra:")) {
-      page = (await (await internal(u)));
+      pg = (await (await internal(u)));
     } else {
-      page = (await (await getPage(u)));
+      pg = (await (await getPage(__rt.at(u.split("#"), 0))));
     }
     if ((my !== token)) {
       return;
     }
-    if (__rt.eq(page.blocked, true)) {
-      page = ({"url": page.url, "kind": "html", "text": blockedPage(page.url, (page.host ?? "")), "real": page.url});
-    } else if (!__rt.eq(page.error, null)) {
-      page = ({"url": (page.url ?? u), "kind": "html", "text": errorPage((page.url ?? u), page.error), "real": (page.url ?? u)});
+    if ((__rt.eq(pg.blocked, true) && __rt.eq(pg.unsafe, true))) {
+      pg = ({"url": pg.url, "kind": "html", "text": page("Not for Svizra", "<div class=msg><h1>Svizra doesn't open this page</h1><p>This page isn't right for Stick Hubs, so Svizra won't show it. Try searching for something else.</p><p><a class=btn href=\"svizra:home\">Go home</a></p></div>"), "real": pg.url});
+    } else if (__rt.eq(pg.blocked, true)) {
+      pg = ({"url": pg.url, "kind": "html", "text": blockedPage(pg.url, (pg.host ?? "")), "real": pg.url});
+    } else if (!__rt.eq(pg.error, null)) {
+      pg = ({"url": (pg.url ?? u), "kind": "html", "text": errorPage((pg.url ?? u), pg.error), "real": (pg.url ?? u)});
     }
-    let finalUrl = (page.url ?? u);
-    let text = (page.text ?? "");
-    if ((__rt.eq(page.kind, "text") || __rt.eq(page.kind, "css"))) {
+    let finalUrl = (pg.url ?? u);
+    let text = (pg.text ?? "");
+    if ((__rt.eq(pg.kind, "text") || __rt.eq(pg.kind, "css"))) {
       text = (("<pre>" + esc(text)) + "</pre>");
     }
     let d = SV.parse(text, (finalUrl.startsWith("svizra:") ? (location.origin + "/svizra/") : finalUrl));
@@ -4822,8 +4845,12 @@ return (async function (__rt) {
       return;
     }
     doc = d;
-    curUrl = (page.real ?? finalUrl);
-    addr.value = ((curUrl === HOME) ? "" : curUrl);
+    curUrl = (pg.real ?? finalUrl);
+    let hashIn = u.indexOf("#");
+    if ((((hashIn >= 0) && (!curUrl.includes("#"))) && (!curUrl.startsWith("svizra:")))) {
+      curUrl = (curUrl + u.slice(hashIn));
+    }
+    addr.value = shownUrl(curUrl);
     document.title = (((!__rt.eq(d.title, "") ? (d.title + " · ") : "")) + "Svizra");
     history.replaceState(null, "", ((curUrl === HOME) ? location.pathname : ((location.pathname + "?url=") + window.encodeURIComponent(curUrl))));
     relayout();
@@ -5179,7 +5206,6 @@ return (async function (__rt) {
       q = window.decodeURIComponent(ua.slice((qi + 3)).split("&")[0].replace(RegExp("\\+", "g"), " "));
     }
     if ((name === "search")) {
-      addr.value = q;
       return ({"url": u, "kind": "html", "text": (await (await searchPage(q)))});
     }
     if ((name === "about")) {

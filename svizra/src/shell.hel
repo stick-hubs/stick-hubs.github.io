@@ -60,6 +60,16 @@ fn toUrl(text0: str) -> str {
 }
 
 // ---------------------------------------------------------------- loading
+// what the address bar shows: nothing at home, the words for a search
+fn shownUrl(u: str) -> str {
+  if u == HOME { return "" }
+  if u.startsWith("svizra:search?q=") {
+    let ua: any = u
+    return window.decodeURIComponent(ua.slice(16).split("&")[0].replace(RegExp("\\+", "g"), " "))
+  }
+  return u
+}
+
 fn sameSite(u: str) -> bool { return u.startsWith(location.origin + "/") }
 
 // gives {url, kind, text} or {blocked} or {error}
@@ -118,24 +128,26 @@ fn navigate(u: str, remember: bool, scrollTo: num) {
   token += 1
   let my = token
   closeOverlays()
-  addr.value = u == HOME ? "" : u
+  addr.value = shownUrl(u)
   showProgress(true)
   note.hidden = true
-  let page: any = null
+  let pg: any = null
   if u.startsWith("svizra:") {
-    page = await internal(u)
+    pg = await internal(u)
   } else {
-    page = await getPage(u)
+    pg = await getPage(u.split("#")[0])
   }
   if my != token { return }
-  if page.blocked == true {
-    page = {url: page.url, kind: "html", text: blockedPage(page.url, page.host ?? ""), real: page.url}
-  } else if page.error != null {
-    page = {url: page.url ?? u, kind: "html", text: errorPage(page.url ?? u, page.error), real: page.url ?? u}
+  if pg.blocked == true and pg.unsafe == true {
+    pg = {url: pg.url, kind: "html", text: page("Not for Svizra", "<div class=msg><h1>Svizra doesn't open this page</h1><p>This page isn't right for Stick Hubs, so Svizra won't show it. Try searching for something else.</p><p><a class=btn href=\"svizra:home\">Go home</a></p></div>"), real: pg.url}
+  } else if pg.blocked == true {
+    pg = {url: pg.url, kind: "html", text: blockedPage(pg.url, pg.host ?? ""), real: pg.url}
+  } else if pg.error != null {
+    pg = {url: pg.url ?? u, kind: "html", text: errorPage(pg.url ?? u, pg.error), real: pg.url ?? u}
   }
-  let finalUrl: str = page.url ?? u
-  let text: str = page.text ?? ""
-  if page.kind == "text" or page.kind == "css" { text = "<pre>" + esc(text) + "</pre>" }
+  let finalUrl: str = pg.url ?? u
+  let text: str = pg.text ?? ""
+  if pg.kind == "text" or pg.kind == "css" { text = "<pre>" + esc(text) + "</pre>" }
   let d: any = SV.parse(text, finalUrl.startsWith("svizra:") ? location.origin + "/svizra/" : finalUrl)
   d.url = finalUrl
   images = {}
@@ -143,8 +155,10 @@ fn navigate(u: str, remember: bool, scrollTo: num) {
   await loadStyles(d, my, done)
   if my != token { return }
   doc = d
-  curUrl = page.real ?? finalUrl
-  addr.value = curUrl == HOME ? "" : curUrl
+  curUrl = pg.real ?? finalUrl
+  let hashIn: int = u.indexOf("#")
+  if hashIn >= 0 and not curUrl.has("#") and not curUrl.startsWith("svizra:") { curUrl = curUrl + u.slice(hashIn) }
+  addr.value = shownUrl(curUrl)
   document.title = (d.title != "" ? d.title + " · " : "") + "Svizra"
   history.replaceState(null, "", curUrl == HOME ? location.pathname : location.pathname + "?url=" + window.encodeURIComponent(curUrl))
   relayout()
@@ -545,7 +559,6 @@ fn internal(u: str) -> any {
   let qi: int = u.indexOf("?q=")
   if qi >= 0 { q = window.decodeURIComponent(ua.slice(qi + 3).split("&")[0].replace(RegExp("\\+", "g"), " ")) }
   if name == "search" {
-    addr.value = q
     return {url: u, kind: "html", text: await searchPage(q)}
   }
   if name == "about" { return {url: u, kind: "html", text: aboutPage()} }
