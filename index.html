@@ -158,7 +158,10 @@ html[data-theme="dark"] .ek-home { background:
 .ek-logo { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #fff; padding: 10px; border-radius: 22px; transition: transform .2s; }
 .ek-logo svg { width: clamp(120px, 17vw, 190px); height: auto; }
 .ek-home a.ek-logo, .ek-home a.ek-logo:visited, html[data-theme="dark"] .ek-home a.ek-logo { color: #fff; text-decoration: none; }
-.ek-word { color: #fff; font: 700 clamp(58px, 9vw, 104px)/1 "Segoe UI", "Trebuchet MS", Tahoma, sans-serif; letter-spacing: 1px; margin-top: 8px; text-shadow: 0 4px 0 rgba(0,0,0,.18), 0 10px 24px rgba(0,0,0,.25); }
+.ek-word { font: 700 clamp(58px, 9vw, 104px)/1 "Segoe UI", "Trebuchet MS", Tahoma, sans-serif; letter-spacing: -1px; margin-top: 10px;
+  color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(180deg, #ff6a5a 0, #d81e12 50%, #a8120a 51%, #e83a2a 100%);
+  -webkit-text-stroke: 1px rgba(0,0,0,.18); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+html[data-theme="dark"] .ek-word { background-image: linear-gradient(180deg, #ff9a8a 0, #f04a3a 50%, #d0281a 51%, #ff6a5a 100%); }
 .ek-sub { margin-top: 6px; font: 700 15px var(--body); color: #f2f8ff; text-shadow: 0 1px 2px rgba(0,0,0,.35); text-align: center; }
 .ek-logo:hover { transform: scale(1.04); }
 .ek-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -187,7 +190,7 @@ html[data-theme="dark"] .ek-home { background:
     <a class="ek-btn ek-l" href="helvetic-docs.html"><i data-w7="cap" data-size="54"></i><b>Education</b></a>
   </nav>
   <a class="ek-logo" href="/swiss/" title="Open Swiss, the Stick Hubs search engine">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#DA291C"/><path d="M26 13 H38 V26 H51 V38 H38 V51 H26 V38 H13 V26 H26 Z" fill="#fff"/></svg>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#f0222e"/><path d="M26 12 H38 V26 H52 V38 H38 V52 H26 V38 H12 V26 H26 Z" fill="#fff"/></svg>
     <span class="ek-word">Swiss</span>
     <span class="ek-sub">Search Stick Hubs, Wikipedia and the web</span>
   </a>
