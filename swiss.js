@@ -439,7 +439,7 @@
     var site = searchSite(q), html = sitesHtml(q) + '<div id="sw-answer"></div>';
     if (site.length) {
       html += '<h2>On Stick Hubs</h2><ol class="sw-list">' + site.map(function (p) {
-        return '<li><a href="' + p[1] + '">' + esc(p[0]) + '</a><span class="sw-url">stick-hubs.github.io/' + p[1] + '</span><p>' + esc(p[2]) + '</p></li>';
+        return '<li><a href="' + p[1] + '">' + esc(p[0]) + '</a><span class="sw-url">' + (/^https:/.test(p[1]) ? p[1].replace(/^https:\/\/|\/$/g, '') : 'stick-hubs.github.io/' + p[1]) + '</span><p>' + esc(p[2]) + '</p></li>';
       }).join('') + '</ol>';
     }
     html += '<div id="sw-fandom"><h2>From Fandom wikis</h2><ol class="sw-list" id="sw-fandom-list"><li class="sw-wait">Searching…</li></ol></div>';
