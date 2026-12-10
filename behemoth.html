@@ -516,6 +516,7 @@ html[data-theme="dark"] .bh-price { background: #3a2f12; color: #ffd76a; }
         e.preventDefault(); go.disabled = true; err.hidden = true;
         api('/bh/create', { name: name.value, color: color, public: pub.checked, teen: teen.checked }).then(function (r) {
           closeDlg(); setMe(r); openServer(r.created);
+          if (r.badge) message('New badge!', 'You made your first server, so you got the First server badge and 5 XP!');
         }).catch(function (x) { err.textContent = x.message; err.hidden = false; go.disabled = false; });
       });
       d.appendChild(f); setTimeout(function () { name.focus(); }, 30);
