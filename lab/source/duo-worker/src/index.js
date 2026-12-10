@@ -1358,68 +1358,6 @@ const aiText = r => {
     return c && typeof c.content === 'string' ? c.content : '';
 };
 
-// ---------------------------------------------------------------- Svizra: the Helvetic Software web engine
-// Svizra draws web pages itself, but a page can only read other websites through a server. This reads one page
-// (or stylesheet) for Svizra, and only from websites Swiss trusts: SwissBot's websites, ones the owner approved, and Wikipedia.
-const SVIZRA_MAX = 2 * 1024 * 1024;      // bigger pages are cut off
-const SVIZRA_DAILY_IP = 1500;            // pages and stylesheets per day from one place
-const SVIZRA_AGENT = 'Mozilla/5.0 (compatible; Svizra/1.0; Helvetic Software; +https://stick-hubs.github.io/svizra/)';
-// Wikipedia articles and searches Svizra won't open (by their title), to keep it right for children
-const SVIZRA_WIKI_BAD = /\b(porn\w*|sex\w*|nude\w*|nudi\w*|naked|nsfw|hentai|xxx|onlyfans|erotic\w*|fetish\w*|prostitut\w*|brothel\w*|strip(per|tease|club)\w*|masturbat\w*|orgasm\w*|genital\w*|penis\w*|vagina\w*|testic\w*|breast.?feed\w*|rape\w*|incest\w*|p(a)?edophil\w*|bdsm|bondage|camgirl\w*|escort.?service\w*|suicide\w*|self.?harm\w*|gore|beheading\w*|f+u+c+k\w*|sh[i1]t\w*|b[i1]tch\w*|cunt\w*|n[i1]gg\w*|slut\w*|wh[o0]re\w*|kontol\w*|memek\w*|ngentot\w*|bokep\w*)\b/i;
-const svizraHostOk = async (d, host) => {
-    host = String(host || '').toLowerCase();
-    if (/(^|\.)wikipedia\.org$/.test(host) || host === 'upload.wikimedia.org' || host === 'commons.wikimedia.org') return true;
-    if (await swissHostAllowed(d, host)) return true;
-    return swissHostAllowed(d, host.startsWith('www.') ? host.slice(4) : 'www.' + host);
-};
-const svizraBump = async (d, key, limit) => {
-    const row = await d.prepare('SELECT n FROM swiss_rate WHERE k = ?').bind(key).first();
-    if (row && row.n >= limit) return false;
-    await d.prepare('INSERT INTO swiss_rate (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1').bind(key).run();
-    if (Math.random() < 0.01) await d.prepare('DELETE FROM swiss_rate WHERE k LIKE ? AND k NOT LIKE ?').bind('svz:%', `svz:${today()}:%`).run();
-    return true;
-};
-const handleSvizraGet = async (request, env, cors, url) => {
-    const d = await swissDb(env);
-    if (!d) return json(503, {error: 'Svizra isn\'t switched on yet.'}, cors);
-    let target;
-    try { target = new URL(url.searchParams.get('url') || ''); } catch (e) { return json(200, {error: 'That isn\'t a web address.'}, cors); }
-    if (!/^https?:$/.test(target.protocol) || target.username || target.password || target.port) return json(200, {error: 'Svizra can only open http and https pages.'}, cors);
-    if (!(await svizraBump(d, `svz:${today()}:${clientIp(request)}`, SVIZRA_DAILY_IP))) return json(200, {error: 'Svizra has opened a lot of pages for you today. Try again tomorrow.'}, cors);
-    for (let hop = 0; hop < 6; hop++) {
-        target.hash = '';
-        const blocked = {blocked: true, url: target.toString(), host: target.hostname};
-        if (!(await svizraHostOk(d, target.hostname))) return json(200, blocked, cors);
-        if (/(^|\.)wiki[pm]edia\.org$/.test(target.hostname)) {
-            let words = target.pathname + ' ' + target.search;
-            try { words = decodeURIComponent(words); } catch (e) { /* keep it as it is */ }
-            if (SVIZRA_WIKI_BAD.test(words.replace(/[_+/=&?:%-]/g, ' '))) return json(200, {...blocked, unsafe: true}, cors);
-        }
-        let r;
-        try {
-            r = await fetch(target.toString(), {redirect: 'manual', headers: {'user-agent': SVIZRA_AGENT, accept: 'text/html,application/xhtml+xml,text/css;q=0.9,*/*;q=0.5', 'accept-language': 'en,id;q=0.8'}, cf: {cacheTtl: 300, cacheEverything: true}});
-        } catch (e) {
-            return json(200, {error: `Svizra couldn't reach ${target.hostname}.`, url: target.toString()}, cors);
-        }
-        const loc = r.headers.get('location');
-        if (r.status >= 300 && r.status < 400 && loc) {
-            try { target = new URL(loc, target); } catch (e) { break; }
-            continue;
-        }
-        const type = (r.headers.get('content-type') || '').toLowerCase();
-        // web pages, style sheets, and the scripts and data that pages' JavaScript reads
-        const kind = type.includes('text/css') ? 'css' : type.includes('json') ? 'json' : (type.includes('javascript') || type.includes('ecmascript')) ? 'js' : type.includes('text/plain') ? 'text' : (type.includes('html') || type.includes('xml') || !type) ? 'html' : '';
-        if (!kind) return json(200, {error: 'Svizra can only show web pages, not this kind of file.', url: target.toString(), type}, cors);
-        let bytes = new Uint8Array(await r.arrayBuffer());
-        if (bytes.length > SVIZRA_MAX) bytes = bytes.slice(0, SVIZRA_MAX);
-        const cs = (/charset=([\w-]+)/.exec(type) || [])[1] || 'utf-8';
-        let text;
-        try { text = new TextDecoder(cs).decode(bytes); } catch (e) { text = new TextDecoder().decode(bytes); }
-        return json(200, {url: target.toString(), status: r.status, kind, type: type.split(';')[0].trim(), text}, cors);
-    }
-    return json(200, {error: 'This page keeps sending Svizra somewhere else.'}, cors);
-};
-
 // ---------------------------------------------------------------- Hanover: the AI answer box on Swiss
 // Signed-in people who search Swiss with a real question get a short answer written by a free Workers AI
 // model from the best Swiss pages and Wikipedia, with numbered links to them. Answers are kept for 3 days so
@@ -4013,7 +3951,6 @@ async function route (request, env) {
             const cw = /^\/chat\/with\/([A-Za-z0-9-]{1,39})$/.exec(path);
             if (cw) return handleChatRead(request, env, cors, cw[1], url);
             if (path === '/swiss/search') return handleSwissSearch(env, cors, url);
-            if (path === '/svizra/get') return handleSvizraGet(request, env, cors, url);
             if (path === '/swiss/stats') return handleSwissStats(env, cors);
             if (path === '/swiss/media') return handleSwissMedia(env, cors, url);
             if (path === '/sz/feed') return handleSzFeed(request, env, cors, url);
