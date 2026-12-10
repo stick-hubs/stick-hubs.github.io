@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Behemoth · Stick Hubs</title>
+<meta name="description" content="Behemoth: make your own servers with channels and chat with friends on Stick Hubs. Sign in with Skyclouds.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root { --gold: #ffcf3f; --ember: #e2603c; --text: #f4ecdf; --muted: #b9ab9a; --earth: #17110f; --panel: #241c26; --panel2: #1e1714;
+  --display: "Lilita One", "Arial Black", system-ui, sans-serif; --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--earth); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: .5px; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--gold); }
+section { padding-block: 40px; }
+section h2 { font-size: 30px; color: var(--gold); }
+.intro { color: var(--muted); margin-top: 6px; max-width: 62ch; }
+.band { background: var(--panel2); }
+.hero { background: linear-gradient(160deg, #1d1530 0%, #5a2a3a 60%, #b8503a 100%); }
+.hero .wrap { padding-block: 48px; }
+.eyebrow { display: inline-block; font-weight: 800; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--earth); background: var(--gold); padding: 3px 10px; border-radius: 4px; }
+.hero h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1; color: var(--gold); text-shadow: 0 4px 0 #1a0f05; margin-top: 12px; }
+.hero p { color: #f1dcc8; margin-top: 12px; max-width: 46ch; font-size: 17px; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 19px; color: #fff; text-decoration: none; border-radius: 12px;
+  padding: 10px 18px; border: 3px solid var(--gold); background: linear-gradient(180deg, #d84530, #8f2414); box-shadow: 0 4px 0 #4a120a; }
+.btn.play { background: linear-gradient(180deg, #ff9a1f, #d96b00); box-shadow: 0 4px 0 #6b3400; }
+.btn.ghost { background: transparent; box-shadow: none; border-color: #6b5a50; font-size: 17px; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+.card { background: var(--panel); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.card .in { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.card h3 { font-size: 22px; color: #fff; }
+.card p { color: var(--muted); font-size: 14px; }
+.card .meta { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--ember); }
+.card .btns { margin-top: auto; padding-top: 6px; }
+.card .btn { font-size: 16px; padding: 8px 14px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+.tile { display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--panel); border-radius: 14px; padding: 18px; border: 2px solid transparent; }
+.tile:hover { border-color: var(--gold); }
+.tile b { font-family: var(--display); font-weight: 400; font-size: 22px; color: #fff; }
+.tile span { color: var(--muted); font-size: 14px; }
+.tile svg { width: 28px; height: 28px; color: var(--gold); }
+.news { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 12px; }
+.news li { background: var(--panel); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.news .v { font-family: var(--display); font-size: 20px; color: var(--gold); }
+.news .d { display: block; font-size: 12px; color: var(--muted); font-family: var(--body); font-weight: 700; }
+.topics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 20px; }
+.topic { background: var(--panel); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.topic h3 { font-size: 21px; color: #fff; }
+.topic p { color: var(--muted); font-size: 14px; }
+.topic .btns { margin-top: auto; }
+.rules { margin-top: 16px; background: #2d2118; border-left: 4px solid var(--ember); padding: 14px 18px; border-radius: 0 10px 10px 0; color: #f1dcc8; }
+.rules ul { margin: 6px 0 0; padding-left: 20px; }
+.copy { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.copy code { background: #0d0908; color: var(--gold); padding: 8px 12px; border-radius: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.copy button { font: 800 14px var(--body); color: #fff; background: #2b2030; border: 2px solid var(--gold); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+footer { border-top: 1px solid #3a2e2a; padding-block: 22px 36px; color: var(--muted); font-size: 14px; }
+footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; border-radius: 999px; background: #ffcf3f; color: #1a0f05; font-weight: 800; text-decoration: none; }
+.grid.feature { grid-template-columns: 1.3fr 1fr; align-items: stretch; }
+@media (max-width: 900px) { .grid, .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .grid, .grid.feature, .tiles, .topics { grid-template-columns: 1fr; } .news li { grid-template-columns: 1fr; } }
+
+.btn.live { background: #e0283a; color: #fff; border-color: #e0283a; letter-spacing: .08em; }
+.btn.live:hover { background: #f23a4c; }
+.live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fff; margin-right: 8px; animation: livePulse 1.2s ease-in-out infinite; }
+@keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.sm-link[href="youtube.html"] svg { color: #ff5466; }
+.btn.yt-btn svg { width: 24px; height: 17px; margin-right: 8px; vertical-align: -3px; }
+.btn.yt-btn svg path:first-child { fill: #fff; }
+.btn.yt-btn svg path:last-child { fill: #e0283a; }
+/* ---- Stick Manx vertical menu ---- */
+:root { --side-w: 228px; --side-bg: #120d14; --side-line: #2c2230; }
+.sm-side { position: fixed; top: 0; left: 0; bottom: 0; width: var(--side-w); background: var(--side-bg); border-right: 1px solid var(--side-line);
+  display: flex; flex-direction: column; gap: 6px; padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); z-index: 20; }
+.sm-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 4px 8px 16px; }
+.sm-brand b { font-family: "Lilita One", "Arial Black", sans-serif; font-weight: 400; font-size: 23px; color: #ffcf3f; letter-spacing: .5px; line-height: 1; white-space: nowrap; }
+.sm-brand small { display: block; font: 700 11px/1.3 "Nunito", system-ui, sans-serif; color: #b9ab9a; letter-spacing: .5px; }
+.sm-nav { display: flex; flex-direction: column; gap: 4px; }
+.sm-link { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: #e9dfd2; text-decoration: none;
+  font: 800 16px/1 "Nunito", system-ui, sans-serif; }
+.sm-link svg { width: 22px; height: 22px; flex: 0 0 22px; color: #b9ab9a; }
+.sm-link:hover { background: #221a26; }
+.sm-link[aria-current="page"] { background: #2b2030; color: #fff; box-shadow: inset 4px 0 0 #ffcf3f; }
+.sm-link[aria-current="page"] svg { color: #ffcf3f; }
+.sm-link:focus-visible, .sm-cta:focus-visible, .sm-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sm-cta { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 12px; text-decoration: none;
+  font: 400 18px/1 "Lilita One", "Arial Black", sans-serif; color: #fff; background: linear-gradient(180deg, #ff9a1f, #d96b00); border: 2px solid #ffcf3f; }
+.sm-foot { font: 600 12px/1.4 "Nunito", system-ui, sans-serif; color: #8d8073; padding: 4px 8px 0; }
+.sm-toggle { display: none; }
+.sm-page { margin-left: var(--side-w); min-width: 0; }
+@media (max-width: 820px) {
+  .sm-side { position: sticky; top: 0; bottom: auto; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-right: 0; border-bottom: 1px solid var(--side-line); }
+  .sm-brand { padding: 0; }
+  .sm-toggle { display: inline-flex; margin-left: auto; align-items: center; gap: 8px; background: #2b2030; color: #fff; border: 2px solid #ffcf3f; border-radius: 10px;
+    padding: 8px 12px; font: 800 15px/1 "Nunito", system-ui, sans-serif; cursor: pointer; }
+  .sm-nav, .sm-cta, .sm-foot { display: none; flex-basis: 100%; }
+  .sm-side.open .sm-nav { display: flex; padding-top: 12px; }
+  .sm-side.open .sm-cta { display: flex; margin-top: 10px; }
+  .sm-page { margin-left: 0; }
+}
+</style>
+<script src="lang.js" defer></script>
+<script src="account.js" defer></script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="canonical" href="https://stick-hubs.github.io/behemoth.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stick Hubs">
+<meta property="og:title" content="Behemoth · Stick Hubs">
+<meta property="og:description" content="Make your own servers with channels and chat with friends on Stick Hubs.">
+<meta property="og:url" content="https://stick-hubs.github.io/behemoth.html">
+<meta property="og:image" content="https://stick-hubs.github.io/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="classic.css">
+<script src="theme.js"></script>
+<script src="w7icons.js"></script>
+<style>
+.ev-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; margin-top: 18px; padding: 26px 28px;
+  border: 1px solid #7fa7d6; border-radius: 8px; background: linear-gradient(180deg, #eaf5ff 0, #cfe6fb 55%, #b3d6f6 100%); box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(30, 80, 140, .18); }
+.ev-hero::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,0)); pointer-events: none; }
+.ev-hero img { width: 120px; height: 120px; position: relative; z-index: 1; filter: drop-shadow(0 4px 6px rgba(20, 60, 110, .3)); }
+.ev-hero > div { position: relative; z-index: 1; }
+.ev-badge { display: inline-block; font: bold 11px Verdana, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #fff; background: linear-gradient(180deg, #ff8a5c, #d9471c); border: 1px solid #9c2c0c; border-radius: 3px; padding: 2px 8px; }
+.ev-hero h3 { font-size: 34px !important; line-height: 1.1; color: #133f78 !important; margin: 8px 0 6px !important; }
+.ev-hero p { color: #23364f; max-width: 60ch; margin: 0 0 6px; }
+.ev-addr { display: inline-block; margin: 4px 0 12px; padding: 4px 10px; background: #fff; border: 1px solid #9fb2c9; border-radius: 3px; font: bold 14px Verdana, sans-serif; color: #1d4f91; }
+.ev-go { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 3px; font: bold 14px Verdana, sans-serif; color: #fff !important; text-decoration: none;
+  background: linear-gradient(180deg, #6aaae8 0, #3a85d3 49%, #1f68bb 50%, #2a7bd0 100%); border: 1px solid #174f8c; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+.ev-go:hover { background: linear-gradient(180deg, #7fbaf0 0, #4b95e0 49%, #2775c9 50%, #3489dd 100%); }
+.ev-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ev-list li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid #c3d1e2; border-radius: 4px; background: #f7f9fc; }
+.ev-list b { display: block; color: #1d4f91; }
+.ev-date { font-size: 11px; color: #555; margin-top: 4px; }
+.ev-rec { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+.ev-rec article { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid #c3d1e2; border-radius: 6px; background: linear-gradient(180deg, #fbfdff, #eef4fb); }
+.ev-rec h4 { margin: 0; font: bold 18px "Trebuchet MS", Verdana, sans-serif; color: #1d4f91; display: flex; align-items: center; gap: 8px; }
+.ev-rec p { margin: 0; color: #23364f; }
+.ev-rec .why { font-style: italic; color: #4a5a70; }
+.ev-rec .age { font-size: 12px; padding: 6px 10px; border-radius: 4px; background: #fff7e0; border: 1px solid #ead08a; color: #5a4300; }
+.ev-rec a.go { align-self: flex-start; margin-top: auto; font-weight: bold; }
+@media (max-width: 760px) { .ev-rec { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ev-hero { grid-template-columns: 1fr; text-align: center; padding: 20px; } .ev-hero img { margin: 0 auto; width: 96px; height: 96px; } .ev-hero p { margin-inline: auto; } .ev-list { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<aside class="sm-side"><a class="sm-brand" href="index.html" title="Ruprecht says hi! Go to Stick Hubs home"><svg width="34" height="40" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 34 L12 54 M20 34 L28 54 M20 15 V34 M20 20 L31 27" stroke="#ffcf3f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M31 27 L38 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="9" r="7.5" fill="#ffcf3f"/></svg><span><b>STICK HUBS</b><small>Powering imagination</small></span></a><button class="sm-toggle" type="button" aria-expanded="false" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Menu</button><nav class="sm-nav" aria-label="Main"><a class="sm-link" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 M6 9.5 V20 H18 V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Home</a><a class="sm-link" href="community.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19 c0-4 3-6 6-6 s6 2 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 13.5 c3 0 5 2 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Community</a><a class="sm-link" href="books.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5 C9.5 5 6.5 4.5 3.5 5 V18.5 C6.5 18 9.5 18.5 12 20 C14.5 18.5 17.5 18 20.5 18.5 V5 C17.5 4.5 14.5 5 12 6.5 Z M12 6.5 V20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Books</a><a class="sm-link" href="store.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8 H20 L19 20 H5 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 10 V6.5 a3.5 3.5 0 0 1 7 0 V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Web Store</a><a class="sm-link" href="catalog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5 V4.5 a1 1 0 0 1 1-1 H12.5 L20.5 11.5 L12 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg>Catalog</a><a class="sm-link" href="events.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Events</a><a class="sm-link" href="foryou.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 L14.6 9 L20.5 9.7 L16.1 13.7 L17.3 19.6 L12 16.6 L6.7 19.6 L7.9 13.7 L3.5 9.7 L9.4 9 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>For You</a><a class="sm-link" href="online.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#2fa84f"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Online<span class="sm-online-n" data-online-count></span></a></nav><nav class="sm-social" aria-label="Social media"><span class="sm-social-h">Social Media</span><a class="sm-soc" href="schwatzli.html"><img src="schwatzli-logo.svg" alt="" width="20" height="20">Schwätzli</a><a class="sm-soc" href="youtube.html"><img src="https://www.google.com/s2/favicons?sz=64&amp;domain=youtube.com" alt="" width="20" height="20">YouTube</a><a class="sm-soc sm-teen" href="twitch.html"><img src="https://www.google.com/s2/favicons?sz=64&amp;domain=twitch.tv" alt="" width="20" height="20">Twitch</a><a class="sm-soc" href="behemoth.html" aria-current="page"><img src="behemoth-icon.svg" alt="" width="20" height="20">Behemoth</a></nav><div class="sm-foot">Made in Scratch · free to play</div></aside><div class="sm-page">
+<main><section style="padding-block:10px 20px"><div class="wrap" style="max-width:1240px">
+<style>
+/* ---------- Behemoth ---------- */
+.bh, .bh-dlg { --bh-red: #d7141a; --bh-bg: #f4f8fd; --bh-line: #c9d7e8; --bh-text: #1f2d3d; --bh-dim: #5d6f84; --bh-rail: #dfe9f5; --bh-side: #eaf2fb; --bh-hover: #dceafa;
+  color: var(--bh-text); font-family: "Segoe UI", "Nunito", system-ui, sans-serif; }
+html[data-theme="dark"] .bh, html[data-theme="dark"] .bh-dlg { --bh-bg: #1b2230; --bh-line: #33405a; --bh-text: #e8eef7; --bh-dim: #9fb0c6; --bh-rail: #121822; --bh-side: #172030; --bh-hover: #24324a; }
+.bh * { box-sizing: border-box; }
+.bh button, .bh input, .bh select { font: inherit; }
+.bh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #7fa6d6; border-radius: 6px; padding: 7px 14px; cursor: pointer; color: #13345c; font-weight: 700;
+  background: linear-gradient(180deg, #ffffff 0%, #e3efff 48%, #cfe2fb 52%, #e9f3ff 100%); box-shadow: inset 0 1px 0 #fff; }
+.bh-btn:hover { border-color: #3c7fcf; background: linear-gradient(180deg, #f6fbff 0%, #d4e8ff 48%, #bcd8fb 52%, #ddefff 100%); }
+.bh-btn.red { color: #fff; border-color: #a50e13; background: linear-gradient(180deg, #ff5a5f 0%, #e0242a 48%, #c3141a 52%, #d7141a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+.bh-btn.red:hover { filter: brightness(1.08); }
+.bh-btn.small { padding: 4px 10px; font-size: 13px; }
+.bh-btn:disabled { opacity: .55; cursor: default; }
+.bh button:focus-visible, .bh input:focus-visible, .bh a:focus-visible, .bh select:focus-visible { outline: 3px solid #3c8ff0; outline-offset: 2px; }
+.bh-flag { display: inline-block; width: 48px; height: 32px; border-radius: 4px; border: 1px solid #b7c0cb; background: linear-gradient(180deg, #fff 50%, var(--bh-red) 50%); flex: none; }
+.bh-flag.big { width: 120px; height: 80px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+/* gate */
+.bh-gate { max-width: 620px; margin: 30px auto; background: var(--bh-bg); border: 1px solid var(--bh-line); border-radius: 12px; padding: 28px; text-align: center; box-shadow: 0 6px 24px rgba(20,50,90,.12); }
+.bh-gate h1 { font: 700 40px/1.1 "Segoe UI", system-ui, sans-serif; margin: 14px 0 6px; letter-spacing: .5px; }
+.bh-gate p { color: var(--bh-dim); margin: 6px 0; }
+.bh-gate .bh-btn { margin-top: 14px; font-size: 16px; padding: 10px 20px; }
+.bh-steps { text-align: left; list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; counter-reset: s; }
+.bh-steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; background: var(--bh-side); border: 1px solid var(--bh-line); border-radius: 10px; padding: 12px 14px; }
+.bh-steps li::before { counter-increment: s; content: counter(s); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: var(--bh-red); }
+.bh-steps b { display: block; margin-bottom: 2px; }
+.bh-steps .bh-btn { margin-top: 8px; font-size: 14px; padding: 6px 12px; }
+.bh-steps .done { color: #2f8f4e; font-weight: 700; }
+/* app */
+.bh-app { display: grid; grid-template-columns: 72px 230px minmax(0, 1fr) 210px; height: min(78vh, 760px); min-height: 520px; border: 1px solid var(--bh-line); border-radius: 10px; overflow: hidden; background: var(--bh-bg); box-shadow: 0 6px 24px rgba(20,50,90,.12); margin: 18px 0; }
+.bh-rail { background: var(--bh-rail); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; overflow-y: auto; border-right: 1px solid var(--bh-line); }
+.bh-srv { width: 48px; height: 48px; border-radius: 14px; border: 0; color: #fff; font-weight: 800; font-size: 17px; cursor: pointer; position: relative; flex: none; transition: border-radius .15s; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.18); }
+.bh-srv:hover, .bh-srv.on { border-radius: 10px; }
+.bh-srv.on::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 5px; border-radius: 0 4px 4px 0; background: var(--bh-text); }
+.bh-srv.home { background: #fff; border: 1px solid #b7c0cb; }
+.bh-srv.home span { position: absolute; inset: 9px 7px; border-radius: 3px; background: linear-gradient(180deg, #fff 50%, var(--bh-red) 50%); border: 1px solid #b7c0cb; }
+.bh-srv.add { background: var(--bh-bg); color: #2f8f4e; font-size: 26px; border: 1px dashed #7fb592; box-shadow: none; }
+.bh-srv.find { background: var(--bh-bg); color: #2a6ab8; border: 1px dashed #7fa6d6; box-shadow: none; }
+.bh-sep { width: 32px; height: 2px; background: var(--bh-line); border-radius: 2px; flex: none; }
+.bh-side { background: var(--bh-side); border-right: 1px solid var(--bh-line); display: flex; flex-direction: column; min-height: 0; }
+.bh-side h2 { margin: 0; padding: 12px 14px; font-size: 16px; font-weight: 800; border-bottom: 1px solid var(--bh-line); display: flex; align-items: center; gap: 8px; }
+.bh-side h2 span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bh-tag { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: #fde2e2; color: #a50e13; }
+.bh-chans { flex: 1; overflow-y: auto; padding: 8px; }
+.bh-chans .lbl { font-size: 11px; font-weight: 800; color: var(--bh-dim); text-transform: uppercase; letter-spacing: .6px; padding: 8px 6px 4px; display: flex; align-items: center; }
+.bh-chans .lbl button { margin-left: auto; border: 0; background: none; color: var(--bh-dim); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
+.bh-chan { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; color: var(--bh-dim); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left; font-weight: 600; }
+.bh-chan b { font-weight: 400; opacity: .7; }
+.bh-chan:hover { background: var(--bh-hover); color: var(--bh-text); }
+.bh-chan.on { background: var(--bh-hover); color: var(--bh-text); }
+.bh-chan .slow { margin-left: auto; font-size: 11px; opacity: .7; }
+.bh-tools { padding: 8px; border-top: 1px solid var(--bh-line); display: flex; flex-wrap: wrap; gap: 6px; }
+.bh-me { padding: 8px 12px; border-top: 1px solid var(--bh-line); font-size: 13px; display: flex; align-items: center; gap: 8px; background: var(--bh-rail); }
+.bh-me div { min-width: 0; }
+.bh-me b, .bh-me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bh-me small { color: var(--bh-dim); }
+.bh-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bh-top { padding: 11px 16px; border-bottom: 1px solid var(--bh-line); font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.bh-top small { font-weight: 400; color: var(--bh-dim); }
+.bh-msgs { flex: 1; overflow-y: auto; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; }
+.bh-msg { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 6px 6px; border-radius: 6px; position: relative; }
+.bh-msg:hover { background: var(--bh-hover); }
+.bh-msg.cont { padding-top: 1px; padding-bottom: 1px; }
+.bh-msg.cont .bh-av { visibility: hidden; height: 0; }
+.bh-av { width: 36px; height: 36px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+.bh-msg .who { font-weight: 800; margin-right: 6px; }
+.bh-msg .when { font-size: 11px; color: var(--bh-dim); }
+.bh-msg .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bh-msg .acts { visibility: hidden; display: flex; gap: 4px; position: absolute; right: 6px; top: 4px; }
+.bh-msg:hover .acts, .bh-msg:focus-within .acts { visibility: visible; }
+.bh-msg .acts button { border: 1px solid var(--bh-line); background: var(--bh-bg); color: var(--bh-dim); border-radius: 5px; font-size: 12px; padding: 2px 7px; cursor: pointer; }
+.bh-empty { margin: auto; text-align: center; color: var(--bh-dim); padding: 30px; }
+.bh-empty .bh-flag { margin-bottom: 10px; }
+.bh-send { display: flex; gap: 8px; padding: 10px 14px 14px; }
+.bh-send input { flex: 1; min-width: 0; border: 1px solid var(--bh-line); border-radius: 8px; padding: 10px 12px; background: #fff; color: #1f2d3d; }
+html[data-theme="dark"] .bh-send input { background: #0f1520; color: #e8eef7; }
+.bh-err { margin: 0 14px; padding: 6px 10px; border-radius: 6px; background: #fde2e2; color: #8a0b0f; font-size: 14px; }
+.bh-err[hidden] { display: none; }
+.bh-mem { background: var(--bh-side); border-left: 1px solid var(--bh-line); overflow-y: auto; padding: 8px; }
+.bh-mem .lbl { font-size: 11px; font-weight: 800; color: var(--bh-dim); text-transform: uppercase; letter-spacing: .6px; padding: 8px 6px 4px; }
+.bh-person { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; width: 100%; border: 0; background: none; color: var(--bh-text); text-align: left; cursor: default; }
+.bh-person.can { cursor: pointer; }
+.bh-person.can:hover { background: var(--bh-hover); }
+.bh-person .bh-av { width: 28px; height: 28px; font-size: 12px; }
+.bh-person span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* lists and dialogs */
+.bh-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 16px; overflow-y: auto; }
+.bh-card { border: 1px solid var(--bh-line); border-radius: 10px; padding: 14px; background: var(--bh-side); display: flex; flex-direction: column; gap: 8px; }
+.bh-card .top { display: flex; align-items: center; gap: 10px; }
+.bh-card .top .bh-srv { width: 40px; height: 40px; font-size: 15px; cursor: default; }
+.bh-card b { font-size: 16px; }
+.bh-card small { color: var(--bh-dim); }
+.bh-dlg { border: 1px solid var(--bh-line); border-radius: 12px; padding: 0; width: min(440px, 92vw); color: var(--bh-text); background: var(--bh-bg); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.bh-dlg::backdrop { background: rgba(10,20,40,.45); }
+.bh-dlg form, .bh-dlg .in { padding: 18px 20px; display: grid; gap: 12px; }
+.bh-dlg h3 { margin: 0; font-size: 19px; }
+.bh-dlg label { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
+.bh-dlg label.row { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.bh-dlg input[type=text] { border: 1px solid var(--bh-line); border-radius: 7px; padding: 8px 10px; background: #fff; color: #1f2d3d; }
+.bh-dlg .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.bh-dlg .bh-note { color: var(--bh-dim); font-size: 13px; margin: 0; background: none; border: 0; padding: 0; }
+.bh-dlg { font-family: "Segoe UI", "Nunito", system-ui, sans-serif; }
+.bh-dlg h3 { color: var(--bh-text); font-family: inherit; }
+.bh-colors { display: flex; gap: 6px; flex-wrap: wrap; }
+.bh-colors button { width: 28px; height: 28px; border-radius: 7px; border: 2px solid transparent; cursor: pointer; }
+.bh-colors button.on { border-color: var(--bh-text); box-shadow: 0 0 0 2px var(--bh-bg) inset; }
+.bh-price { padding: 8px 10px; border-radius: 7px; background: #fff7dc; color: #6b4b00; font-weight: 700; font-size: 14px; }
+html[data-theme="dark"] .bh-price { background: #3a2f12; color: #ffd76a; }
+.bh-copy { display: flex; gap: 6px; }
+.bh-copy input { flex: 1; min-width: 0; }
+@media (max-width: 1000px) { .bh-app { grid-template-columns: 64px 200px minmax(0, 1fr); } .bh-mem { display: none; } }
+@media (max-width: 700px) { .bh-app { grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 84vh; }
+  .bh-rail { grid-row: 1 / 3; } .bh-side { max-height: 200px; border-right: 0; border-bottom: 1px solid var(--bh-line); } .bh-side .bh-me { display: none; } }
+</style>
+
+<div class="bh" id="bh">
+  <div class="bh-gate" id="bh-gate"><span class="bh-flag big"></span><h1>Behemoth</h1><p>Loading...</p></div>
+  <div class="bh-app" id="bh-app" hidden>
+    <nav class="bh-rail" id="bh-rail" aria-label="Your servers"></nav>
+    <aside class="bh-side" id="bh-side"></aside>
+    <section class="bh-main" id="bh-main" aria-live="polite"></section>
+    <aside class="bh-mem" id="bh-mem" aria-label="People in this server"></aside>
+  </div>
+</div>
+
+<dialog class="bh-dlg" id="bh-dlg"></dialog>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var COLORS = ['#d7141a', '#2a6ab8', '#2f9a2a', '#fb8c00', '#8e24aa', '#00897b', '#f6b93b', '#455a64'];
+  var st = { me: null, sid: null, server: null, cid: null, lastId: 0, msgs: [], timer: 0, srvTimer: 0, view: 'home' };
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'on') { if (attrs.on) Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); }); }
+      else if (k === 'style') e.style.cssText = attrs[k];
+      else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    });
+    (kids || []).forEach(function (k) { if (k != null) e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
+    return e;
+  }
+  function api(path, body) {
+    return SH.api(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  }
+  function initials(name) {
+    var w = String(name || '?').trim().split(/\s+/);
+    return ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase();
+  }
+  function colorFor(login) {
+    var h = 0; for (var i = 0; i < login.length; i++) h = (h * 31 + login.charCodeAt(i)) >>> 0;
+    return COLORS[h % COLORS.length];
+  }
+  function time(ms) {
+    var d = new Date(ms), now = new Date();
+    var t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === now.toDateString() ? 'Today ' + t : d.toLocaleDateString() + ' ' + t;
+  }
+  function priceText(p) { return p ? p + ' XP' : 'Free'; }
+  function inviteLink(code) { return location.origin + location.pathname + '#invite=' + code; }
+
+  // ---------------------------------------------------------------- dialogs
+  var dlg = $('bh-dlg');
+  function openDlg(build) { dlg.textContent = ''; build(dlg); if (!dlg.open) dlg.showModal(); }
+  function closeDlg() { if (dlg.open) dlg.close(); }
+  function message(title, text) {
+    openDlg(function (d) {
+      d.appendChild(el('div', { class: 'in' }, [el('h3', { text: title }), el('p', { class: 'bh-note', text: text }),
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'OK', on: { click: closeDlg } })])]));
+    });
+  }
+  function confirmDlg(title, text, yes, go) {
+    openDlg(function (d) {
+      d.appendChild(el('div', { class: 'in' }, [el('h3', { text: title }), el('p', { class: 'bh-note', text: text }),
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'Cancel', on: { click: closeDlg } }),
+          el('button', { class: 'bh-btn red', type: 'button', text: yes, on: { click: function () { closeDlg(); go(); } } })])]));
+    });
+  }
+
+  // ---------------------------------------------------------------- the sign-in gate
+  function gate(state) {
+    $('bh-app').hidden = true;
+    var g = $('bh-gate'); g.hidden = false; g.textContent = '';
+    g.appendChild(el('span', { class: 'bh-flag big' }));
+    g.appendChild(el('h1', { text: 'Behemoth' }));
+    g.appendChild(el('p', { text: 'Make your own servers, chat in channels and hang out with friends on Stick Hubs.' }));
+    if (state === 'off') { g.appendChild(el('p', { text: 'Behemoth isn\'t switched on yet. Try again later.' })); return; }
+    if (state === 'signedOut') {
+      g.appendChild(el('button', { class: 'bh-btn red', type: 'button', text: 'Continue with Skyclouds', on: { click: function () { SH.signIn(); } } }));
+      g.appendChild(el('p', { style: 'margin-top:14px' }, [el('a', { href: '#', text: 'No Skycloud account? Here\'s how to get one', on: { click: function (e) { e.preventDefault(); tutorial(false); } } })]));
+      return;
+    }
+    tutorial(true);
+  }
+  function tutorial(signedIn) {
+    var g = $('bh-gate');
+    var old = g.querySelector('.bh-steps, .bh-tut'); if (old) old.remove();
+    var box = el('div', { class: 'bh-tut' });
+    box.appendChild(el('p', { style: 'margin-top:16px;color:inherit;font-weight:700', text: 'You need a Skycloud account to use Behemoth. It\'s free, and it only takes a minute:' }));
+    var ol = el('ol', { class: 'bh-steps' });
+    ol.appendChild(el('li', null, [el('div', null, [el('b', { text: 'Sign in to Stick Hubs' }),
+      signedIn ? el('span', { class: 'done', text: 'Done! You\'re signed in.' }) : el('span', { text: 'Your Stick Hubs account is your Skycloud account too. You sign in with GitHub.' }),
+      signedIn ? null : el('div', null, [el('button', { class: 'bh-btn', type: 'button', text: 'Sign in', on: { click: function () { SH.signIn(); } } })])])]));
+    ol.appendChild(el('li', null, [el('div', null, [el('b', { text: 'Open Skycloud Mail once' }),
+      el('span', { text: 'The first time you open it, Skycloud makes your address for you, like yourname@skyclouds.bitbucket.io. You can change it once for free.' }),
+      el('div', null, [el('a', { class: 'bh-btn', href: 'https://skyclouds.bitbucket.io/', target: '_blank', rel: 'noopener', text: 'Open Skycloud Mail' })])])]));
+    ol.appendChild(el('li', null, [el('div', null, [el('b', { text: 'Come back to Behemoth' }),
+      el('span', { text: 'Then press the button and you\'re in.' }),
+      el('div', null, [el('button', { class: 'bh-btn red', type: 'button', text: 'I have Skycloud now', on: { click: start } })])])]));
+    box.appendChild(ol);
+    g.appendChild(box);
+  }
+
+  // ---------------------------------------------------------------- start
+  function start() {
+    var hashInv = /[#&]invite=([a-z0-9]{4,20})/i.exec(location.hash);
+    if (hashInv) { try { sessionStorage.setItem('bh-invite', hashInv[1]); } catch (e) {} history.replaceState(null, '', location.pathname); }
+    if (!window.SH) { setTimeout(start, 200); return; }
+    if (!SH.session()) { gate('signedOut'); return; }
+    api('/bh/me').then(function (me) {
+      if (!me.signedIn) { gate('signedOut'); return; }
+      if (!me.skycloud) { gate('noSkycloud'); return; }
+      st.me = me;
+      $('bh-gate').hidden = true; $('bh-app').hidden = false;
+      var inv = null;
+      try { inv = sessionStorage.getItem('bh-invite'); sessionStorage.removeItem('bh-invite'); } catch (e) {}
+      if (inv) showInvite(inv);
+      else if (st.sid && me.servers.some(function (s) { return s.id === st.sid; })) openServer(st.sid);
+      else showHome();
+      drawRail();
+    }).catch(function (e) {
+      if (/switched on/.test(e.message)) gate('off'); else if (/sign in/i.test(e.message)) gate('signedOut'); else message('Behemoth', e.message);
+    });
+  }
+  function setMe(state) { if (state && state.servers) { ['servers', 'owned', 'price', 'xp', 'ownMax', 'joinMax'].forEach(function (k) { st.me[k] = state[k]; }); drawRail(); } }
+
+  // ---------------------------------------------------------------- server rail
+  function drawRail() {
+    var r = $('bh-rail'); r.textContent = '';
+    r.appendChild(el('button', { class: 'bh-srv home' + (st.view === 'home' ? ' on' : ''), type: 'button', title: 'Behemoth home', 'aria-label': 'Behemoth home', on: { click: showHome } }, [el('span')]));
+    r.appendChild(el('div', { class: 'bh-sep' }));
+    st.me.servers.forEach(function (s) {
+      r.appendChild(el('button', { class: 'bh-srv' + (st.sid === s.id && st.view === 'server' ? ' on' : ''), type: 'button', title: s.name, 'aria-label': s.name, style: 'background:' + s.color,
+        text: initials(s.name), on: { click: function () { openServer(s.id); } } }));
+    });
+    r.appendChild(el('button', { class: 'bh-srv add', type: 'button', title: 'Make a server (' + priceText(st.me.price) + ')', 'aria-label': 'Make a server', text: '+', on: { click: createDlg } }));
+    r.appendChild(el('button', { class: 'bh-srv find', type: 'button', title: 'Discover servers', 'aria-label': 'Discover servers', on: { click: showDiscover } }, [W7svg('globe', 24)]));
+  }
+  function W7svg(name, size) {
+    var span = el('span', { style: 'display:inline-flex' });
+    span.innerHTML = window.W7 ? W7.svg(name, size) : '';
+    return span;
+  }
+  function meBar() {
+    return el('div', { class: 'bh-me' }, [el('div', { class: 'bh-av', style: 'background:' + colorFor(st.me.login) + ';width:30px;height:30px;font-size:12px', text: initials(st.me.name) }),
+      el('div', null, [el('b', { text: st.me.name }), el('small', { text: st.me.address })])]);
+  }
+  function stopPolling() { clearTimeout(st.timer); clearInterval(st.srvTimer); st.timer = 0; st.srvTimer = 0; }
+
+  // ---------------------------------------------------------------- home
+  function showHome() {
+    stopPolling(); st.view = 'home'; st.sid = null; drawRail();
+    var side = $('bh-side'); side.textContent = '';
+    side.appendChild(el('h2', null, [el('span', { text: 'Behemoth' })]));
+    var c = el('div', { class: 'bh-chans' });
+    c.appendChild(el('p', { style: 'padding:6px;color:var(--bh-dim);font-size:14px;margin:0', text: 'You have ' + st.me.owned + ' of ' + st.me.ownMax + ' servers of your own. Your next one ' + (st.me.price ? 'costs ' + st.me.price + ' XP' : 'is free') + '. You have ' + st.me.xp + ' XP.' }));
+    side.appendChild(c);
+    side.appendChild(el('div', { class: 'bh-tools' }, [el('button', { class: 'bh-btn small red', type: 'button', text: 'Make a server', on: { click: createDlg } }),
+      el('button', { class: 'bh-btn small', type: 'button', text: 'Join with invite', on: { click: joinDlg } })]));
+    side.appendChild(meBar());
+    var main = $('bh-main'); main.textContent = '';
+    main.appendChild(el('div', { class: 'bh-top' }, [el('span', { text: 'Welcome to Behemoth' })]));
+    var box = el('div', { class: 'bh-empty' }, [el('span', { class: 'bh-flag big' }),
+      el('h3', { style: 'margin:10px 0 4px', text: st.me.servers.length ? 'Pick a server on the left' : 'You\'re not in any servers yet' }),
+      el('p', { text: 'Make your own server (your first one is free), join one with an invite link, or find public servers.' }),
+      el('div', { style: 'display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap' }, [
+        el('button', { class: 'bh-btn red', type: 'button', text: 'Make a server · ' + priceText(st.me.price), on: { click: createDlg } }),
+        el('button', { class: 'bh-btn', type: 'button', text: 'Discover servers', on: { click: showDiscover } })])]);
+    main.appendChild(el('div', { class: 'bh-msgs' }, [box]));
+    $('bh-mem').textContent = '';
+  }
+
+  // ---------------------------------------------------------------- discover and invites
+  function showDiscover() {
+    stopPolling(); st.view = 'discover'; st.sid = null; drawRail();
+    var main = $('bh-main'); main.textContent = '';
+    main.appendChild(el('div', { class: 'bh-top' }, [el('span', { text: 'Discover servers' }), el('small', { text: 'Public servers anyone can join' })]));
+    var list = el('div', { class: 'bh-cards' }, [el('p', { text: 'Loading...' })]);
+    main.appendChild(list);
+    api('/bh/discover').then(function (r) {
+      list.textContent = '';
+      if (!r.servers.length) { list.appendChild(el('p', { style: 'color:var(--bh-dim)', text: 'No public servers yet. Make one and tick "Show it in Discover"!' })); return; }
+      r.servers.forEach(function (s) { list.appendChild(serverCard(s)); });
+    }).catch(function (e) { list.textContent = e.message; });
+  }
+  function serverCard(s, code) {
+    var btn = s.joined
+      ? el('button', { class: 'bh-btn small', type: 'button', text: 'Open', on: { click: function () { openServer(s.id); } } })
+      : el('button', { class: 'bh-btn small red', type: 'button', text: 'Join', on: { click: function () {
+          btn.disabled = true;
+          api('/bh/join', code ? { code: code } : { sid: s.id }).then(function (r) { setMe(r); openServer(r.joined); })
+            .catch(function (e) { btn.disabled = false; message('Couldn\'t join', e.message); });
+        } } });
+    return el('div', { class: 'bh-card' }, [el('div', { class: 'top' }, [el('span', { class: 'bh-srv', style: 'background:' + s.color, text: initials(s.name) }),
+      el('div', null, [el('b', { text: s.name }), el('small', { style: 'display:block', text: s.members + ' ' + (s.members === 1 ? 'person' : 'people') + (s.teen ? ' · 13+' : '') })])]), btn]);
+  }
+  function showInvite(code) {
+    stopPolling(); st.view = 'invite'; drawRail();
+    var main = $('bh-main'); main.textContent = '';
+    main.appendChild(el('div', { class: 'bh-top' }, [el('span', { text: 'You were invited!' })]));
+    var list = el('div', { class: 'bh-cards' }, [el('p', { text: 'Loading...' })]);
+    main.appendChild(list);
+    api('/bh/invite?code=' + encodeURIComponent(code)).then(function (r) { list.textContent = ''; list.appendChild(serverCard(r.server, code)); })
+      .catch(function (e) { list.textContent = ''; list.appendChild(el('p', { text: e.message })); });
+  }
+  function joinDlg() {
+    openDlg(function (d) {
+      var inp = el('input', { type: 'text', placeholder: 'Paste an invite link or code', maxlength: '200' });
+      var f = el('form', { method: 'dialog' }, [el('h3', { text: 'Join a server' }), el('label', null, ['Invite link', inp]),
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'Cancel', on: { click: closeDlg } }), el('button', { class: 'bh-btn red', type: 'submit', text: 'Look' })])]);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var m = /([a-z0-9]{4,20})\s*$/i.exec(inp.value.trim().replace(/^.*invite=/, ''));
+        if (!m) return;
+        closeDlg(); showInvite(m[1]);
+      });
+      d.appendChild(f); setTimeout(function () { inp.focus(); }, 30);
+    });
+  }
+
+  // ---------------------------------------------------------------- make a server
+  function createDlg() {
+    if (st.me.owned >= st.me.ownMax) { message('Make a server', 'You already have ' + st.me.ownMax + ' servers. Delete one to make a new one (that makes the next one cheaper, too).'); return; }
+    openDlg(function (d) {
+      var color = COLORS[0];
+      var name = el('input', { type: 'text', maxlength: '40', placeholder: 'My cool server', required: true });
+      var colors = el('div', { class: 'bh-colors', role: 'radiogroup', 'aria-label': 'Colour' });
+      COLORS.forEach(function (c, i) {
+        var b = el('button', { type: 'button', role: 'radio', 'aria-checked': i === 0 ? 'true' : 'false', 'aria-label': 'Colour ' + (i + 1), class: i === 0 ? 'on' : '', style: 'background:' + c,
+          on: { click: function () { color = c; [].forEach.call(colors.children, function (x) { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); b.classList.add('on'); b.setAttribute('aria-checked', 'true'); } } });
+        colors.appendChild(b);
+      });
+      var pub = el('input', { type: 'checkbox' });
+      var teen = el('input', { type: 'checkbox' });
+      var enough = st.me.xp >= st.me.price;
+      var err = el('p', { class: 'bh-err', hidden: true });
+      var go = el('button', { class: 'bh-btn red', type: 'submit', text: 'Make it · ' + priceText(st.me.price), disabled: !enough });
+      var f = el('form', { method: 'dialog' }, [el('h3', { text: 'Make a server' }),
+        el('label', null, ['Server name', name]),
+        el('div', null, [el('div', { style: 'font-weight:700;font-size:14px;margin-bottom:5px', text: 'Colour' }), colors]),
+        el('label', { class: 'row' }, [pub, 'Show it in Discover, so anyone can find and join it']),
+        st.me.teen ? el('label', { class: 'row' }, [teen, 'For 13+ only']) : null,
+        el('div', { class: 'bh-price', text: (st.me.price ? 'This server costs ' + st.me.price + ' XP. You have ' + st.me.xp + ' XP.' : 'Your first server is free!') + (enough ? '' : ' You need more XP.') }),
+        el('p', { class: 'bh-note', text: 'Prices: 1st free, 2nd 15 XP, 3rd 25 XP, then 10 XP more each time. Deleting a server makes the next one cheaper. You can have up to ' + st.me.ownMax + '.' }),
+        err,
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'Cancel', on: { click: closeDlg } }), go])]);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault(); go.disabled = true; err.hidden = true;
+        api('/bh/create', { name: name.value, color: color, public: pub.checked, teen: teen.checked }).then(function (r) {
+          closeDlg(); setMe(r); openServer(r.created);
+        }).catch(function (x) { err.textContent = x.message; err.hidden = false; go.disabled = false; });
+      });
+      d.appendChild(f); setTimeout(function () { name.focus(); }, 30);
+    });
+  }
+
+  // ---------------------------------------------------------------- a server
+  function openServer(sid) {
+    stopPolling(); st.view = 'server'; st.sid = sid; drawRail();
+    loadServer(true);
+    st.srvTimer = setInterval(function () { loadServer(false); }, 20000);
+  }
+  function loadServer(first) {
+    var sid = st.sid;
+    return api('/bh/server?sid=' + encodeURIComponent(sid)).then(function (r) {
+      if (st.sid !== sid || st.view !== 'server') return;
+      var s = r.server; st.server = s;
+      if (!st.cid || !s.channels.some(function (c) { return c.id === st.cid; })) st.cid = s.channels[0] && s.channels[0].id;
+      drawSide(); drawMembers();
+      if (first) openChannel(st.cid);
+    }).catch(function (e) {
+      if (st.sid !== sid) return;
+      api('/bh/me').then(function (me) { setMe(me); showHome(); message('Behemoth', e.message); }).catch(function () { showHome(); });
+    });
+  }
+  function isMod() { return st.server && (st.server.role === 'owner' || st.server.role === 'mod'); }
+  function drawSide() {
+    var s = st.server, side = $('bh-side'); side.textContent = '';
+    side.appendChild(el('h2', null, [el('span', { text: s.name, title: s.name }), s.teen ? el('em', { class: 'bh-tag', text: '13+' }) : null]));
+    var c = el('div', { class: 'bh-chans' });
+    c.appendChild(el('div', { class: 'lbl' }, ['Text channels', isMod() ? el('button', { type: 'button', title: 'Add a channel', 'aria-label': 'Add a channel', text: '+', on: { click: channelDlg } }) : null]));
+    s.channels.forEach(function (ch) {
+      c.appendChild(el('button', { class: 'bh-chan' + (ch.id === st.cid ? ' on' : ''), type: 'button', on: { click: function () { openChannel(ch.id); drawSide(); } } },
+        [el('b', { text: '#' }), ch.name, ch.slow ? el('span', { class: 'slow', title: 'Slow mode: ' + ch.slow + ' s', text: ch.slow + 's' }) : null]));
+    });
+    side.appendChild(c);
+    var tools = el('div', { class: 'bh-tools' });
+    if (isMod()) tools.appendChild(el('button', { class: 'bh-btn small red', type: 'button', text: 'Invite people', on: { click: inviteDlg } }));
+    if (isMod()) tools.appendChild(el('button', { class: 'bh-btn small', type: 'button', text: 'Channel', on: { click: channelSettingsDlg } }));
+    if (s.role === 'owner') tools.appendChild(el('button', { class: 'bh-btn small', type: 'button', text: 'Settings', on: { click: settingsDlg } }));
+    if (s.role !== 'owner') tools.appendChild(el('button', { class: 'bh-btn small', type: 'button', text: 'Leave', on: { click: function () {
+      confirmDlg('Leave ' + s.name + '?', 'You can join again later with an invite.', 'Leave', function () {
+        api('/bh/leave', { sid: s.id }).then(function (r) { setMe(r); showHome(); }).catch(function (e) { message('Couldn\'t leave', e.message); });
+      });
+    } } }));
+    if (s.role !== 'owner') tools.appendChild(el('button', { class: 'bh-btn small', type: 'button', text: 'Report', on: { click: function () {
+      confirmDlg('Report this server?', 'Report it if it breaks the Stick Hubs rules. Servers with several reports are hidden until they are checked.', 'Report', function () {
+        api('/bh/report-server', { sid: s.id }).then(function (r) { message('Reported', r.message); }).catch(function (e) { message('Couldn\'t report', e.message); });
+      });
+    } } }));
+    side.appendChild(tools);
+    side.appendChild(meBar());
+  }
+  function drawMembers() {
+    var s = st.server, m = $('bh-mem'); m.textContent = '';
+    var groups = [['owner', 'Owner'], ['mod', 'Mods'], ['member', 'Members']];
+    groups.forEach(function (g) {
+      var people = s.members.filter(function (p) { return p.role === g[0]; });
+      if (!people.length) return;
+      m.appendChild(el('div', { class: 'lbl', text: g[1] + ' · ' + people.length }));
+      people.forEach(function (p) {
+        var can = isMod() && p.login !== st.me.login && p.role !== 'owner' && (s.role === 'owner' || p.role === 'member');
+        m.appendChild(el('button', { class: 'bh-person' + (can ? ' can' : ''), type: 'button', disabled: can ? null : true, title: can ? 'Options for ' + p.name : p.name,
+          on: can ? { click: function () { personDlg(p); } } : null }, [el('span', { class: 'bh-av', style: 'background:' + colorFor(p.login), text: initials(p.name) }), el('span', { text: p.name })]));
+      });
+    });
+  }
+  function personDlg(p) {
+    var s = st.server;
+    var act = function (action, sure) {
+      var run = function () { api('/bh/member', { sid: s.id, login: p.login, action: action }).then(function () { closeDlg(); loadServer(false); }).catch(function (e) { message('Couldn\'t do that', e.message); }); };
+      if (sure) confirmDlg(sure, action === 'ban' ? p.name + ' won\'t be able to join again.' : p.name + ' can join again with an invite.', action === 'ban' ? 'Ban' : 'Kick', run); else run();
+    };
+    openDlg(function (d) {
+      var btns = el('div', { class: 'btns', style: 'flex-wrap:wrap;justify-content:flex-start' });
+      if (s.role === 'owner') btns.appendChild(el('button', { class: 'bh-btn', type: 'button', text: p.role === 'mod' ? 'Remove mod' : 'Make mod', on: { click: function () { act(p.role === 'mod' ? 'unmod' : 'mod'); } } }));
+      btns.appendChild(el('button', { class: 'bh-btn', type: 'button', text: 'Kick', on: { click: function () { act('kick', 'Kick ' + p.name + '?'); } } }));
+      btns.appendChild(el('button', { class: 'bh-btn red', type: 'button', text: 'Ban', on: { click: function () { act('ban', 'Ban ' + p.name + '?'); } } }));
+      d.appendChild(el('div', { class: 'in' }, [el('h3', { text: p.name }), el('p', { class: 'bh-note', text: p.role === 'mod' ? 'Mod' : 'Member' }), btns,
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'Close', on: { click: closeDlg } })])]));
+    });
+  }
+  function inviteDlg() {
+    var s = st.server;
+    openDlg(function (d) {
+      var inp = el('input', { type: 'text', readonly: true, value: inviteLink(s.invite), 'aria-label': 'Invite link' });
+      var copy = el('button', { class: 'bh-btn', type: 'button', text: 'Copy', on: { click: function () {
+        inp.select(); (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(function () { copy.textContent = 'Copied!'; }, function () { document.execCommand('copy'); copy.textContent = 'Copied!'; });
+      } } });
+      d.appendChild(el('div', { class: 'in' }, [el('h3', { text: 'Invite people to ' + s.name }),
+        el('p', { class: 'bh-note', text: 'Send this link to friends. They need a Skycloud account to join.' }),
+        el('div', { class: 'bh-copy' }, [inp, copy]),
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'New link', title: 'The old link stops working', on: { click: function () {
+          api('/bh/server/invite', { sid: s.id }).then(function (r) { s.invite = r.invite; inp.value = inviteLink(r.invite); copy.textContent = 'Copy'; }).catch(function (e) { message('Couldn\'t do that', e.message); });
+        } } }), el('button', { class: 'bh-btn red', type: 'button', text: 'Done', on: { click: closeDlg } })])]));
+    });
+  }
+  function channelDlg() {
+    var s = st.server;
+    openDlg(function (d) {
+      var inp = el('input', { type: 'text', maxlength: '24', placeholder: 'games' });
+      var err = el('p', { class: 'bh-err', hidden: true });
+      var f = el('form', { method: 'dialog' }, [el('h3', { text: 'Add a channel' }), el('label', null, ['Channel name', inp]), err,
+        el('div', { class: 'btns' }, [el('button', { class: 'bh-btn', type: 'button', text: 'Cancel', on: { click: closeDlg } }), el('button', { class: 'bh-btn red', type: 'submit', text: 'Add' })])]);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        api('/bh/server/channel', { sid: s.id, name: inp.value }).then(function () { closeDlg(); loadServer(false); }).catch(function (x) { err.textContent = x.message; err.hidden = false; });
+      });
+      d.appendChild(f); setTimeout(function () { inp.focus(); }, 30);
+    });
+  }
+  function channelSettingsDlg() {
+    var s = st.server, ch = s.channels.filter(function (c) { return c.id === st.cid; })[0];
+    if (!ch) return;
+    openDlg(function (d) {
+      var sel = el('select', { 'aria-label': 'Slow mode' });
+      [[0, 'Off'], [5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']].forEach(function (o) {
+        var opt = el('option', { value: String(o[0]), text: o[1] }); if (o[0] === ch.slow) opt.selected = true; sel.appendChild(opt);
+      });
+      d.appendChild(el('div', { class: 'in' }, [el('h3', { text: '#' + ch.name }),
+        el('label', null, ['Slow mode (how long people wait between messages)', sel]),
+        el('div', { class: 'btns', style: 'justify-content:space-between' }, [
+          el('button', { class: 'bh-btn', type: 'button', text: 'Delete channel', on: { click: function () {
+            confirmDlg('Delete #' + ch.name + '?', 'All its messages are deleted too.', 'Delete', function () {
+              api('/bh/server/unchannel', { sid: s.id, cid: ch.id }).then(function () { st.cid = null; loadServer(true); }).catch(function (e) { message('Couldn\'t delete', e.message); });
+            });
+          } } }),
+          el('button', { class: 'bh-btn red', type: 'button', text: 'Save', on: { click: function () {
+            api('/bh/server/slow', { sid: s.id, cid: ch.id, seconds: sel.value }).then(function () { closeDlg(); loadServer(false); }).catch(function (e) { message('Couldn\'t save', e.message); });
+          } } })])]));
+    });
+  }
+  function settingsDlg() {
+    var s = st.server;
+    openDlg(function (d) {
+      var color = s.color;
+      var name = el('input', { type: 'text', maxlength: '40', value: s.name });
+      var colors = el('div', { class: 'bh-colors' });
+      COLORS.forEach(function (c) {
+        var b = el('button', { type: 'button', class: c === color ? 'on' : '', style: 'background:' + c, 'aria-label': 'Colour', on: { click: function () { color = c; [].forEach.call(colors.children, function (x) { x.classList.remove('on'); }); b.classList.add('on'); } } });
+        colors.appendChild(b);
+      });
+      var pub = el('input', { type: 'checkbox' }); pub.checked = s.public;
+      var err = el('p', { class: 'bh-err', hidden: true });
+      var f = el('form', { method: 'dialog' }, [el('h3', { text: 'Server settings' }), el('label', null, ['Server name', name]),
+        el('div', null, [el('div', { style: 'font-weight:700;font-size:14px;margin-bottom:5px', text: 'Colour' }), colors]),
+        el('label', { class: 'row' }, [pub, 'Show it in Discover']), err,
+        el('div', { class: 'btns', style: 'justify-content:space-between' }, [
+          el('button', { class: 'bh-btn', type: 'button', text: 'Delete server', on: { click: function () {
+            confirmDlg('Delete ' + s.name + '?', 'Everything in it is deleted for everyone, and it can\'t be undone. Your next server will be cheaper.', 'Delete', function () {
+              api('/bh/server/delete', { sid: s.id }).then(function (r) { setMe(r); showHome(); }).catch(function (e) { message('Couldn\'t delete', e.message); });
+            });
+          } } }),
+          el('button', { class: 'bh-btn red', type: 'submit', text: 'Save' })])]);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        api('/bh/server/edit', { sid: s.id, name: name.value, color: color, public: pub.checked }).then(function () {
+          closeDlg(); return api('/bh/me').then(function (me) { setMe(me); loadServer(false); });
+        }).catch(function (x) { err.textContent = x.message; err.hidden = false; });
+      });
+      d.appendChild(f);
+    });
+  }
+
+  // ---------------------------------------------------------------- a channel
+  function openChannel(cid) {
+    clearTimeout(st.timer);
+    st.cid = cid; st.lastId = 0; st.msgs = [];
+    var s = st.server, ch = s.channels.filter(function (c) { return c.id === cid; })[0];
+    var main = $('bh-main'); main.textContent = '';
+    main.appendChild(el('div', { class: 'bh-top' }, [el('span', { text: '# ' + (ch ? ch.name : '') }), ch && ch.slow ? el('small', { text: 'Slow mode: ' + ch.slow + ' s' }) : null]));
+    var list = el('div', { class: 'bh-msgs', id: 'bh-msgs', role: 'log', 'aria-label': 'Messages' });
+    main.appendChild(list);
+    var err = el('p', { class: 'bh-err', id: 'bh-err', hidden: true, role: 'alert' });
+    main.appendChild(err);
+    var inp = el('input', { type: 'text', maxlength: '400', placeholder: 'Message #' + (ch ? ch.name : ''), 'aria-label': 'Message', autocomplete: 'off' });
+    var btn = el('button', { class: 'bh-btn red', type: 'submit', text: 'Send' });
+    var form = el('form', { class: 'bh-send' }, [inp, btn]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = inp.value.trim(); if (!text) return;
+      btn.disabled = true; err.hidden = true;
+      api('/bh/send', { cid: cid, text: text }).then(function (r) {
+        inp.value = ''; btn.disabled = false; addMessages([r.message]); inp.focus();
+      }).catch(function (x) { btn.disabled = false; err.textContent = x.message; err.hidden = false; });
+    });
+    main.appendChild(form);
+    poll(true);
+    setTimeout(function () { inp.focus(); }, 30);
+  }
+  function poll(first) {
+    var cid = st.cid;
+    api('/bh/messages?cid=' + encodeURIComponent(cid) + '&after=' + st.lastId).then(function (r) {
+      if (st.cid !== cid || st.view !== 'server') return;
+      if (first && !r.messages.length) {
+        var list = $('bh-msgs');
+        list.appendChild(el('div', { class: 'bh-empty', id: 'bh-first' }, [el('span', { class: 'bh-flag' }), el('p', { text: 'This is the start of the channel. Say hi!' })]));
+      }
+      addMessages(r.messages);
+    }).catch(function () {}).then(function () {
+      if (st.cid === cid && st.view === 'server') st.timer = setTimeout(function () { poll(false); }, document.hidden ? 10000 : 3000);
+    });
+  }
+  function addMessages(msgs) {
+    var list = $('bh-msgs'); if (!list) return;
+    var near = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    msgs.forEach(function (m) {
+      if (m.id <= st.lastId) return;
+      st.lastId = m.id;
+      var first = $('bh-first'); if (first) first.remove();
+      var prev = st.msgs[st.msgs.length - 1];
+      var cont = prev && prev.login === m.login && m.created - prev.created < 5 * 60000;
+      st.msgs.push(m);
+      var acts = el('div', { class: 'acts' });
+      if (m.login === st.me.login || isMod()) acts.appendChild(el('button', { type: 'button', text: 'Delete', on: { click: function () {
+        api('/bh/message/delete', { id: m.id }).then(function () { row.remove(); }).catch(function (e) { message('Couldn\'t delete', e.message); });
+      } } }));
+      if (m.login !== st.me.login) acts.appendChild(el('button', { type: 'button', text: 'Report', on: { click: function () {
+        confirmDlg('Report this message?', 'Messages with several reports are hidden.', 'Report', function () {
+          api('/bh/message/report', { id: m.id }).then(function (r) { message('Reported', r.message); }).catch(function (e) { message('Couldn\'t report', e.message); });
+        });
+      } } }));
+      var row = el('div', { class: 'bh-msg' + (cont ? ' cont' : '') }, [
+        el('div', { class: 'bh-av', style: 'background:' + colorFor(m.login), text: initials(m.name), 'aria-hidden': 'true' }),
+        el('div', null, [cont ? null : el('div', null, [el('span', { class: 'who', text: m.name }), el('span', { class: 'when', text: time(m.created) })]), el('div', { class: 'txt', text: m.body })]),
+        acts]);
+      list.appendChild(row);
+    });
+    if (near || msgs.length) list.scrollTop = list.scrollHeight;
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && st.view === 'server' && st.cid) { clearTimeout(st.timer); poll(false); } });
+  window.addEventListener('hashchange', function () { if (/invite=/.test(location.hash) && st.me) start(); });
+  start();
+})();
+</script>
+
+</div></section></main>
+<footer><div class="wrap"><img src="helvetic-logo.png" alt="" width="18" height="18" style="vertical-align:-4px;margin-right:5px;border-radius:3px">© 2026 Helvetic Software · Stick Hubs · Powering imagination</div></footer></div>
+<script>
+(function () {
+  var side = document.querySelector('.sm-side'), btn = document.querySelector('.sm-toggle');
+  if (btn) btn.addEventListener('click', function () { var open = side.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+})();
+</script>
+<script src="presence.js" defer></script>
+</body>
+</html>
