@@ -1,5 +1,5 @@
 # Bohemia 1.1 mini - an AI by Stick Hubs
-# Make it:  ollama create bohemia:1.1-mini -f Modelfile
+# Make it:  ollama create bohemia:1.1-mini -f Modelfile-1.1-mini
 # Talk:     ollama run bohemia:1.1-mini
 # Modes: say "be normal", "be serious" or "be a coder".
 
