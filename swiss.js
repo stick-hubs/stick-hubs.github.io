@@ -4,7 +4,7 @@
    and OpenStreetMap (places). Nothing sends you to another search engine. */
 (function () {
   var PAGES = [
-    ['Game Hub', 'games.html', 'All the games on Stick Hubs. Play right in your browser.', 'games play hub arcade'],
+    ['Games', 'webstore/#/games', 'All the games in the Web Store. Play right in your browser.', 'games play hub arcade store'],
     ['Battle Chess', 'battle-chess.html', 'A chess game with stickman armies.', 'chess board strategy'],
     ['Sort It!', 'sort-it.html', 'A relaxing puzzle game.', 'puzzle sort brain'],
     ['Stick Physics', 'physics.html', 'A physics playground: balls, boxes, planks and stickmen, pins and motors.', 'physics science sandbox'],

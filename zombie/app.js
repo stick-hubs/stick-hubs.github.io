@@ -37,7 +37,7 @@
       '<div class="howto"><b>How to play</b><br>' + (touch ? '◀ ▶ move · ⤒ jump · FIRE shoots the nearest zombie · 🔁 changes gun' :
         'A / D move · W or Space jump · S drop down · mouse aims · click shoots · R reload · 1–5 or Q or mouse wheel change gun') +
       '<br>Survive 3 waves, then beat the boss to clear the level. Online, stand next to a teammate who is down to help them up.</div>' +
-      '<p class="small"><a href="games.html">← Back to the Game Hub</a></p></div>');
+      '<p class="small"><a href="../webstore/#/games">← Back to the games</a></p></div>');
     $('name').addEventListener('change', function () { save.name = this.value.trim().slice(0, 16) || ''; me.name = myName(); store(); });
     $('solo').onclick = function () { pickName(); levels('solo'); };
     $('online').onclick = function () { pickName(); online(); };

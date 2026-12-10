@@ -62,7 +62,7 @@ const loadData = () => {
     if (!SEARCH[settings.search]) settings.search = 'google';
     bookmarks = readJson('bookmarks.json', null) || [
         {title: 'Stick Hubs', url: 'https://stick-hubs.github.io/'},
-        {title: 'Game Hub', url: 'https://stick-hubs.github.io/games.html'},
+        {title: 'Games', url: 'https://stick-hubs.github.io/webstore/#/games'},
         {title: 'SmartLearning', url: 'https://stick-hubs.github.io/smartlearning.html'},
         {title: 'Web Store', url: 'https://stick-hubs.github.io/store.html'}
     ];
