@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Helvetic Script</title>
+<link rel="icon" href="icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+<style>
+:root { --bg: #15111a; --panel: #1f1826; --panel2: #2a2133; --line: #3a2e46; --text: #efe7dc; --dim: #a99c8f; --gold: #ffcf3f; --red: #ff6b6b; --green: #4fd17a; --blue: #7cc0f5;
+  --mono: "Cascadia Mono", Consolas, "Courier New", monospace; --ui: "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px var(--ui); overflow: hidden; }
+header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: linear-gradient(180deg, #2b2133, #1f1826); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 8px; margin-right: 10px; font-weight: 700; letter-spacing: .2px; }
+.brand img { width: 26px; height: 26px; border-radius: 6px; }
+.brand small { color: var(--dim); font-weight: 400; }
+button, select { font: 600 13px var(--ui); color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+button:hover, select:hover { background: #352a40; }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+button svg { width: 15px; height: 15px; }
+button.run { background: #2f8f4e; border-color: #3fae5f; color: #fff; }
+button.run:hover { background: #37a65a; }
+button.stop { background: #8f2f35; border-color: #b0434a; color: #fff; }
+button.gold { background: var(--gold); border-color: #e0b52c; color: #2a1d00; }
+button[hidden] { display: none; }
+.sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+.spacer { flex: 1; }
+.file { color: var(--dim); font-size: 13px; max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file b { color: var(--text); }
+main { flex: 1; display: grid; grid-template-rows: 1fr 6px var(--outH, 34%); min-height: 0; }
+.ed { display: flex; min-height: 0; background: #120e16; position: relative; }
+.gutter { width: 52px; padding: 12px 8px 12px 0; text-align: right; color: #6b5f73; font: 14px/21px var(--mono); overflow: hidden; user-select: none; background: #17121c; border-right: 1px solid #241c2b; white-space: pre; }
+.gutter .bad { color: #fff; background: #b0434a; border-radius: 3px; }
+.gutter .warn { color: #2a1d00; background: var(--gold); border-radius: 3px; }
+textarea#code { flex: 1; resize: none; border: 0; outline: none; padding: 12px 14px; background: transparent; color: var(--text); font: 14px/21px var(--mono); tab-size: 2; white-space: pre; overflow: auto; caret-color: var(--gold); }
+.drag { background: var(--line); cursor: row-resize; }
+.out { display: flex; flex-direction: column; min-height: 0; background: #0f0c12; }
+.outbar { display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.outbar b { color: var(--text); font-size: 13px; }
+.outbar button { padding: 3px 9px; font-size: 12px; }
+#console { flex: 1; overflow: auto; padding: 8px 12px; font: 13.5px/20px var(--mono); white-space: pre-wrap; word-break: break-word; }
+#console .err { color: var(--red); }
+#console .hint { color: #ffb0b0; padding-left: 18px; }
+#console .warn { color: var(--gold); }
+#console .sys { color: var(--dim); font-style: italic; }
+#console .err a, #console .warn a { color: inherit; text-decoration: underline; cursor: pointer; }
+.askrow { display: flex; gap: 8px; align-items: center; margin: 2px 0; }
+.askrow input { flex: 1; font: 13.5px var(--mono); color: var(--text); background: #1d1724; border: 1px solid var(--gold); border-radius: 5px; padding: 4px 8px; }
+.status { padding: 3px 10px; font-size: 12px; color: var(--dim); background: var(--panel); border-top: 1px solid var(--line); display: flex; gap: 16px; }
+.status .ok { color: var(--green); } .status .no { color: var(--red); }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; max-width: 520px; padding: 20px 22px; }
+dialog::backdrop { background: rgba(0,0,0,.55); }
+dialog h2 { margin: 0 0 8px; font-size: 18px; }
+dialog p { color: #d8cfc4; line-height: 1.5; }
+dialog code { background: #120e16; padding: 1px 5px; border-radius: 4px; font-family: var(--mono); }
+dialog .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var(--text); background: #120e16; border: 1px solid var(--line); border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="icon.png" alt="">Helvetic Script <small>__HELVETIC_VERSION__</small></div>
+  <button id="bNew" title="New (Ctrl+N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg>New</button>
+  <button id="bOpen" title="Open (Ctrl+O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3z"/></svg>Open</button>
+  <button id="bSave" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4z M8 4v5h8V4 M8 20v-6h8v6"/></svg>Save</button>
+  <button id="bSaveAs" title="Save as (Ctrl+Shift+S)">Save as</button>
+  <div class="sep"></div>
+  <button id="bRun" class="run" title="Run (F5 or Ctrl+Enter)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Run</button>
+  <button id="bStop" class="stop" title="Stop (Esc)" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
+  <select id="bEx" title="Example programs"><option value="">Examples...</option></select>
+  <div class="spacer"></div>
+  <span class="file" id="fileName"><b>Untitled</b></span>
+  <button id="bInstall" class="gold" hidden title="Add Helvetic Script to this computer">Install</button>
+  <button id="bHelp" title="Help (F1)">Help</button>
+</header>
+<main>
+  <div class="ed"><div class="gutter" id="gutter" aria-hidden="true">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your Helvetic Script code"></textarea></div>
+  <div class="drag" id="drag" title="Drag to resize"></div>
+  <div class="out">
+    <div class="outbar"><b>Output</b><span id="runState"></span><span class="spacer"></span><button id="bClear">Clear</button></div>
+    <div id="console" role="log" aria-live="polite"></div>
+  </div>
+</main>
+<div class="status"><span id="check">Checking...</span><span id="pos">Line 1, column 1</span><span class="spacer"></span><span>Runs only on this computer</span></div>
+
+<dialog id="dHelp">
+  <h2>Helvetic Script</h2>
+  <p>Write your program, then press <b>Run</b> (F5 or Ctrl+Enter). <code>print()</code> shows text below, and <code>ask("Your name?")</code> waits for an answer. Mistakes are found before your code runs: the line number turns red.</p>
+  <p><b>From the Command Prompt</b>, like Python:<br><code>helvetic game.hel</code> runs a program<br><code>helvetic check game.hel</code> looks for mistakes<br><code>helvetic edit game.hel</code> opens it here</p>
+  <p>Games with sprites are made in <b>BluePixel</b> on Stick Hubs. This app is for plain programs.</p>
+  <p>Learn the language: <code>stick-hubs.github.io/helvetic-docs.html</code></p>
+  <div class="btns"><button value="close" onclick="this.closest('dialog').close()">Close</button></div>
+</dialog>
+<dialog id="dPath">
+  <h2 id="dPathT">Save as</h2>
+  <p id="dPathP">Type where to save the file:</p>
+  <input id="dPathI" spellcheck="false">
+  <div class="btns"><button id="dPathNo">Cancel</button><button id="dPathOk" class="run">OK</button></div>
+</dialog>
+<dialog id="dMsg"><h2 id="dMsgT"></h2><p id="dMsgP" style="white-space:pre-wrap"></p><div class="btns" id="dMsgB"></div></dialog>
+
+<script src="run32.js"></script>
+<script src="runtime.js"></script>
+<script src="examples.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var code = $('code'), gutter = $('gutter'), con = $('console');
+  var doc = { path: null, name: 'Untitled', saved: '' };
+  var running = null, info = {};
+  var api = function (route, body) {
+    return fetch(route, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(function (r) { return r.json(); });
+  };
+
+  // ------------------------------------------------ console
+  function line(text, cls) {
+    var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; con.appendChild(d); con.scrollTop = con.scrollHeight; return d;
+  }
+  function lineLink(prefix, ln, msg, cls) {
+    var d = document.createElement('div'); d.className = cls;
+    if (ln) { var a = document.createElement('a'); a.textContent = 'Line ' + ln; a.onclick = function () { goLine(ln); }; d.appendChild(document.createTextNode(prefix)); d.appendChild(a); d.appendChild(document.createTextNode(': ' + msg)); }
+    else d.textContent = prefix + msg;
+    con.appendChild(d); con.scrollTop = con.scrollHeight;
+  }
+  $('bClear').onclick = function () { con.textContent = ''; };
+
+  // ------------------------------------------------ editor basics
+  function lines() { return code.value.split('\n').length; }
+  var marks = {};
+  function drawGutter() {
+    var n = lines(), out = [];
+    for (var i = 1; i <= n; i++) out.push(marks[i] ? '<span class="' + marks[i] + '">' + i + '</span>' : String(i));
+    gutter.innerHTML = out.join('\n') + '\n ';
+    gutter.scrollTop = code.scrollTop;
+  }
+  code.addEventListener('scroll', function () { gutter.scrollTop = code.scrollTop; });
+  function goLine(n) {
+    var ls = code.value.split('\n'), at = 0;
+    for (var i = 0; i < n - 1 && i < ls.length; i++) at += ls[i].length + 1;
+    code.focus(); code.setSelectionRange(at, at + (ls[n - 1] || '').length);
+    code.scrollTop = Math.max(0, (n - 4) * 21);
+  }
+  function pos() {
+    var before = code.value.slice(0, code.selectionStart).split('\n');
+    $('pos').textContent = 'Line ' + before.length + ', column ' + (before[before.length - 1].length + 1);
+  }
+  ['keyup', 'click', 'select'].forEach(function (e) { code.addEventListener(e, pos); });
+  function insert(text) {
+    var s = code.selectionStart, e = code.selectionEnd;
+    if (!document.execCommand('insertText', false, text)) { code.setRangeText(text, s, e, 'end'); changed(); }
+  }
+  code.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Tab' && !ev.ctrlKey && !ev.altKey) {
+      ev.preventDefault();
+      var s = code.selectionStart, e = code.selectionEnd, v = code.value;
+      if (s === e && !ev.shiftKey) return insert('  ');
+      var ls = v.lastIndexOf('\n', s - 1) + 1, block = v.slice(ls, e);
+      var nb = ev.shiftKey ? block.replace(/^ {1,2}/gm, '') : block.replace(/^/gm, '  ');
+      code.setSelectionRange(ls, e); insert(nb); code.setSelectionRange(ls, ls + nb.length);
+    } else if (ev.key === 'Enter' && !ev.ctrlKey && !ev.shiftKey) {
+      ev.preventDefault();
+      var v2 = code.value, s2 = code.selectionStart, start = v2.lastIndexOf('\n', s2 - 1) + 1;
+      var cur = v2.slice(start, s2), ind = /^\s*/.exec(cur)[0];
+      if (/[{(\[]\s*$/.test(cur)) ind += '  ';
+      insert('\n' + ind);
+    } else if (ev.key === '}' && /^\s+$/.test(code.value.slice(code.value.lastIndexOf('\n', code.selectionStart - 1) + 1, code.selectionStart))) {
+      var s3 = code.selectionStart, st = code.value.lastIndexOf('\n', s3 - 1) + 1, sp = s3 - st;
+      if (sp >= 2) { ev.preventDefault(); code.setSelectionRange(s3 - 2, s3); insert('}'); }
+    }
+  });
+
+  // ------------------------------------------------ checking as you type
+  var checkTimer = 0;
+  function changed() { title(); drawGutter(); clearTimeout(checkTimer); checkTimer = setTimeout(check, 350); }
+  code.addEventListener('input', changed);
+  function check() {
+    var res; marks = {};
+    try { res = Run32.compile(code.value, {}); } catch (e) { $('check').innerHTML = '<span class="no">Checker problem: ' + esc(e.message) + '</span>'; return null; }
+    (res.warnings || []).forEach(function (w) { if (w.line) marks[w.line] = 'warn'; });
+    (res.errors || []).forEach(function (e) { if (e.line) marks[e.line] = 'bad'; });
+    drawGutter();
+    var ne = (res.errors || []).length, nw = (res.warnings || []).length;
+    if (ne) {
+      var e0 = res.errors[0];
+      $('check').innerHTML = '<span class="no">' + ne + ' mistake' + (ne > 1 ? 's' : '') + '</span> · Line ' + e0.line + ': ' + esc(e0.message);
+    } else $('check').innerHTML = '<span class="ok">No mistakes</span>' + (nw ? ' · ' + nw + ' warning' + (nw > 1 ? 's' : '') : '');
+    return res;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // ------------------------------------------------ run
+  function ask(q) {
+    return new Promise(function (ok) {
+      var row = document.createElement('div'); row.className = 'askrow';
+      var label = document.createElement('span'); label.textContent = q || '';
+      var inp = document.createElement('input'); inp.setAttribute('aria-label', q || 'Answer');
+      row.appendChild(label); row.appendChild(inp); con.appendChild(row); con.scrollTop = con.scrollHeight; inp.focus();
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var v = inp.value; row.replaceWith(Object.assign(document.createElement('div'), { textContent: (q ? q + ' ' : '') + v }));
+        ok(v);
+      });
+      if (running) running.cancelAsk = function () { row.remove(); ok(''); };
+    });
+  }
+  function setRunning(on) { $('bRun').hidden = on; $('bStop').hidden = !on; $('runState').textContent = on ? 'Running...' : ''; }
+  function stop(quiet) {
+    if (!running) return;
+    var r = running; running = null;
+    if (r.cancelAsk) r.cancelAsk();
+    if (r.rt) r.rt.stop();
+    if (!quiet) line('Stopped.', 'sys');
+    setRunning(false);
+  }
+  function run() {
+    stop(true);
+    con.textContent = '';
+    var res = check();
+    if (res && !res.ok) {
+      res.errors.forEach(function (e) { lineLink('', e.line, e.message, 'err'); if (e.hint) line(e.hint, 'hint'); });
+      line('Fix the mistakes above, then press Run again.', 'sys');
+      if (res.errors[0] && res.errors[0].line) goLine(res.errors[0].line);
+      return;
+    }
+    var me = { rt: null };
+    running = me; setRunning(true);
+    var t0 = Date.now(), failed = false;
+    var r = Run32.run(code.value, {
+      print: function (s) { if (running === me) line(s); },
+      ask: function (q) { return running === me ? ask(q) : Promise.resolve(''); },
+      onError: function (e) { if (running !== me) return; failed = true; lineLink('', e.line, e.message, 'err'); }
+    });
+    me.rt = r.rt;
+    (r.warnings || []).forEach(function (w) { lineLink('Warning: ', w.line, w.message, 'warn'); });
+    r.done.then(function () { return r.rt.fire('start'); }).then(function () {
+      if (running !== me) return;
+      // Programs with "every" or "after" keep going until Stop.
+      setTimeout(function () {
+        if (running !== me) return;
+        var busy = Object.keys(r.rt.handlers || {}).some(function (k) { return k !== 'start' && r.rt.handlers[k].length; });
+        if (!busy && !/\b(every|after)\b/.test(code.value)) { line((failed ? 'Stopped because of a mistake' : 'Done') + ' in ' + ((Date.now() - t0) / 1000).toFixed(2) + ' s', 'sys'); running = null; setRunning(false); }
+      }, 30);
+    });
+  }
+  $('bRun').onclick = run;
+  $('bStop').onclick = function () { stop(false); };
+
+  // ------------------------------------------------ files
+  function title() {
+    var dirty = code.value !== doc.saved;
+    $('fileName').innerHTML = '<b>' + esc(doc.name) + '</b>' + (dirty ? ' (not saved)' : '') + (doc.path ? ' · ' + esc(doc.path) : '');
+    document.title = (dirty ? '* ' : '') + doc.name + ' - Helvetic Script';
+  }
+  function setDoc(d, text) {
+    stop(true);
+    doc = { path: d.path || null, name: d.name || 'Untitled', saved: text };
+    code.value = text; code.scrollTop = 0; code.setSelectionRange(0, 0);
+    changed(); check(); pos();
+  }
+  function okToLeave() { return code.value === doc.saved || confirm('Your changes to "' + doc.name + '" are not saved. Throw them away?'); }
+  function askPath(titleText, start) {
+    return new Promise(function (ok) {
+      var d = $('dPath'); $('dPathT').textContent = titleText; $('dPathI').value = start || '';
+      $('dPathOk').onclick = function () { d.close(); ok($('dPathI').value.trim() || null); };
+      $('dPathNo').onclick = function () { d.close(); ok(null); };
+      d.showModal(); $('dPathI').focus();
+    });
+  }
+  function openFile() {
+    if (!okToLeave()) return;
+    var go = info.windows ? api('open', {}) : askPath('Open', doc.path || '').then(function (p) { return p ? api('open', { path: p }) : { cancelled: true }; });
+    go.then(function (r) { if (r.error) msg('Can\'t open', r.error); else if (!r.cancelled) setDoc(r, r.text); }).catch(function (e) { msg('Can\'t open', e.message); });
+  }
+  function saveFile(saveAs) {
+    var body = { path: doc.path, text: code.value, saveAs: !!saveAs || !doc.path };
+    var go = (!info.windows && body.saveAs) ? askPath('Save as', doc.path || 'my program.hel').then(function (p) { if (!p) return { cancelled: true }; body.typedPath = p; return api('save', body); }) : api('save', body);
+    return go.then(function (r) {
+      if (r.error) { msg('Can\'t save', r.error); return false; }
+      if (r.cancelled) return false;
+      doc.path = r.path; doc.name = r.name; doc.saved = body.text; title(); line('Saved ' + r.path, 'sys'); return true;
+    }).catch(function (e) { msg('Can\'t save', e.message); return false; });
+  }
+  $('bNew').onclick = function () { if (okToLeave()) setDoc({}, ''); };
+  $('bOpen').onclick = openFile;
+  $('bSave').onclick = function () { saveFile(false); };
+  $('bSaveAs').onclick = function () { saveFile(true); };
+  window.addEventListener('beforeunload', function (e) { if (code.value !== doc.saved) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ------------------------------------------------ examples (plain programs only)
+  var EX = (window.Run32Examples || []).filter(function (x) { return ['hello', 'types', 'functions', 'classes'].indexOf(x.id) >= 0; });
+  EX.push({ id: 'ask', name: 'Guess the number', code: '// Guess the number! ask() waits for your answer.\nlet secret = randint(1, 20)\nlet tries = 0\nprint("I\'m thinking of a number from 1 to 20.")\n\nwhile true {\n  let guess = int(ask("Your guess?"))\n  tries += 1\n  if guess == secret {\n    print("Yes! It was {secret}. You got it in {tries} tries.")\n    break\n  } else if guess < secret {\n    print("Higher!")\n  } else {\n    print("Lower!")\n  }\n}\n' });
+  EX.forEach(function (x, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = x.name; $('bEx').appendChild(o); });
+  $('bEx').onchange = function () {
+    var x = EX[+this.value]; this.value = '';
+    if (x && okToLeave()) setDoc({ name: x.name + '.hel' }, x.code);
+  };
+
+  // ------------------------------------------------ install and help
+  function msg(t, p, buttons) {
+    $('dMsgT').textContent = t; $('dMsgP').textContent = p; var b = $('dMsgB'); b.textContent = '';
+    (buttons || [{ text: 'OK' }]).forEach(function (x) { var el = document.createElement('button'); el.textContent = x.text; if (x.cls) el.className = x.cls; el.onclick = function () { $('dMsg').close(); if (x.go) x.go(); }; b.appendChild(el); });
+    $('dMsg').showModal();
+  }
+  $('bInstall').onclick = function () {
+    msg('Install Helvetic Script?', 'This adds Helvetic Script to your Start menu, lets you double-click .hel files to open them here, and lets you type "helvetic game.hel" in the Command Prompt, like Python. It only changes things for your own Windows account.',
+      [{ text: 'Not now' }, { text: 'Install', cls: 'run', go: function () {
+        api('install', {}).then(function (r) { if (r.ok) $('bInstall').hidden = true; msg(r.ok ? 'Installed' : 'Couldn\'t install', r.text || ''); });
+      } }]);
+  };
+  $('bHelp').onclick = function () { $('dHelp').showModal(); };
+
+  // ------------------------------------------------ keys, resizing, keep-alive
+  document.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+    if (e.key === 'F5' || (c && e.key === 'Enter')) { e.preventDefault(); run(); }
+    else if (e.key === 'Escape' && running) { e.preventDefault(); stop(false); }
+    else if (e.key === 'F1') { e.preventDefault(); $('dHelp').showModal(); }
+    else if (c && k === 's') { e.preventDefault(); saveFile(e.shiftKey); }
+    else if (c && k === 'o') { e.preventDefault(); openFile(); }
+    else if (c && k === 'n') { e.preventDefault(); $('bNew').onclick(); }
+  });
+  var dragging = false;
+  $('drag').addEventListener('pointerdown', function (e) { dragging = true; e.target.setPointerCapture(e.pointerId); });
+  $('drag').addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var h = Math.min(window.innerHeight - 160, Math.max(60, window.innerHeight - e.clientY - 28));
+    document.querySelector('main').style.setProperty('--outH', h + 'px');
+  });
+  $('drag').addEventListener('pointerup', function () { dragging = false; });
+  setInterval(function () { fetch('ping').catch(function () {}); }, 4000);
+
+  // ------------------------------------------------ start
+  api('start').then(function (s) {
+    info = s;
+    $('bInstall').hidden = !s.windows || s.installed;
+    if (s.file) setDoc(s.file, s.file.text);
+    else setDoc({ name: 'Hello.hel' }, EX[0] ? EX[0].code : 'print("Hello!")\n');
+    code.focus();
+  }).catch(function () { setDoc({}, 'print("Hello!")\n'); });
+})();
+</script>
+</body>
+</html>
