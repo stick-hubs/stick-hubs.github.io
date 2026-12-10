@@ -1407,14 +1407,15 @@ const handleSvizraGet = async (request, env, cors, url) => {
             continue;
         }
         const type = (r.headers.get('content-type') || '').toLowerCase();
-        const kind = type.includes('text/css') ? 'css' : type.includes('text/plain') ? 'text' : (type.includes('html') || type.includes('xml') || !type) ? 'html' : '';
+        // web pages, style sheets, and the scripts and data that pages' JavaScript reads
+        const kind = type.includes('text/css') ? 'css' : type.includes('json') ? 'json' : (type.includes('javascript') || type.includes('ecmascript')) ? 'js' : type.includes('text/plain') ? 'text' : (type.includes('html') || type.includes('xml') || !type) ? 'html' : '';
         if (!kind) return json(200, {error: 'Svizra can only show web pages, not this kind of file.', url: target.toString(), type}, cors);
         let bytes = new Uint8Array(await r.arrayBuffer());
         if (bytes.length > SVIZRA_MAX) bytes = bytes.slice(0, SVIZRA_MAX);
         const cs = (/charset=([\w-]+)/.exec(type) || [])[1] || 'utf-8';
         let text;
         try { text = new TextDecoder(cs).decode(bytes); } catch (e) { text = new TextDecoder().decode(bytes); }
-        return json(200, {url: target.toString(), status: r.status, kind, text}, cors);
+        return json(200, {url: target.toString(), status: r.status, kind, type: type.split(';')[0].trim(), text}, cors);
     }
     return json(200, {error: 'This page keeps sending Svizra somewhere else.'}, cors);
 };

@@ -8,8 +8,9 @@ const here = __dirname;
 const ENGINE = ['html.hel', 'css.hel', 'style.hel', 'layout.hel', 'boxes.hel'];
 const SHELL = ['shell.hel'];
 
-function build(files) {
+function build(files, before) {
   const parts = files.map(f => ({f, text: fs.readFileSync(path.join(here, 'src', f), 'utf8')}));
+  if (before) parts.unshift({f: '(build)', text: before.trimEnd()});
   const src = parts.map(p => p.text).join('\n');
   const res = Run32.compile(src);
   if (!res.ok) {
@@ -30,7 +31,9 @@ function build(files) {
 }
 
 const engine = build(ENGINE);
-const shell = build(SHELL);
+// the script box's helper (bridge.js) gets a version number too, so browsers fetch the new one
+const bridgeV = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(here, 'bridge.js'))).digest('hex').slice(0, 10);
+const shell = build(SHELL, `let BRIDGE_V = "${bridgeV}"\n`);
 const out = `/* Svizra ${new Date().toISOString().slice(0, 10)}: the web engine by Helvetic Software.
    Made from Helvetic Script (svizra/src/*.hel) by svizra/build.js. Don't edit this file: edit the .hel files and build again. */
 (function () {

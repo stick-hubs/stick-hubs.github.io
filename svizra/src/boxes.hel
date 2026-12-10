@@ -833,7 +833,7 @@ fn layoutDoc(doc: Doc, width: num, height: num, imgFn: any) -> any {
     styleDoc(doc)
   }
   STAMP += 1
-  L = {doc: doc, img: imgFn, link: "", anchors: {}, need: false, lastBg: null, lastBd: null, lastMb: 0, lineW: width, forceRW: -1, pageBg: null, floats: [], frames: [], absAt: false}
+  L = {doc: doc, img: imgFn, link: "", anchors: {}, need: false, lastBg: null, lastBd: null, lastMb: 0, lineW: width, forceRW: -1, pageBg: null, floats: [], frames: [], absAt: false, boxes: doc.root.attr("data-svz-js") != ""}
   ROOT_FS = 16
   computeAll(doc.root, baseStyle())
   let ops: any[] = []
@@ -1122,13 +1122,70 @@ fn hitAt(lay: any, x: num, y: num) -> any {
   let i = hits.length - 1
   while i >= 0 {
     let h: any = hits[i]
-    if x >= h.x and x <= h.x + h.w and y >= h.y and y <= h.y + h.h {
+    if h.kind != "box" and x >= h.x and x <= h.x + h.w and y >= h.y and y <= h.y + h.h {
       // a form box beats a link it's inside
       return h
     }
     i -= 1
   }
   return null
+}
+
+// ---------------------------------------------------------------- for page scripts: which element is where
+// the smallest thing drawn at (x, y) that belongs to an element
+fn nodeAt(lay: any, x: num, y: num) -> int {
+  let ops: any[] = lay.ops
+  let i = ops.length - 1
+  while i >= 0 {
+    let o: any = ops[i]
+    if o.nid != null and o.nid > 0 and o.page != true {
+      let top: num = o.top ?? o.y
+      if x >= o.x and x <= o.x + o.w and y >= top and y <= top + o.h { return o.nid }
+    }
+    i -= 1
+  }
+  // plain boxes with nothing drawn: the smallest one under the point
+  let hits: any[] = lay.hits
+  let j = hits.length - 1
+  let best = 0
+  let bestArea: num = 1000000000000
+  while j >= 0 {
+    let h: any = hits[j]
+    if h.kind == "box" and x >= h.x and x <= h.x + h.w and y >= h.y and y <= h.y + h.h and h.w * h.h < bestArea {
+      best = h.nid
+      bestArea = h.w * h.h
+    }
+    j -= 1
+  }
+  return best
+}
+
+// the script box's number for an element (or the nearest one around it)
+fn svzOf(doc: Doc, id: int) -> str {
+  let n: any = doc.node(id)
+  while n != null {
+    let s = sv(n.attrs["data-svz-id"])
+    if s != "" { return s }
+    n = n.parent
+  }
+  return ""
+}
+
+fn idBySvz(doc: Doc, sid: str) -> int {
+  if sid == "" { return 0 }
+  for d in descendants(doc.root) { if d.tag != "#text" and sv(d.attrs["data-svz-id"]) == sid { return d.id } }
+  return 0
+}
+
+// what the page's scripts typed and ticked
+fn takeJsValues(doc: Doc) {
+  for d in descendants(doc.root) {
+    if d.tag == "#text" { continue }
+    let v: any = d.attrs["data-svz-value"]
+    if v != null { doc.values[str(d.id)] = v }
+    let c: any = d.attrs["data-svz-checked"]
+    if c != null { doc.checked[str(d.id)] = c == "1" }
+  }
 }
 
 // ---------------------------------------------------------------- forms
@@ -1236,6 +1293,11 @@ window.SvizraEngine = {
   setValue: (doc: Doc, id: int, v: str) => { doc.values[str(id)] = v },
   options: (doc: Doc, id: int) => selectOptions(doc, id),
   text: (doc: Doc) => doc.body.textContent(),
+  nodeAt: (lay: any, x: num, y: num) => nodeAt(lay, x, y),
+  svzOf: (doc: Doc, id: int) => svzOf(doc, id),
+  idBySvz: (doc: Doc, sid: str) => idBySvz(doc, sid),
+  takeJsValues: (doc: Doc) => takeJsValues(doc),
+  markJs: (doc: Doc) => { doc.root.attrs["data-svz-js"] = "1" },
   // for testing: a box's narrowest and widest (needs a layout first)
   widths: (n: Node, cw: num) => [minW(n, cw), maxW(n, cw)]
 }

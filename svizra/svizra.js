@@ -1,4 +1,4 @@
-/* Svizra 2026-12-09: the web engine by Helvetic Software.
+/* Svizra 2026-12-10: the web engine by Helvetic Software.
    Made from Helvetic Script (svizra/src/*.hel) by svizra/build.js. Don't edit this file: edit the .hel files and build again. */
 (function () {
   'use strict';
@@ -2661,12 +2661,12 @@ return (async function (__rt) {
       let mu = L.doc.resolve(st.mask);
       let mc = (!__rt.eq(st.bg, "") ? st.bg : st.color);
       if (!__rt.eq(mu, "")) {
-        bg = ({"k": "r", "x": bx, "y": by, "w": 0, "h": 0, "c": "", "mask": mu, "mc": mc, "rad": 0});
+        bg = ({"k": "r", "x": bx, "y": by, "w": 0, "h": 0, "c": "", "mask": mu, "mc": mc, "rad": 0, "nid": n.id});
         out.push(bg);
         L.img(mu);
       }
     } else if ((((!__rt.eq(st.bg, "") || !__rt.eq(st.grad, null))) && st.vis)) {
-      bg = ({"k": "r", "x": bx, "y": by, "w": 0, "h": 0, "c": st.bg, "g": st.grad, "rad": orZero(px(st.r["border-radius"], st, (w + hx)))});
+      bg = ({"k": "r", "x": bx, "y": by, "w": 0, "h": 0, "c": st.bg, "g": st.grad, "rad": orZero(px(st.r["border-radius"], st, (w + hx))), "nid": n.id});
       out.push(bg);
       if ((__rt.eq(n, L.doc.body) || __rt.eq(n, L.doc.html))) {
         L.pageBg = bg;
@@ -2686,7 +2686,7 @@ return (async function (__rt) {
       }
     }
     if (((((((b.bt + b.br) + b.bb) + b.bl)) > 0) && st.vis)) {
-      bd = ({"k": "b", "x": bx, "y": by, "w": 0, "h": 0, "bw": st.bw, "bc": st.bc, "bs": st.bstyle, "rad": orZero(px(st.r["border-radius"], st, (w + hx)))});
+      bd = ({"k": "b", "x": bx, "y": by, "w": 0, "h": 0, "bw": st.bw, "bc": st.bc, "bs": st.bstyle, "rad": orZero(px(st.r["border-radius"], st, (w + hx))), "nid": n.id});
       out.push(bd);
     }
     let id = n.attr("id");
@@ -2759,6 +2759,9 @@ return (async function (__rt) {
     }
     if ((ln !== "")) {
       out.push(({"k": "h", "kind": "link", "x": bx, "y": by, "w": (w + hx), "h": bh, "href": ln}));
+    }
+    if ((L.boxes && (n.attr("data-svz-id") !== ""))) {
+      out.push(({"k": "h", "kind": "box", "x": bx, "y": by, "w": (w + hx), "h": bh, "nid": n.id}));
     }
     L.link = oldLink;
     L.floats = oldFloats;
@@ -3172,6 +3175,7 @@ return (async function (__rt) {
   let WS_RE = RegExp("[ \\n\\t\\r\\f]+", "g");
   function textPieces(n, pieces, link, ctx) {
     let st = n.st;
+    ctx.nid = (!__rt.eq(n.parent, null) ? n.parent.id : 0);
     if ((!st.vis)) {
     }
     let ws = st.ws;
@@ -3206,7 +3210,7 @@ return (async function (__rt) {
       __rt.guard();
       if ((i > 0)) {
         if ((!ctx.lastSpace)) {
-          pieces.push(({"k": "s", "w": measure(st.font, " "), "st": st, "link": link, "ib": ctx.ib, "nb": nowrap, "raise": ctx.raise}));
+          pieces.push(({"k": "s", "w": measure(st.font, " "), "st": st, "link": link, "ib": ctx.ib, "nb": nowrap, "raise": ctx.raise, "nid": (ctx.nid ?? 0)}));
           ctx.lastSpace = true;
         }
       }
@@ -3218,7 +3222,7 @@ return (async function (__rt) {
     }
   }
   function wordPiece(t, st, link, ctx) {
-    let p = ({"k": "w", "s": t, "w": measure(st.font, t), "st": st, "link": link, "ib": ctx.ib, "raise": ctx.raise});
+    let p = ({"k": "w", "s": t, "w": measure(st.font, t), "st": st, "link": link, "ib": ctx.ib, "raise": ctx.raise, "nid": (ctx.nid ?? 0)});
     if (!__rt.eq(ctx.anchor, "")) {
       p.anchor = ctx.anchor;
       ctx.anchor = "";
@@ -3312,7 +3316,7 @@ return (async function (__rt) {
       while ((j < items.length)) {
         __rt.guard();
         let q = __rt.at(items, j);
-        if (((((((!__rt.eq(q.k, "w") && !__rt.eq(q.k, "s"))) || !__rt.eq(q.st, st)) || !__rt.eq(q.link, p.link)) || !__rt.eq(q.ib, p.ib)) || !__rt.eq(q.raise, p.raise))) {
+        if ((((((((!__rt.eq(q.k, "w") && !__rt.eq(q.k, "s"))) || !__rt.eq(q.st, st)) || !__rt.eq(q.link, p.link)) || !__rt.eq(q.ib, p.ib)) || !__rt.eq(q.raise, p.raise)) || !__rt.eq(q.nid, p.nid))) {
           break;
         }
         if ((!__rt.eq(q.anchor, null) && __rt.eq(L.anchors[q.anchor], null))) {
@@ -3328,7 +3332,7 @@ return (async function (__rt) {
         out.push(({"k": "r", "x": cx, "y": ((base - (ib.st.fs * 0.8)) - ib.b.pt), "w": rw, "h": ((ib.st.fs + ib.b.pt) + ib.b.pb), "c": ib.bg, "rad": orZero(px(ib.st.r["border-radius"], ib.st, 0))}));
       }
       if ((st.vis && (text.trim() !== ""))) {
-        out.push(({"k": "t", "x": cx, "y": (base - ((p.raise ?? 0))), "top": y, "h": lh, "s": text, "f": st.font, "c": st.color, "w": rw, "fs": st.fs, "ul": st.ul, "lt": st.lt}));
+        out.push(({"k": "t", "x": cx, "y": (base - ((p.raise ?? 0))), "top": y, "h": lh, "s": text, "f": st.font, "c": st.color, "w": rw, "fs": st.fs, "ul": st.ul, "lt": st.lt, "nid": p.nid}));
       }
       if (!__rt.eq(p.link, "")) {
         out.push(({"k": "h", "kind": "link", "x": cx, "y": y, "w": rw, "h": lh, "href": p.link}));
@@ -3636,11 +3640,11 @@ return (async function (__rt) {
     if ((t === "img")) {
       let u = imgUrl(n);
       if (((w > 0) && (h > 0))) {
-        ops.push(({"k": "i", "x": cx, "y": cy, "w": w, "h": h, "u": u, "alt": n.attr("alt"), "fit": sv((st.r["object-fit"] ?? "")), "rad": orZero(px(st.r["border-radius"], st, w))}));
+        ops.push(({"k": "i", "x": cx, "y": cy, "w": w, "h": h, "u": u, "alt": n.attr("alt"), "fit": sv((st.r["object-fit"] ?? "")), "rad": orZero(px(st.r["border-radius"], st, w)), "nid": n.id}));
       }
     } else if ((t === "svg")) {
       if (((w > 0) && (h > 0))) {
-        ops.push(({"k": "i", "x": cx, "y": cy, "w": w, "h": h, "u": svgUrl(n), "alt": ""}));
+        ops.push(({"k": "i", "x": cx, "y": cy, "w": w, "h": h, "u": svgUrl(n), "alt": "", "nid": n.id}));
       }
     } else if (((((t === "video") || (t === "iframe")) || (t === "embed")) || (t === "object"))) {
       let src = L.doc.resolve(((n.attr("src") !== "") ? n.attr("src") : n.attr("data")));
@@ -3707,7 +3711,8 @@ return (async function (__rt) {
       ops.push(({"k": "h", "kind": "button", "x": x, "y": y, "w": w, "h": h, "id": n.id, "form": form, "submit": ((ty !== "button") && (ty !== "reset"))}));
       return;
     }
-    let hasBorder = ((((st.bw[0] + st.bw[1]) + st.bw[2]) + st.bw[3]) > 0);
+    let decls = (n.decls ?? []);
+    let hasBorder = (((((st.bw[0] + st.bw[1]) + st.bw[2]) + st.bw[3]) > 0) || decls.some((d) => { return (sv(d[0]).startsWith("border") || sv(d[0]).endsWith("appearance")); }));
     let pad = (hasBorder ? 0 : 4);
     if ((!hasBorder)) {
       ops.push(({"k": "r", "x": x, "y": y, "w": w, "h": h, "c": (!__rt.eq(st.bg, "") ? st.bg : "#ffffff"), "rad": 3}));
@@ -4830,7 +4835,7 @@ return (async function (__rt) {
       styleDoc(doc);
     }
     STAMP += 1;
-    L = ({"doc": doc, "img": imgFn, "link": "", "anchors": ({}), "need": false, "lastBg": null, "lastBd": null, "lastMb": 0, "lineW": width, "forceRW": (-1), "pageBg": null, "floats": [], "frames": [], "absAt": false});
+    L = ({"doc": doc, "img": imgFn, "link": "", "anchors": ({}), "need": false, "lastBg": null, "lastBd": null, "lastMb": 0, "lineW": width, "forceRW": (-1), "pageBg": null, "floats": [], "frames": [], "absAt": false, "boxes": (doc.root.attr("data-svz-js") !== "")});
     ROOT_FS = 16;
     computeAll(doc.root, baseStyle());
     let ops = [];
@@ -5161,12 +5166,81 @@ return (async function (__rt) {
     while ((i >= 0)) {
       __rt.guard();
       let h = __rt.at(hits, i);
-      if (((((x >= h.x) && (x <= (h.x + h.w))) && (y >= h.y)) && (y <= (h.y + h.h)))) {
+      if (((((!__rt.eq(h.kind, "box") && (x >= h.x)) && (x <= (h.x + h.w))) && (y >= h.y)) && (y <= (h.y + h.h)))) {
         return h;
       }
       i -= 1;
     }
     return null;
+  }
+  function nodeAt(lay, x, y) {
+    let ops = lay.ops;
+    let i = (ops.length - 1);
+    while ((i >= 0)) {
+      __rt.guard();
+      let o = __rt.at(ops, i);
+      if (((!__rt.eq(o.nid, null) && (o.nid > 0)) && !__rt.eq(o.page, true))) {
+        let top = (o.top ?? o.y);
+        if (((((x >= o.x) && (x <= (o.x + o.w))) && (y >= top)) && (y <= (top + o.h)))) {
+          return o.nid;
+        }
+      }
+      i -= 1;
+    }
+    let hits = lay.hits;
+    let j = (hits.length - 1);
+    let best = 0;
+    let bestArea = 1000000000000;
+    while ((j >= 0)) {
+      __rt.guard();
+      let h = __rt.at(hits, j);
+      if ((((((__rt.eq(h.kind, "box") && (x >= h.x)) && (x <= (h.x + h.w))) && (y >= h.y)) && (y <= (h.y + h.h))) && ((h.w * h.h) < bestArea))) {
+        best = h.nid;
+        bestArea = (h.w * h.h);
+      }
+      j -= 1;
+    }
+    return best;
+  }
+  function svzOf(doc, id) {
+    let n = doc.node(id);
+    while (!__rt.eq(n, null)) {
+      __rt.guard();
+      let s = sv(n.attrs["data-svz-id"]);
+      if ((s !== "")) {
+        return s;
+      }
+      n = n.parent;
+    }
+    return "";
+  }
+  function idBySvz(doc, sid) {
+    if ((sid === "")) {
+      return 0;
+    }
+    for (const d of __rt.iter(descendants(doc.root))) {
+      __rt.guard();
+      if (((d.tag !== "#text") && (sv(d.attrs["data-svz-id"]) === sid))) {
+        return d.id;
+      }
+    }
+    return 0;
+  }
+  function takeJsValues(doc) {
+    for (const d of __rt.iter(descendants(doc.root))) {
+      __rt.guard();
+      if ((d.tag === "#text")) {
+        continue;
+      }
+      let v = d.attrs["data-svz-value"];
+      if (!__rt.eq(v, null)) {
+        doc.values[__rt.str(d.id)] = v;
+      }
+      let c = d.attrs["data-svz-checked"];
+      if (!__rt.eq(c, null)) {
+        doc.checked[__rt.str(d.id)] = __rt.eq(c, "1");
+      }
+    }
   }
   function submitForm(doc, fromId) {
     let from = doc.node(fromId);
@@ -5273,13 +5347,14 @@ return (async function (__rt) {
     let el = doc.node(id);
     return (__rt.eq(el, null) ? [] : options(el));
   }
-  window.SvizraEngine = ({"version": "1.0", "parse": (html, url) => { return parseHtml(html, url); }, "addStyle": (doc, text, href) => { let slot = doc.styles.find((s) => { return (__rt.eq(s.href, href) && __rt.eq(s.text, "")); }); if (!__rt.eq(slot, null)) {   slot.text = text; } else {   doc.styles.push(({"text": text, "base": href, "href": href, "order": doc.styles.length})); } doc.styled = false; }, "links": (doc) => { return doc.links; }, "layout": (doc, w, h, img) => { return layoutDoc(doc, w, h, img); }, "paint": (lay, ctx, sy, w, h, img) => { return paint(lay, ctx, sy, w, h, img); }, "hit": (lay, x, y) => { return hitAt(lay, x, y); }, "submit": (doc, id) => { return submitForm(doc, id); }, "toggle": (doc, id) => { return toggleCheck(doc, id); }, "value": (doc, id) => { return currentValue(doc, id); }, "setValue": (doc, id, v) => { doc.values[__rt.str(id)] = v; }, "options": (doc, id) => { return selectOptions(doc, id); }, "text": (doc) => { return doc.body.textContent(); }, "widths": (n, cw) => { return [minW(n, cw), maxW(n, cw)]; }});
+  window.SvizraEngine = ({"version": "1.0", "parse": (html, url) => { return parseHtml(html, url); }, "addStyle": (doc, text, href) => { let slot = doc.styles.find((s) => { return (__rt.eq(s.href, href) && __rt.eq(s.text, "")); }); if (!__rt.eq(slot, null)) {   slot.text = text; } else {   doc.styles.push(({"text": text, "base": href, "href": href, "order": doc.styles.length})); } doc.styled = false; }, "links": (doc) => { return doc.links; }, "layout": (doc, w, h, img) => { return layoutDoc(doc, w, h, img); }, "paint": (lay, ctx, sy, w, h, img) => { return paint(lay, ctx, sy, w, h, img); }, "hit": (lay, x, y) => { return hitAt(lay, x, y); }, "submit": (doc, id) => { return submitForm(doc, id); }, "toggle": (doc, id) => { return toggleCheck(doc, id); }, "value": (doc, id) => { return currentValue(doc, id); }, "setValue": (doc, id, v) => { doc.values[__rt.str(id)] = v; }, "options": (doc, id) => { return selectOptions(doc, id); }, "text": (doc) => { return doc.body.textContent(); }, "nodeAt": (lay, x, y) => { return nodeAt(lay, x, y); }, "svzOf": (doc, id) => { return svzOf(doc, id); }, "idBySvz": (doc, sid) => { return idBySvz(doc, sid); }, "takeJsValues": (doc) => { return takeJsValues(doc); }, "markJs": (doc) => { doc.root.attrs["data-svz-js"] = "1"; }, "widths": (n, cw) => { return [minW(n, cw), maxW(n, cw)]; }});
 });
   })();
   var shell = (function () {
 return (async function (__rt) {
 "use strict";
   const self$ = __rt.self;
+  let BRIDGE_V = "43838e2a69";
   let SV = window.SvizraEngine;
   let SERVER = "https://stick-hubs-server.stickmanx2015.workers.dev";
   let HOME = "svizra:home";
@@ -5292,6 +5367,21 @@ return (async function (__rt) {
   let images = ({});
   let relayoutTimer = null;
   let painting = false;
+  let jsOn = true;
+  try {
+    jsOn = !__rt.eq(window.localStorage.getItem("svizra-js"), "off");
+  } catch (e) {
+  }
+  let frame = null;
+  let frameUrl = "";
+  let bridgeText = "";
+  let cssCache = ({});
+  let asks = ({});
+  let askNo = 0;
+  let pendingDom = null;
+  let domTimer = null;
+  let lastDomApply = 0;
+  let LIBS = "https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://ajax.googleapis.com https://code.jquery.com";
   function el(id) {
     return document.getElementById(id);
   }
@@ -5348,8 +5438,8 @@ return (async function (__rt) {
           return ({"error": "Svizra couldn't find this page.", "url": u});
         }
         let type = String((r.headers.get("content-type") ?? "")).toLowerCase();
-        let kind = (type.includes("css") ? "css" : ((type.includes("text/plain") ? "text" : "html")));
-        return ({"url": r.url, "kind": kind, "text": (await r.text())});
+        let kind = (type.includes("css") ? "css" : ((type.includes("json") ? "json" : ((type.includes("javascript") ? "js" : ((type.includes("text/plain") ? "text" : "html")))))));
+        return ({"url": r.url, "kind": kind, "type": __rt.at(type.split(";"), 0).trim(), "status": r.status, "text": (await r.text())});
       } catch (e) {
         return ({"error": "Svizra couldn't reach this page.", "url": u});
       }
@@ -5389,6 +5479,7 @@ return (async function (__rt) {
       await __rt.tick();
       let g = __rt.at(got, i);
       if (((!__rt.eq(g, null) && __rt.eq(g.kind, "css")) && !__rt.eq(g.text, null))) {
+        cssCache[__rt.at(links, i)] = g.text;
         SV.addStyle(d, g.text, __rt.at(links, i));
       }
     }
@@ -5407,6 +5498,7 @@ return (async function (__rt) {
     token += 1;
     let my = token;
     closeOverlays();
+    stopScripts();
     addr.value = shownUrl(u);
     showProgress(true);
     note.hidden = true;
@@ -5463,10 +5555,13 @@ return (async function (__rt) {
     } else {
       view.scrollTop = 0;
     }
-    if ((!__rt.eq(lay, null) && lay.empty)) {
-      showNote("This page is built with JavaScript, which Svizra doesn't run yet, so some of it may be missing.");
+    if (((!__rt.eq(lay, null) && lay.empty) && (!jsOn))) {
+      showNote("This page is built with JavaScript, which is turned off in Svizra.");
     }
     paintNow();
+    if ((((__rt.eq(pg.kind, "html") && __rt.eq(pg.real, null)) && (!curUrl.startsWith("svizra:"))) && (d.scripts > 0))) {
+      (await startScripts((pg.text ?? ""), finalUrl));
+    }
   }
   function jumpTo(id) {
     if (__rt.eq(lay, null)) {
@@ -5480,6 +5575,224 @@ return (async function (__rt) {
   function showNote(t) {
     note.textContent = t;
     note.hidden = false;
+  }
+  function stopScripts() {
+    if (!__rt.eq(frame, null)) {
+      let f = frame;
+      frame = null;
+      f.remove();
+    }
+    if (!__rt.eq(domTimer, null)) {
+      clearTimeout(domTimer);
+      domTimer = null;
+    }
+    pendingDom = null;
+    for (const k of __rt.iter(Object.keys(asks))) {
+      __rt.guard();
+      let r = asks[k];
+      if (!__rt.eq(r, null)) {
+        r(null);
+      }
+    }
+    asks = ({});
+  }
+  async function startScripts(html, url) {
+    stopScripts();
+    if ((!jsOn)) {
+      return;
+    }
+    if ((bridgeText === "")) {
+      try {
+        let r = (await fetch(("bridge.js?v=" + BRIDGE_V)));
+        bridgeText = (await r.text());
+      } catch (e) {
+        return;
+      }
+    }
+    if (((curUrl !== url) && (__rt.at(curUrl.split("#"), 0) !== __rt.at(url.split("#"), 0)))) {
+      return;
+    }
+    let origin = jsNew(URL, [url]).origin;
+    let csp = ((((((((("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' " + origin) + " ") + LIBS) + "; style-src 'unsafe-inline' ") + origin) + " ") + LIBS) + "; img-src data: blob:; connect-src data: blob:; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri ") + origin);
+    let top = (((((("<meta http-equiv=\"Content-Security-Policy\" content=\"" + csp) + "\"><base href=\"") + esc(url)) + "\"><script>") + bridgeText) + "</script>");
+    let ha = html;
+    let m = ha.match(RegExp("<head(\\s[^>]*)?>", "i"));
+    let page = "";
+    if (!__rt.eq(m, null)) {
+      let at = (m.index + m[0].length);
+      page = ((ha.slice(0, at) + top) + ha.slice(at));
+    } else {
+      let d = ha.match(RegExp("^\\s*<!doctype[^>]*>", "i"));
+      let at = (!__rt.eq(d, null) ? d[0].length : 0);
+      page = ((((ha.slice(0, at) + "<head>") + top) + "</head>") + ha.slice(at));
+    }
+    let f = document.createElement("iframe");
+    f.setAttribute("sandbox", "allow-scripts");
+    f.setAttribute("aria-hidden", "true");
+    f.setAttribute("title", "Svizra script box");
+    f.tabIndex = (-1);
+    f.className = "sv-box";
+    f.style.width = (__rt.str(view.clientWidth) + "px");
+    f.style.height = (__rt.str(view.clientHeight) + "px");
+    f.srcdoc = page;
+    frame = f;
+    frameUrl = url;
+    document.body.appendChild(f);
+  }
+  function tellFrame(msg) {
+    if (__rt.eq(frame, null)) {
+      return;
+    }
+    try {
+      frame.contentWindow.postMessage(msg, "*");
+    } catch (e) {
+    }
+  }
+  function askFrame(msg) {
+    if (__rt.eq(frame, null)) {
+      return Promise.resolve(null);
+    }
+    askNo += 1;
+    let key = __rt.str(askNo);
+    msg.ask = askNo;
+    return jsNew(Promise, [(ok) => { asks[key] = ok; tellFrame(msg); setTimeout(() => { let r = asks[key]; if (!__rt.eq(r, null)) {   asks[key] = null;   r(null); } }, 1500); }]);
+  }
+  async function onMessage(ev) {
+    if ((__rt.eq(frame, null) || !__rt.eq(ev.source, frame.contentWindow))) {
+      return;
+    }
+    let m = ev.data;
+    if (__rt.eq(m, null)) {
+      return;
+    }
+    let kind = sv(m.svz);
+    if ((kind === "dom")) {
+      pendingDom = m;
+      if (__rt.eq(domTimer, null)) {
+        let wait = Math.max(0, (900 - ((window.performance.now() - lastDomApply))));
+        domTimer = setTimeout(applyDom, wait);
+      }
+    } else if ((kind === "fetch")) {
+      (await proxyFetch(m));
+    } else if ((kind === "go")) {
+      let u = sv(m.url);
+      if ((u.startsWith("http:") || u.startsWith("https:"))) {
+        (await navigate(u, true, 0));
+      }
+    } else if ((kind === "hash")) {
+      let u = sv(m.url);
+      let at = u.indexOf("#");
+      if ((at >= 0)) {
+        jumpTo(u.slice((at + 1)));
+      }
+    } else if ((kind === "alert")) {
+      showNote(("This page says: " + sv(m.text).slice(0, 300)));
+    } else if ((kind === "done")) {
+      let key = sv(m.ask);
+      let r = asks[key];
+      if (!__rt.eq(r, null)) {
+        asks[key] = null;
+        r(m);
+      }
+    } else if ((kind === "log")) {
+      window.console.log(sv(m.text));
+    }
+  }
+  function sv(x) {
+    return (__rt.eq(x, null) ? "" : String(x));
+  }
+  async function applyDom() {
+    domTimer = null;
+    let m = pendingDom;
+    pendingDom = null;
+    if ((__rt.eq(m, null) || __rt.eq(frame, null))) {
+      return;
+    }
+    let html = sv(m.html);
+    if ((html.length > 6000000)) {
+      return;
+    }
+    let my = token;
+    let d = SV.parse(html, frameUrl);
+    d.url = curUrl;
+    SV.markJs(d);
+    let have = [];
+    for (const u of __rt.iter(SV.links(d))) {
+      await __rt.tick();
+      let t = cssCache[u];
+      if (!__rt.eq(t, null)) {
+        SV.addStyle(d, t, u);
+        have.push(u);
+      }
+    }
+    let extra = (m.css ?? []);
+    for (let i = 0, __end2 = Math.min(extra.length, 40); i < __end2; i++) {
+      await __rt.tick();
+      SV.addStyle(d, sv(__rt.at(extra, i)), ("svizra:script-style-" + __rt.str(i)));
+    }
+    SV.takeJsValues(d);
+    doc = d;
+    lastDomApply = window.performance.now();
+    let title = sv(m.title);
+    if ((title !== "")) {
+      document.title = (title + " · Svizra");
+    }
+    relayout();
+    if ((SV.links(d).length > have.length)) {
+      (await (await loadStyles(d, my, have)));
+      if (((my === token) && __rt.eq(doc, d))) {
+        relayout();
+      }
+    }
+  }
+  function typeOf(g) {
+    if ((!__rt.eq(g.type, null) && !__rt.eq(g.type, ""))) {
+      return g.type;
+    }
+    let k = sv(g.kind);
+    if ((k === "json")) {
+      return "application/json";
+    }
+    if ((k === "js")) {
+      return "text/javascript";
+    }
+    if ((k === "css")) {
+      return "text/css";
+    }
+    if ((k === "text")) {
+      return "text/plain";
+    }
+    return "text/html";
+  }
+  async function proxyFetch(m) {
+    let u = sv(m.url);
+    let f = frame;
+    let id = m.id;
+    if ((!((u.startsWith("http:") || u.startsWith("https:"))))) {
+      tellFrame(({"svz": "fetched", "id": id, "ok": false, "status": 0, "text": "", "type": ""}));
+      return;
+    }
+    let g = (await (await getPage(u)));
+    if (!__rt.eq(frame, f)) {
+      return;
+    }
+    let ok = (((!__rt.eq(g, null) && __rt.eq(g.error, null)) && !__rt.eq(g.blocked, true)) && !__rt.eq(g.text, null));
+    tellFrame(({"svz": "fetched", "id": id, "ok": ok, "status": (ok ? ((g.status ?? 200)) : 0), "text": (ok ? g.text : ""), "type": (ok ? typeOf(g) : "")}));
+  }
+  function showJs() {
+    let b = el("sv-js");
+    b.setAttribute("aria-pressed", (jsOn ? "true" : "false"));
+    b.title = (jsOn ? "JavaScript is on (click to turn it off)" : "JavaScript is off (click to turn it on)");
+    b.className = (jsOn ? "sv-btn sv-js on" : "sv-btn sv-js");
+  }
+  async function toggleJs() {
+    jsOn = (!jsOn);
+    try {
+      window.localStorage.setItem("svizra-js", (jsOn ? "on" : "off"));
+    } catch (e) {
+    }
+    showJs();
+    (await reload());
   }
   function imgSize(u) {
     if ((u === "")) {
@@ -5535,6 +5848,10 @@ return (async function (__rt) {
       return;
     }
     spacer.style.height = (__rt.str(Math.max(0, Math.round((lay.height - view.clientHeight)))) + "px");
+    if (!__rt.eq(frame, null)) {
+      frame.style.width = (__rt.str(w) + "px");
+      frame.style.height = (__rt.str(h) + "px");
+    }
     paintNow();
   }
   function paintNow() {
@@ -5598,10 +5915,27 @@ return (async function (__rt) {
     }
     let p = pageXY(ev);
     let h = SV.hit(lay, __rt.at(p, 0), __rt.at(p, 1));
+    if (!__rt.eq(h, null)) {
+      ev.preventDefault();
+    }
+    if ((!__rt.eq(frame, null) && !__rt.eq(doc, null))) {
+      let nid = SV.nodeAt(lay, __rt.at(p, 0), __rt.at(p, 1));
+      let sid = ((nid > 0) ? SV.svzOf(doc, nid) : "");
+      if ((sid !== "")) {
+        let boxClick = (!__rt.eq(h, null) && (((__rt.eq(h.kind, "input") || __rt.eq(h.kind, "select")) || __rt.eq(h.kind, "check"))));
+        if (boxClick) {
+          tellFrame(({"svz": "click", "id": sid, "x": __rt.at(p, 0), "y": (__rt.at(p, 1) - view.scrollTop)}));
+        } else {
+          let r = (await askFrame(({"svz": "click", "id": sid, "x": __rt.at(p, 0), "y": (__rt.at(p, 1) - view.scrollTop)})));
+          if (((!__rt.eq(r, null) && __rt.eq(r.prevented, true)) && (((__rt.eq(h, null) || __rt.eq(h.kind, "link")) || __rt.eq(h.kind, "button"))))) {
+            return;
+          }
+        }
+      }
+    }
     if (__rt.eq(h, null)) {
       return;
     }
-    ev.preventDefault();
     if (__rt.eq(h.kind, "link")) {
       (await follow(h.href));
     }
@@ -5646,13 +5980,44 @@ return (async function (__rt) {
     }
     if ((__rt.eq(ev.key, "Enter") && (!h.multi))) {
       ev.preventDefault();
-      SV.setValue(doc, h.id, overlay.value);
+      let id = typingId();
+      SV.setValue(doc, id, overlay.value);
       closeOverlays();
-      (await submit(h.id));
+      if ((!__rt.eq(frame, null) && !__rt.eq(h.sid, ""))) {
+        askFrame(({"svz": "key", "id": h.sid, "key": "Enter"}));
+        let r = (await askFrame(({"svz": "submit", "id": h.sid})));
+        if ((!__rt.eq(r, null) && __rt.eq(r.prevented, true))) {
+          return;
+        }
+      }
+      (await submit(typingId()));
     }
     if (__rt.eq(ev.key, "Escape")) {
       closeOverlays();
       relayout();
+    }
+  }
+  function typingId() {
+    let h = typing;
+    if (__rt.eq(h, null)) {
+      return 0;
+    }
+    if ((!__rt.eq(h.sid, null) && !__rt.eq(h.sid, ""))) {
+      let nid = SV.idBySvz(doc, h.sid);
+      if ((nid > 0)) {
+        return nid;
+      }
+    }
+    return h.id;
+  }
+  function onTypeInput() {
+    let h = typing;
+    if ((__rt.eq(h, null) || __rt.eq(overlay, null))) {
+      return;
+    }
+    SV.setValue(doc, typingId(), overlay.value);
+    if ((!__rt.eq(frame, null) && !__rt.eq(h.sid, ""))) {
+      tellFrame(({"svz": "input", "id": h.sid, "value": overlay.value}));
     }
   }
   function typeBox(h) {
@@ -5671,8 +6036,9 @@ return (async function (__rt) {
     overlay = box;
     el("sv-pageui").appendChild(box);
     box.focus();
-    typing = h;
-    box.addEventListener("input", () => { return SV.setValue(doc, h.id, box.value); });
+    typing = Object.assign(({}), h);
+    typing.sid = (!__rt.eq(frame, null) ? SV.svzOf(doc, h.id) : "");
+    box.addEventListener("input", onTypeInput);
     box.addEventListener("keydown", onTypeKey);
     box.addEventListener("blur", () => { if (__rt.eq(overlay, box)) {   closeOverlays();   relayout(); } });
   }
@@ -5702,7 +6068,8 @@ return (async function (__rt) {
       sel.showPicker();
     } catch (e) {
     }
-    sel.addEventListener("change", () => { SV.setValue(doc, h.id, sel.value); closeOverlays(); relayout(); });
+    let sid = (!__rt.eq(frame, null) ? SV.svzOf(doc, h.id) : "");
+    sel.addEventListener("change", () => { SV.setValue(doc, h.id, sel.value); if ((sid !== "")) {   tellFrame(({"svz": "input", "id": sid, "value": sel.value})); } closeOverlays(); relayout(); });
     sel.addEventListener("blur", () => { if (__rt.eq(overlay, sel)) {   closeOverlays(); } });
   }
   function onMove(ev) {
@@ -5790,7 +6157,7 @@ return (async function (__rt) {
     return page("Couldn't open", (((("<div class=msg><h1>Svizra couldn't open this page</h1><p>" + esc(why)) + "</p><p class=small>") + esc(u)) + "</p></div>"));
   }
   function aboutPage() {
-    return page("About Svizra", ((((((((("<p class=logo>Sviz<span>ra</span></p><p class=by>Version " + SV.version) + " · by Helvetic Software</p>") + "<div class=msg><h1>A web engine made by Stick Hubs</h1>") + "<p>Svizra reads each web page's HTML and CSS and draws it all by itself: the words, boxes, colours and pictures. It doesn't use Chromium to draw the page. The engine is written in <b>Helvetic Script</b>.</p>") + "<p>What it can do: text, links, headings, lists, tables, pictures, flex boxes and grids, colours, fonts and simple forms like search boxes.</p>") + "<p>Not yet: JavaScript, videos, and websites that aren't on Swiss's safe list.</p>") + "<p><a href=\"svizra:open?url=") + window.encodeURIComponent("https://github.com/stick-hubs/stick-hubs.github.io/tree/main/svizra/src")) + "\">See Svizra's Helvetic Script code</a></p></div>"));
+    return page("About Svizra", (((((((((("<p class=logo>Sviz<span>ra</span></p><p class=by>Version " + SV.version) + " · by Helvetic Software</p>") + "<div class=msg><h1>A web engine made by Stick Hubs</h1>") + "<p>Svizra reads each web page's HTML and CSS and draws it all by itself: the words, boxes, colours and pictures. It doesn't use Chromium to draw the page. The engine is written in <b>Helvetic Script</b>.</p>") + "<p>What it can do: text, links, headings, lists, tables, pictures, flex boxes and grids, colours, fonts, icons and forms like search boxes.</p>") + "<p><b>JavaScript:</b> a page's scripts run in a locked, invisible script box that can't reach Stick Hubs, your sign-in or other websites' scripts. Svizra passes on your clicks and typing, and draws whatever the scripts change. The JS button turns it off.</p>") + "<p>Not yet: videos, and websites that aren't on Swiss's safe list.</p>") + "<p><a href=\"svizra:open?url=") + window.encodeURIComponent("https://github.com/stick-hubs/stick-hubs.github.io/tree/main/svizra/src")) + "\">See Svizra's Helvetic Script code</a></p></div>"));
   }
   async function internal(u) {
     let ua = u;
@@ -5816,6 +6183,9 @@ return (async function (__rt) {
   async function onHome() {
     (await navigate(HOME, true, 0));
   }
+  window.addEventListener("message", onMessage);
+  el("sv-js").addEventListener("click", toggleJs);
+  showJs();
   el("sv-form").addEventListener("submit", onGo);
   el("sv-back").addEventListener("click", goBack);
   el("sv-fwd").addEventListener("click", goForward);

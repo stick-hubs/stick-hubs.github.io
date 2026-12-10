@@ -35,6 +35,9 @@
   .sv-type { position: absolute; z-index: 2; margin: 0; border: 2px solid #2f6fd8; border-radius: 4px; padding: 0 4px; background: #fff; color: #000; box-shadow: 0 0 0 3px rgba(47,111,216,.2); }
   #sv-status { position: absolute; left: 0; bottom: 0; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #f2f4f7; border: 1px solid #c5cdd8; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; padding: 3px 10px; font-size: 12px; color: #333; pointer-events: none; }
   #sv-note { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 3; max-width: min(560px, 92%); background: #fff8e1; border: 1px solid #e0c46c; border-radius: 10px; padding: 10px 16px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.15); cursor: pointer; }
+  .sv-js { width: auto; padding: 0 9px; border-radius: 17px; font: 800 12px system-ui, sans-serif; color: #6b7686; }
+  .sv-js.on { color: #fff; background: linear-gradient(#f3c24c, #d99a12); border-color: #a87508; }
+  .sv-box { position: fixed; left: -20000px; top: 0; border: 0; opacity: 0; pointer-events: none; }
   [hidden] { display: none !important; }
   @media (max-width: 560px) {
     .sv-logo span, #sv-home { display: none; }
@@ -58,6 +61,7 @@
   <button class="sv-btn" id="sv-home" type="button" title="Home" aria-label="Home">
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 10 4l6.5 5.5"/><path d="M5.5 8.5V16h9V8.5"/><path d="M8.5 16v-4h3v4"/></svg>
   </button>
+  <button class="sv-btn sv-js on" id="sv-js" type="button" aria-pressed="true" title="JavaScript is on">JS</button>
   <form class="sv-bar" id="sv-form" role="search">
     <label for="sv-addr" hidden>Web address or search</label>
     <input class="sv-addr" id="sv-addr" type="text" autocomplete="off" spellcheck="false" placeholder="Search with Swiss or type a web address">
@@ -76,6 +80,6 @@
 </main>
 <script>window.Run32 = window.Run32 || {};</script>
 <script src="../run32/runtime.js"></script>
-<script src="svizra.js?v=65c18833e1"></script>
+<script src="svizra.js?v=4b328023dd"></script>
 </body>
 </html>

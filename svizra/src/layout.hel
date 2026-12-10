@@ -406,12 +406,12 @@ fn layoutBlock(n: Node, x: num, y: num, cw: num, out: any[], forceW: num) -> num
     let mu = L.doc.resolve(st.mask)
     let mc: str = st.bg != "" ? st.bg : st.color
     if mu != "" {
-      bg = {k: "r", x: bx, y: by, w: 0, h: 0, c: "", mask: mu, mc: mc, rad: 0}
+      bg = {k: "r", x: bx, y: by, w: 0, h: 0, c: "", mask: mu, mc: mc, rad: 0, nid: n.id}
       out.push(bg)
       L.img(mu)
     }
   } else if (st.bg != "" or st.grad != null) and st.vis {
-    bg = {k: "r", x: bx, y: by, w: 0, h: 0, c: st.bg, g: st.grad, rad: orZero(px(st.r["border-radius"], st, w + hx))}
+    bg = {k: "r", x: bx, y: by, w: 0, h: 0, c: st.bg, g: st.grad, rad: orZero(px(st.r["border-radius"], st, w + hx)), nid: n.id}
     out.push(bg)
     if n == L.doc.body or n == L.doc.html { L.pageBg = bg }
   }
@@ -427,7 +427,7 @@ fn layoutBlock(n: Node, x: num, y: num, cw: num, out: any[], forceW: num) -> num
     }
   }
   if (b.bt + b.br + b.bb + b.bl) > 0 and st.vis {
-    bd = {k: "b", x: bx, y: by, w: 0, h: 0, bw: st.bw, bc: st.bc, bs: st.bstyle, rad: orZero(px(st.r["border-radius"], st, w + hx))}
+    bd = {k: "b", x: bx, y: by, w: 0, h: 0, bw: st.bw, bc: st.bc, bs: st.bstyle, rad: orZero(px(st.r["border-radius"], st, w + hx)), nid: n.id}
     out.push(bd)
   }
   let id = n.attr("id")
@@ -489,6 +489,7 @@ fn layoutBlock(n: Node, x: num, y: num, cw: num, out: any[], forceW: num) -> num
     bd.h = bh
   }
   if ln != "" { out.push({k: "h", kind: "link", x: bx, y: by, w: w + hx, h: bh, href: ln}) }
+  if L.boxes and n.attr("data-svz-id") != "" { out.push({k: "h", kind: "box", x: bx, y: by, w: w + hx, h: bh, nid: n.id}) }
   L.link = oldLink
   L.floats = oldFloats
   L.lastBg = bg
@@ -836,6 +837,7 @@ let WS_RE: any = RegExp("[ \\n\\t\\r\\f]+", "g")
 
 fn textPieces(n: Node, pieces: any[], link: str, ctx: any) {
   let st: any = n.st
+  ctx.nid = n.parent != null ? n.parent.id : 0
   if not st.vis {
     // hidden text still takes up room
   }
@@ -866,7 +868,7 @@ fn addWords(t: str, st: any, link: str, ctx: any, pieces: any[], nowrap: bool) {
   for i in 0..parts.length {
     if i > 0 {
       if not ctx.lastSpace {
-        pieces.push({k: "s", w: measure(st.font, " "), st: st, link: link, ib: ctx.ib, nb: nowrap, raise: ctx.raise})
+        pieces.push({k: "s", w: measure(st.font, " "), st: st, link: link, ib: ctx.ib, nb: nowrap, raise: ctx.raise, nid: ctx.nid ?? 0})
         ctx.lastSpace = true
       }
     }
@@ -879,7 +881,7 @@ fn addWords(t: str, st: any, link: str, ctx: any, pieces: any[], nowrap: bool) {
 }
 
 fn wordPiece(t: str, st: any, link: str, ctx: any) -> any {
-  let p: any = {k: "w", s: t, w: measure(st.font, t), st: st, link: link, ib: ctx.ib, raise: ctx.raise}
+  let p: any = {k: "w", s: t, w: measure(st.font, t), st: st, link: link, ib: ctx.ib, raise: ctx.raise, nid: ctx.nid ?? 0}
   if ctx.anchor != "" {
     p.anchor = ctx.anchor
     ctx.anchor = ""
@@ -950,7 +952,7 @@ fn placeLine(items0: any[], bst: any, x: num, y: num, w: num, out: any[]) -> num
     let j = i + 1
     while j < items.length {
       let q: any = items[j]
-      if (q.k != "w" and q.k != "s") or q.st != st or q.link != p.link or q.ib != p.ib or q.raise != p.raise { break }
+      if (q.k != "w" and q.k != "s") or q.st != st or q.link != p.link or q.ib != p.ib or q.raise != p.raise or q.nid != p.nid { break }
       if q.anchor != null and L.anchors[q.anchor] == null { L.anchors[q.anchor] = y }
       parts.push(q.k == "s" ? " " : q.s)
       rw += q.w
@@ -962,7 +964,7 @@ fn placeLine(items0: any[], bst: any, x: num, y: num, w: num, out: any[]) -> num
       out.push({k: "r", x: cx, y: base - ib.st.fs * 0.8 - ib.b.pt, w: rw, h: ib.st.fs + ib.b.pt + ib.b.pb, c: ib.bg, rad: orZero(px(ib.st.r["border-radius"], ib.st, 0))})
     }
     if st.vis and text.trim() != "" {
-      out.push({k: "t", x: cx, y: base - (p.raise ?? 0), top: y, h: lh, s: text, f: st.font, c: st.color, w: rw, fs: st.fs, ul: st.ul, lt: st.lt})
+      out.push({k: "t", x: cx, y: base - (p.raise ?? 0), top: y, h: lh, s: text, f: st.font, c: st.color, w: rw, fs: st.fs, ul: st.ul, lt: st.lt, nid: p.nid})
     }
     if p.link != "" { out.push({k: "h", kind: "link", x: cx, y: y, w: rw, h: lh, href: p.link}) }
     cx += rw
@@ -1209,9 +1211,9 @@ fn replaced(n: Node, cw: num, ops: any[]) -> num[] {
   if not st.vis { return [bw + b.ml + b.mr, bh + b.mt + b.mb] }
   if t == "img" {
     let u = imgUrl(n)
-    if w > 0 and h > 0 { ops.push({k: "i", x: cx, y: cy, w: w, h: h, u: u, alt: n.attr("alt"), fit: sv(st.r["object-fit"] ?? ""), rad: orZero(px(st.r["border-radius"], st, w))}) }
+    if w > 0 and h > 0 { ops.push({k: "i", x: cx, y: cy, w: w, h: h, u: u, alt: n.attr("alt"), fit: sv(st.r["object-fit"] ?? ""), rad: orZero(px(st.r["border-radius"], st, w)), nid: n.id}) }
   } else if t == "svg" {
-    if w > 0 and h > 0 { ops.push({k: "i", x: cx, y: cy, w: w, h: h, u: svgUrl(n), alt: ""}) }
+    if w > 0 and h > 0 { ops.push({k: "i", x: cx, y: cy, w: w, h: h, u: svgUrl(n), alt: "", nid: n.id}) }
   } else if t == "video" or t == "iframe" or t == "embed" or t == "object" {
     let src = L.doc.resolve(n.attr("src") != "" ? n.attr("src") : n.attr("data"))
     let poster = n.attr("poster")
@@ -1276,7 +1278,9 @@ fn formBox(n: Node, x: num, y: num, w: num, h: num, ops: any[]) {
     return
   }
   // a box to type in, or a list to pick from
-  let hasBorder = st.bw[0] + st.bw[1] + st.bw[2] + st.bw[3] > 0
+  // the page drew its own box (a border, even "border: 0", or appearance: none): don't add Svizra's plain one
+  let decls: any[] = n.decls ?? []
+  let hasBorder = st.bw[0] + st.bw[1] + st.bw[2] + st.bw[3] > 0 or decls.some((d: any) => sv(d[0]).startsWith("border") or sv(d[0]).endsWith("appearance"))
   // the page's own padding already makes room round the words; Svizra's plain box adds a little
   let pad: num = hasBorder ? 0 : 4
   if not hasBorder {
