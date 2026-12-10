@@ -5,6 +5,7 @@
 (function () {
   var PAGES = [
     ['Games', 'webstore/#/games', 'All the games in the Web Store. Play right in your browser.', 'games play hub arcade store'],
+    ['For You', 'foryou.html', 'Tools the Stick Hubs owner recommends, like OpenClaw and Claude.', 'for you recommended picks openclaw claude tools'],
     ['Battle Chess', 'battle-chess.html', 'A chess game with stickman armies.', 'chess board strategy'],
     ['Sort It!', 'sort-it.html', 'A relaxing puzzle game.', 'puzzle sort brain'],
     ['Stick Physics', 'physics.html', 'A physics playground: balls, boxes, planks and stickmen, pins and motors.', 'physics science sandbox'],
