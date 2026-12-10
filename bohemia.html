@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bohemia 1.0 · Stick Hubs</title>
-<meta name="description" content="Chat with Bohemia 1.0, the Stick Hubs AI. It knows all about Stick Hubs and has a Normal and a Serious mode.">
+<title>Bohemia 1.1 · Stick Hubs</title>
+<meta name="description" content="Chat with Bohemia 1.1, the Stick Hubs AI. It knows all about Stick Hubs and has Normal, Serious and Coder modes.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 :root { --gold: #ffcf3f; --ember: #e2603c; --text: #f4ecdf; --muted: #b9ab9a; --earth: #17110f; --panel: #241c26; --panel2: #1e1714;
@@ -115,8 +115,8 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 <link rel="canonical" href="https://stick-hubs.github.io/bohemia.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stick Hubs">
-<meta property="og:title" content="Bohemia 1.0 · Stick Hubs">
-<meta property="og:description" content="Chat with Bohemia 1.0, the Stick Hubs AI.">
+<meta property="og:title" content="Bohemia 1.1 · Stick Hubs">
+<meta property="og:description" content="Chat with Bohemia 1.1, the Stick Hubs AI.">
 <meta property="og:url" content="https://stick-hubs.github.io/bohemia.html">
 <meta property="og:image" content="https://stick-hubs.github.io/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -168,6 +168,7 @@ html[data-theme="dark"] .bo-head { background: none; }
 .bo-head small::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fb35a; }
 .bo-mode { margin-left: auto; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #e3efff; color: var(--bo-blue); }
 .bo-mode.serious { background: #2d3748; color: #fff; }
+.bo-mode.coder { background: #12351f; color: #7dff9d; font-family: Consolas, "Courier New", monospace; }
 .bo-btn { border: 1px solid #7fa6d6; border-radius: 6px; padding: 6px 12px; cursor: pointer; color: #13345c; font: 700 13px "Segoe UI", system-ui, sans-serif;
   background: linear-gradient(180deg, #ffffff 0%, #e3efff 48%, #cfe2fb 52%, #e9f3ff 100%); }
 .bo-btn:hover { border-color: #3c7fcf; }
@@ -207,7 +208,7 @@ html[data-theme="dark"] .bo-send textarea { background: #0f1520; color: #e8eef7;
   <div class="bo-win">
     <div class="bo-head">
       <img src="bohemia-logo.svg" alt="">
-      <div><b>Bohemia 1.0</b><small id="bo-status">Online</small></div>
+      <div><b>Bohemia 1.1</b><small id="bo-status">Online</small></div>
       <span class="bo-mode" id="bo-mode">Normal mode</span>
       <button class="bo-btn" type="button" id="bo-new" title="Start a new chat">New chat</button>
     </div>
@@ -239,14 +240,17 @@ html[data-theme="dark"] .bo-send textarea { background: #0f1520; color: #e8eef7;
     }).join('');
   }
   function mode() {
-    var serious = false;
+    var m0 = 'normal';
     msgs.forEach(function (m) {
       if (m.role !== 'user') return;
       var t = m.content.toLowerCase();
-      if (/\b(be serious|serious mode|stop joking|serious answer)\b/.test(t)) serious = true;
-      if (/\b(back to normal|normal mode|you can relax|be fun again)\b/.test(t)) serious = false;
+      if (/\b(be serious|serious mode|stop joking|serious answer)\b/.test(t)) m0 = 'serious';
+      if (/\b(be a coder|coder mode|code mode)\b/.test(t)) m0 = 'coder';
+      if (/\b(be normal|back to normal|normal mode|you can relax|be fun again)\b/.test(t)) m0 = 'normal';
     });
-    var el = $('bo-mode'); el.textContent = serious ? 'Serious mode' : 'Normal mode'; el.classList.toggle('serious', serious);
+    var el = $('bo-mode');
+    el.textContent = m0 === 'serious' ? 'Serious mode' : m0 === 'coder' ? 'Coder mode' : 'Normal mode';
+    el.classList.toggle('serious', m0 === 'serious'); el.classList.toggle('coder', m0 === 'coder');
   }
   function row(role, html) {
     var r = document.createElement('div'); r.className = 'bo-row ' + role;
@@ -258,9 +262,9 @@ html[data-theme="dark"] .bo-send textarea { background: #0f1520; color: #e8eef7;
     var box = $('bo-msgs'); box.textContent = '';
     if (!msgs.length) {
       var h = document.createElement('div'); h.className = 'bo-hello';
-      h.innerHTML = '<img src="bohemia-logo.svg" alt=""><h2>Hey! I\'m Bohemia.</h2><p>The Stick Hubs AI. Ask me anything, or try one of these:</p>';
+      h.innerHTML = '<img src="bohemia-logo.svg" alt=""><h2>Hello buddy, nice to meet you!</h2><p>I\'m Bohemia 1.1, the Stick Hubs AI. Ask me anything, or try one of these:</p>';
       var chips = document.createElement('div'); chips.className = 'bo-chips';
-      ['What is Behemoth?', 'Teach me Helvetic Script', 'Give me a game idea', 'be serious'].forEach(function (c) {
+      ['What is Behemoth?', 'Give me a game idea', 'be serious', 'be a coder'].forEach(function (c) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'bo-chip'; b.textContent = c;
         b.addEventListener('click', function () { send(c); }); chips.appendChild(b);
       });

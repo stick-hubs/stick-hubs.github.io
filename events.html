@@ -204,19 +204,26 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
     <img src="bohemia-logo.svg" alt="Bohemia logo" width="120" height="120">
     <div>
       <span class="ev-badge">New</span>
-      <h3>Bohemia 1.0 is here!!!</h3>
-      <p>Bohemia is the Stick Hubs AI that runs on your own computer, with no internet and no account. It talks like a friendly person, knows all about Stick Hubs, and has a Serious mode. Say "be serious" to turn it on and "back to normal" to chat again.</p>
-      <a class="ev-go" href="bohemia.html">Chat with Bohemia</a> <a class="ev-go" href="bohemia/Modelfile" download="Modelfile">Download the Modelfile</a>
+      <h3>Bohemia 1.1 is here!!!</h3>
+      <p>Bohemia, the Stick Hubs AI, got a new brain (Qwen3) and a third mode. Say "be normal", "be serious" or "be a coder". In Coder mode Bohemia writes full code in Helvetic Script, HTML, CSS, JavaScript and Python and explains it step by step. It runs on your own computer, with no internet and no account.</p>
+      <a class="ev-go" href="bohemia.html">Chat with Bohemia</a> <a class="ev-go" href="bohemia/Modelfile-1.1" download="Modelfile-1.1">Download Bohemia 1.1</a> <a class="ev-go" href="bohemia/Modelfile-1.1-mini" download="Modelfile-1.1-mini">Download 1.1 mini</a>
       <p class="ev-date">10 December 2026</p>
     </div>
   </article>
-  <h3 style="margin-top:22px">How to get Bohemia</h3>
+  <h3 style="margin-top:22px">The three modes</h3>
+  <ul class="ev-list">
+    <li><i data-w7="user" data-size="28"></i><span><b>Normal mode</b>Say "be normal". Bohemia says "Hello buddy, nice to meet you!" and chats like a friend.</span></li>
+    <li><i data-w7="book" data-size="28"></i><span><b>Serious mode</b>Say "be serious" for calm, clear answers with no jokes.</span></li>
+    <li><i data-w7="palette" data-size="28"></i><span><b>Coder mode</b>Say "be a coder" for working code and simple explanations.</span></li>
+  </ul>
+  <h3 style="margin-top:22px">How to get Bohemia 1.1</h3>
   <ul class="ev-list">
     <li><i data-w7="bag" data-size="28"></i><span><b>1. Install Ollama</b>Get it free from ollama.com (ask a grown-up first).</span></li>
-    <li><i data-w7="globe" data-size="28"></i><span><b>2. Get Bohemia's brain</b>Open PowerShell and type <code>ollama pull gemma4:e2b</code></span></li>
-    <li><i data-w7="folder" data-size="28"></i><span><b>3. Make Bohemia</b>Download the Modelfile above, go to that folder and type <code>ollama create bohemia:1.0 -f Modelfile</code></span></li>
-    <li><i data-w7="news" data-size="28"></i><span><b>4. Chat!</b>Type <code>ollama run bohemia:1.0</code> and say hi. Type <code>/bye</code> to stop.</span></li>
-    <li><i data-w7="warning" data-size="28"></i><span><b>Tip for 8 GB computers</b>Close Chrome and games first. Bohemia needs free memory to start.</span></li>
+    <li><i data-w7="globe" data-size="28"></i><span><b>2. Get Bohemia's brain</b>Open PowerShell and type <code>ollama pull qwen3:4b</code> (for the mini version: <code>ollama pull qwen3:1.7b</code>)</span></li>
+    <li><i data-w7="folder" data-size="28"></i><span><b>3. Make Bohemia</b>Download the Modelfile above, go to that folder and type <code>ollama create bohemia:1.1 -f Modelfile-1.1</code></span></li>
+    <li><i data-w7="news" data-size="28"></i><span><b>4. Chat!</b>Type <code>ollama run bohemia:1.1</code> and say hi. Type <code>/bye</code> to stop.</span></li>
+    <li><i data-w7="warning" data-size="28"></i><span><b>Tip for 8 GB computers</b>Close Chrome and games first. If it still runs out of memory, use the 1.1 mini version.</span></li>
+    <li><i data-w7="star" data-size="28"></i><span><b>Still want 1.0?</b><a href="bohemia/Modelfile" download="Modelfile">Download Bohemia 1.0</a> (uses <code>gemma4:e2b</code>).</span></li>
   </ul>
   <h3 style="margin-top:22px">Support and ideas</h3>
   <ul class="ev-list">
