@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silesia · Make your own Shorts · Stick Hubs</title>
+<meta name="description" content="Silesia is the free Stick Hubs video maker. Make vertical Shorts with big captions, glass windows and music, right in your browser. Nothing is uploaded.">
+<link rel="icon" href="silesia/logo.svg" type="image/svg+xml">
+<link rel="canonical" href="https://stick-hubs.github.io/silesia.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stick Hubs">
+<meta property="og:title" content="Silesia · Make your own Shorts">
+<meta property="og:description" content="The free Stick Hubs video maker. Make vertical Shorts right in your browser.">
+<meta property="og:url" content="https://stick-hubs.github.io/silesia.html">
+<meta property="og:image" content="https://stick-hubs.github.io/og-image.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;900&display=swap">
+<style>
+* { box-sizing: border-box; }
+html { min-height: 100%; background: #1560b3; }
+body { margin: 0; min-height: 100vh; font: 14px/1.45 "Segoe UI", Inter, Tahoma, system-ui, sans-serif; color: #1e1e1e; padding: 14px;
+  background: radial-gradient(ellipse 60% 45% at 72% 18%, rgba(160,225,255,.8), rgba(160,225,255,0) 70%), radial-gradient(ellipse 55% 50% at 18% 85%, rgba(40,150,230,.7), rgba(40,150,230,0) 70%),
+    linear-gradient(118deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.14) 44%, rgba(255,255,255,0) 52%), linear-gradient(160deg, #0a3f7f 0%, #1a6fc4 42%, #3d9fe4 66%, #0c55a3 100%); background-attachment: fixed; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.win { position: relative; max-width: 1400px; margin: 0 auto; padding: 0 8px 8px; border-radius: 9px; background: linear-gradient(to bottom, rgba(255,255,255,.62), rgba(214,234,252,.42) 34px, rgba(185,215,245,.38));
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,20,60,.55), 0 14px 44px rgba(0,10,40,.55), inset 0 1px 0 rgba(255,255,255,.9); }
+.tb { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 2px 0 4px; }
+.tb img { width: 20px; height: 20px; }
+.tb .tt { flex: 1; font-size: 13px; color: #000; text-shadow: 0 0 9px #fff, 0 0 4px #fff, 0 0 2px #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb a.home { font-size: 12px; color: #0d3d79; text-shadow: 0 0 6px #fff; text-decoration: none; padding: 2px 8px; border-radius: 3px; }
+.tb a.home:hover { background: rgba(255,255,255,.5); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; margin-bottom: 6px; border: 1px solid #a9bcd3; border-radius: 3px; background: linear-gradient(#fdfeff, #e8f0f9 50%, #dbe7f4 50%, #e3edf8); }
+.toolbar .sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border-radius: 3px; border: 1px solid #707070; font: inherit; font-size: 13px; color: #000; cursor: pointer;
+  background: linear-gradient(#f2f2f2, #ebebeb 50%, #dddddd 50%, #cfcfcf); box-shadow: inset 0 0 0 1px rgba(255,255,255,.75); white-space: nowrap; }
+.btn:hover { border-color: #3c7fb1; background: linear-gradient(#eaf6fd, #d9f0fc 50%, #bee6fd 50%, #a7d9f5); }
+.btn:active { border-color: #2c628b; background: linear-gradient(#e5f4fc, #c4e5f6 50%, #98d1ef 50%, #68b3db); }
+.btn:disabled { color: #8a8a8a; border-color: #adb2b5; background: #f4f4f4; cursor: default; }
+.btn.blue { color: #fff; border-color: #0d3d79; text-shadow: 0 1px 1px rgba(0,30,80,.6); background: linear-gradient(#7cc3f7, #3d97e3 48%, #1468c6 50%, #2b84d8 85%, #5ab0ec); box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 0 6px rgba(80,170,255,.55); font-weight: 600; }
+.btn.blue:hover { background: linear-gradient(#9bd4fb, #57aef0 48%, #2380dc 50%, #3c98ea 85%, #74c4f6); }
+.btn.small { height: 26px; padding: 0 10px; font-size: 12px; }
+.btn svg { flex: none; }
+.main { display: grid; grid-template-columns: 270px minmax(0, 1fr) 340px; gap: 8px; }
+.panel { background: #fff; border: 1px solid #7d93b0; border-radius: 3px; display: flex; flex-direction: column; min-height: 0; }
+.panel h2 { margin: 0; padding: 7px 10px; font: 600 13px "Segoe UI", Inter, sans-serif; color: #1e3287; border-bottom: 1px solid #d5dfe5; background: linear-gradient(#ffffff, #eef3f9); display: flex; align-items: center; gap: 6px; }
+.panel .body { padding: 10px; overflow: auto; }
+.scenes { list-style: none; margin: 0; padding: 4px; overflow: auto; max-height: calc(100vh - 300px); min-height: 200px; }
+.scenes li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid transparent; border-radius: 3px; cursor: pointer; }
+.scenes li:hover { background: linear-gradient(#f2f8fd, #e4effc); border-color: #b8d6fb; }
+.scenes li.on { background: linear-gradient(#dcebfc, #c1dcfc); border-color: #7da2ce; }
+.scenes .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; background: linear-gradient(#6aaae8, #1f68bb); flex: none; }
+.scenes .t { flex: 1; min-width: 0; } .scenes .t b { display: block; font-size: 13px; } .scenes .t small { display: block; color: #5a6b80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scenes .d { color: #5a6b80; font-size: 12px; }
+.sbtns { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-top: 1px solid #d5dfe5; position: relative; }
+.addmenu { position: absolute; left: 6px; bottom: 40px; z-index: 5; min-width: 180px; padding: 4px; border: 1px solid #6f8db3; border-radius: 4px; background: linear-gradient(#fdfeff, #edf3fa); box-shadow: 0 6px 18px rgba(10,40,90,.3); display: grid; }
+.addmenu button { text-align: left; border: 1px solid transparent; background: none; padding: 6px 10px; border-radius: 3px; font: inherit; cursor: pointer; }
+.addmenu button:hover { background: linear-gradient(#f2f8fd, #dcecfc); border-color: #7da2ce; }
+.count { padding: 4px 10px 8px; color: #5a6b80; font-size: 12px; }
+.stage { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 12px; background: #20262f; background: radial-gradient(circle at 50% 30%, #2d3644, #161a21); }
+.phone { position: relative; height: min(calc(100vh - 230px), 760px); min-height: 420px; aspect-ratio: 9 / 16; border-radius: 22px; padding: 8px; background: #0b0d10; box-shadow: 0 0 0 2px #3a4250, 0 18px 40px rgba(0,0,0,.6); }
+.phone canvas { display: block; width: 100%; height: 100%; border-radius: 15px; background: #0a3f7f; }
+.controls { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; margin-top: 10px; }
+.controls input[type=range] { flex: 1; accent-color: #3d97e3; }
+.controls .time { color: #dfe8f3; font: 12px Consolas, monospace; min-width: 104px; text-align: right; }
+.field { display: block; margin-bottom: 10px; }
+.field > span { display: block; font-weight: 600; font-size: 12.5px; margin-bottom: 3px; color: #1e3287; }
+.in { width: 100%; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid; border-color: #abadb3 #dbdfe6 #e3e9ef #e2e3ea; border-radius: 2px; background: #fff; }
+.in:hover { border-color: #5794bf #b7d5ea #c7e2f1 #c5daed; }
+.in:focus { outline: none; border-color: #3d7bad #a4c9e3 #b7d9ed #b5cfe7; box-shadow: 0 0 0 2px rgba(120,180,240,.35); }
+textarea.in { resize: vertical; }
+.dur { display: flex; align-items: center; gap: 8px; } .dur input { flex: 1; accent-color: #3d97e3; } .dv { min-width: 44px; font-weight: 600; }
+.pics { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pics button { width: 52px; height: 52px; padding: 4px; border: 1px solid #c3d1e2; border-radius: 4px; background: #fff; cursor: pointer; }
+.pics button img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pics button:hover { border-color: #7da2ce; background: #f2f8fd; } .pics button.on { border: 2px solid #1468c6; background: #e6f1fd; }
+.tip { font-size: 12px; color: #33475e; background: linear-gradient(#f7fbff, #eaf3fc); border: 1px solid #b9d2ec; border-radius: 3px; padding: 7px 9px; margin-top: 6px; }
+.msg { min-height: 20px; font-size: 13px; color: #1f6b2a; padding: 0 4px; font-weight: 600; } .msg.err { color: #c4210b; }
+.saved { color: #5a6b80; font-size: 12px; }
+.sep { border: 0; border-top: 1px solid #d5dfe5; margin: 12px 0; }
+.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,15,40,.45); display: grid; place-items: center; padding: 16px; }
+.dialog { width: min(520px, 100%); }
+.dialog .pane { background: #fff; border: 1px solid #7d93b0; border-radius: 3px; padding: 18px; }
+.dialog h3 { margin: 0 0 8px; font: 400 22px "Segoe UI", Inter, sans-serif; color: #003399; }
+.prog { height: 18px; border: 1px solid #8c8c8c; border-radius: 3px; background: linear-gradient(#f3f3f3, #e0e0e0); overflow: hidden; margin: 10px 0 6px; }
+.prog i { display: block; height: 100%; width: 0; background: linear-gradient(#a8f07a, #4cc22a 50%, #33a312 50%, #5fd23a); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); transition: width .15s; }
+.dialog video { display: block; height: 340px; max-height: 50vh; margin: 8px auto; border-radius: 10px; background: #000; aspect-ratio: 9 / 16; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px; }
+@media (max-width: 1100px) {
+  .main { grid-template-columns: 1fr 1fr; }
+  .stage { grid-column: 1 / -1; order: -1; }
+  .phone { height: min(70vh, 680px); }
+  .scenes { max-height: 360px; }
+}
+@media (max-width: 640px) { body { padding: 6px; } .main { grid-template-columns: 1fr; } .phone { height: auto; width: min(100%, 380px); min-height: 0; } .toolbar .sp { display: none; } }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="tb"><img src="silesia/logo.svg" alt=""><span class="tt" id="sl-title-text">Silesia</span><a class="home" href="index.html">Stick Hubs</a><a class="home" href="foryou.html">For You</a></div>
+  <div class="toolbar" role="toolbar" aria-label="Silesia">
+    <button class="btn" id="sl-new" type="button">New</button>
+    <button class="btn" id="sl-example" type="button">Example</button>
+    <label class="btn" for="sl-open">Open<input type="file" id="sl-open" class="vh" accept=".silesia,application/json"></label>
+    <button class="btn" id="sl-save" type="button">Save</button>
+    <span class="saved" id="sl-saved"></span>
+    <span class="sp"></span>
+    <button class="btn blue" id="sl-make" type="button"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 5h12v14H3zM15 10l6-4v12l-6-4z" fill="#fff"/></svg>Make video</button>
+  </div>
+  <div class="msg" id="sl-msg" aria-live="polite"></div>
+  <div class="main">
+    <section class="panel" aria-label="Scenes">
+      <h2>Scenes</h2>
+      <ul class="scenes" id="sl-scenes"></ul>
+      <div class="count" id="sl-count"></div>
+      <div class="sbtns">
+        <button class="btn small blue" id="sl-add" type="button">+ Add scene</button>
+        <button class="btn small" id="sl-up" type="button" title="Move up" aria-label="Move up">&#9650;</button>
+        <button class="btn small" id="sl-down" type="button" title="Move down" aria-label="Move down">&#9660;</button>
+        <button class="btn small" id="sl-dup" type="button">Copy</button>
+        <button class="btn small" id="sl-del" type="button">Delete</button>
+        <div class="addmenu" id="sl-addmenu" hidden></div>
+      </div>
+    </section>
+    <section class="panel stage" aria-label="Preview">
+      <div class="phone"><canvas id="sl-canvas" width="1080" height="1920" aria-label="Video preview"></canvas></div>
+      <div class="controls">
+        <button class="btn blue" id="sl-play" type="button"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg> Play</button>
+        <input type="range" id="sl-seek" min="0" max="10" step="0.01" value="0" aria-label="Time">
+        <span class="time" id="sl-time">0:00.0</span>
+      </div>
+    </section>
+    <section class="panel" aria-label="Settings">
+      <h2>This scene</h2>
+      <div class="body">
+        <div id="sl-fields"></div>
+        <p class="tip">Put <b>*stars*</b> around words to make them <b>highlighted</b>, like <b>*Google Drive*</b>. Keep it short: people read fast!</p>
+        <hr class="sep">
+        <label class="field"><span>Video name</span><input class="in" id="sl-name" maxlength="60"></label>
+        <label class="field"><span>Style</span><select class="in" id="sl-theme"></select></label>
+        <label class="field"><span>Music</span><select class="in" id="sl-music"></select><input type="file" id="sl-myfile" class="vh" accept="audio/*"></label>
+        <label class="field"><span>Music volume</span><input type="range" id="sl-vol" min="0" max="1" step="0.05" style="width:100%;accent-color:#3d97e3"></label>
+        <p class="tip">The music in Silesia was made for Stick Hubs, so you can use it in your videos for free. Silesia makes your video on this device: nothing is uploaded.</p>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="overlay" id="sl-export" hidden>
+  <div class="win dialog" role="dialog" aria-modal="true" aria-labelledby="sl-ex-h">
+    <div class="tb"><img src="silesia/logo.svg" alt=""><span class="tt">Make video</span></div>
+    <div class="pane">
+      <div id="sl-ex-work">
+        <h3 id="sl-ex-h">Making your video...</h3>
+        <div class="prog"><i id="sl-ex-bar"></i></div>
+        <p id="sl-ex-text" style="margin:0;color:#4d5a6a"></p>
+        <div class="row"><button class="btn" id="sl-ex-cancel" type="button">Cancel</button></div>
+      </div>
+      <div id="sl-ex-done" hidden>
+        <h3>Your video is ready!</h3>
+        <p id="sl-ex-info" style="margin:0;color:#4d5a6a"></p>
+        <video id="sl-ex-video" controls playsinline></video>
+        <p class="tip">Before you post it online, ask a parent or guardian. YouTube, TikTok and Instagram are for 13 and up.</p>
+        <div class="row"><button class="btn" id="sl-ex-close" type="button">Close</button><button class="btn blue" id="sl-ex-dl" type="button">Download</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="silesia/mp4-muxer.min.js"></script>
+<script src="silesia/app.js"></script>
+</body>
+</html>

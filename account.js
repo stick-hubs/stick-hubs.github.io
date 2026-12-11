@@ -385,6 +385,7 @@
     menu.innerHTML =
       item('https://cicd-cloud.bitbucket.io/', 'https://cicd-cloud.bitbucket.io/logo.svg', 'Ci/Cd cloud', 'Free cloud storage for your files', true) +
       item('https://skyclouds.bitbucket.io/', 'https://skyclouds.bitbucket.io/favicon.svg', 'Skycloud mail', 'Email for your Stick Hubs account', true) +
+      item('silesia.html', 'silesia/logo.svg', 'Silesia', 'Make your own Shorts') +
       '<hr>' + item('foryou.html', 'favicon.svg', 'Everything in For You', 'GitFlare, Bohemia, Swiss and more');
     wrap.appendChild(btn); document.body.appendChild(menu);
     var plain = document.querySelector('.sm-nav a.sm-link:not([aria-current])');
