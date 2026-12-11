@@ -307,7 +307,7 @@ document.addEventListener('DOMContentLoaded', function () {
     drawTabs();
     $('sz-more').hidden = true;
     if (st.tab === 'boards') return boards();
-    if ((st.tab === 'mine') && !SH.session()) { $('sz-area').innerHTML = ''; $('sz-msg').innerHTML = 'Sign in to see your posts. <a href="#" onclick="SH.signIn();return false">Sign in with GitHub</a>'; return; }
+    if ((st.tab === 'mine') && !SH.session()) { $('sz-area').innerHTML = ''; $('sz-msg').innerHTML = 'Sign in to see your posts. <a href="#" onclick="SH.signIn();return false">Sign in</a>'; return; }
     if (!more) { st.before = 0; $('sz-area').innerHTML = '<div class="sz-wall" id="sz-wall"></div>'; $('sz-msg').textContent = 'Loading…'; }
     var me = SH.cached && SH.cached();
     var q = '/sz/feed?before=' + (st.before || '') + (st.tab === 'mine' && me ? '&login=' + encodeURIComponent(me.login) : '') + (st.tab === 'user' ? '&login=' + encodeURIComponent(st.user) : '') +
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }).catch(function (err) { $('sz-msg').textContent = err.message || 'Schwätzli isn’t answering. Try again in a minute.'; });
   }
   function boards() {
-    if (!SH.session()) { $('sz-area').innerHTML = ''; $('sz-msg').innerHTML = 'Sign in to make boards. <a href="#" onclick="SH.signIn();return false">Sign in with GitHub</a>'; return; }
+    if (!SH.session()) { $('sz-area').innerHTML = ''; $('sz-msg').innerHTML = 'Sign in to make boards. <a href="#" onclick="SH.signIn();return false">Sign in</a>'; return; }
     $('sz-msg').textContent = 'Loading…';
     api('/sz/boards').then(function (r) {
       myBoards = r.boards;

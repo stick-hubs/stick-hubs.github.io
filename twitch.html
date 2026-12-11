@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', function () {
     play(s.login, s.title, s.name);
   });
   function start() {
-    if (!SH.session()) { gate('lock', 'Sign in to watch Twitch', 'Twitch on Stick Hubs needs your Stick Hubs account, so we know you\u2019re 13 or older.', '<button class="tw-btn" type="button" onclick="SH.signIn()">Sign in with GitHub</button>'); return; }
+    if (!SH.session()) { gate('lock', 'Sign in to watch Twitch', 'Twitch on Stick Hubs needs your Stick Hubs account, so we know you\u2019re 13 or older.', '<button class="tw-btn" type="button" onclick="SH.signIn()">Sign in</button>'); return; }
     var a = SH.age();
     if (!a) { gate('clock', 'Checking your account…', 'One moment.'); return; }
     if (!a.set) { gate('user', 'Tell Stick Hubs your age first', 'Twitch is for people 13 and older.', '<button class="tw-btn" type="button" onclick="SH.askAge()">Set my age</button>'); SH.askAge(); return; }

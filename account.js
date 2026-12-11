@@ -113,7 +113,7 @@
       chip.style.setProperty('--acc', profile.accent || '#2a6ab8');
     } else {
       chip.appendChild(document.createTextNode('Sign in'));
-      chip.title = 'Sign in with GitHub';
+      chip.title = 'Sign in with your Skyclouds email or GitHub';
     }
     chip.hidden = false;
     // a gear button next to it opens Settings (Appearance) when signed in
