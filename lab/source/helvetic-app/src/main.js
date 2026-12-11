@@ -13,7 +13,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 
-const VERSION = '1.0.0';
+const VERSION = '2.0.0';
 const EMBED = global.__HELVETIC_EMBED; // filled in by build.js: { run32, runtime, editor, examples, icon }
 
 // ------------------------------------------------------------------ language
@@ -59,8 +59,13 @@ function runFile(file) {
     if (!rl) rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
     rl.question(q && !/\s$/.test(q) ? q + ' ' : (q || ''), (a) => { rl.close(); rl = null; ok(a); });
   });
+  // /color and /cls (Helvetic Script 2) use the colours of the Windows terminal
+  const ANSI = { white: 97, black: 90, red: 91, green: 92, blue: 94, yellow: 93, cyan: 96, magenta: 95, gray: 37, orange: 33, pink: 95, purple: 35 };
+  let colour = null;
   const r = Run32.run(src, {
-    print: (s) => say(s),
+    print: (s) => say(colour ? '\x1b[' + colour + 'm' + s + '\x1b[0m' : s),
+    cls: () => process.stdout.write('\x1b[2J\x1b[3J\x1b[H'),
+    color: (c) => { colour = ANSI[c] || null; },
     ask,
     onError: (e) => { failed = true; sayErr(path.basename(file) + (e.line ? ', line ' + e.line : '') + ': ' + e.message); }
   });

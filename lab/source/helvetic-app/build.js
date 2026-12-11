@@ -49,7 +49,7 @@ vi.setStringValues(L, {
   FileDescription: 'Helvetic Script', ProductName: 'Helvetic Script', CompanyName: 'Helvetic Software',
   OriginalFilename: 'helvetic.exe', InternalName: 'helvetic', LegalCopyright: '(c) 2026 Helvetic Software. Built on Node.js (MIT licence).'
 });
-vi.setFileVersion(1, 0, 0, 0, 1033); vi.setProductVersion(1, 0, 0, 0, 1033);
+vi.setFileVersion(2, 0, 0, 0, 1033); vi.setProductVersion(2, 0, 0, 0, 1033);
 vi.outputToResourceEntries(res.entries);
 res.outputResource(exeObj);
 fs.writeFileSync(out, Buffer.from(exeObj.generate()));

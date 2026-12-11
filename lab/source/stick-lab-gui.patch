@@ -434,7 +434,7 @@ index 444e77c..5748f01 100644
 +    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
 +}
 diff --git a/src/components/menu-bar/menu-bar.jsx b/src/components/menu-bar/menu-bar.jsx
-index 6caddb5..57de650 100644
+index 6caddb5..5c25f7b 100644
 --- a/src/components/menu-bar/menu-bar.jsx
 +++ b/src/components/menu-bar/menu-bar.jsx
 @@ -23,6 +23,7 @@ import {MenuItem, MenuSection} from '../menu/menu.jsx';
@@ -455,7 +455,15 @@ index 6caddb5..57de650 100644
      openLoginMenu,
      closeLoginMenu,
      loginMenuOpen,
-@@ -96,6 +100,11 @@ import editIcon from './icon--edit.svg';
+@@ -87,6 +91,7 @@ import styles from './menu-bar.css';
+ 
+ import helpIcon from '../../lib/assets/icon--tutorials.svg';
+ import mystuffIcon from './icon--mystuff.png';
++import hanoverIcon from '../sl-duo/hanover-icon.png';
+ import profileIcon from './icon--profile.png';
+ import remixIcon from './icon--remix.svg';
+ import dropdownCaret from './dropdown-caret.svg';
+@@ -96,6 +101,11 @@ import editIcon from './icon--edit.svg';
  import addonsIcon from './addons.svg';
  import errorIcon from './tw-error.svg';
  import advancedIcon from './tw-advanced.svg';
@@ -467,7 +475,7 @@ index 6caddb5..57de650 100644
  
  import ninetiesLogo from './nineties_logo.svg';
  import catLogo from './cat_logo.svg';
-@@ -211,6 +220,14 @@ MenuItemLink.propTypes = {
+@@ -211,6 +221,14 @@ MenuItemLink.propTypes = {
  class MenuBar extends React.Component {
      constructor (props) {
          super(props);
@@ -482,7 +490,7 @@ index 6caddb5..57de650 100644
          bindAll(this, [
              'handleClickSeeInside',
              'handleClickNew',
-@@ -492,6 +509,52 @@ class MenuBar extends React.Component {
+@@ -492,6 +510,59 @@ class MenuBar extends React.Component {
              >
                  <div className={styles.mainMenu}>
                      <div className={styles.fileGroup}>
@@ -503,11 +511,18 @@ index 6caddb5..57de650 100644
 +                        </a>
 +                        <button
 +                            className={classNames(styles.menuBarItem, styles.hoverable, styles.duoButton)}
-+                            title="BluePixel Duo: your AI coding helper"
++                            title="Hanover Coder: your AI coding helper"
 +                            onClick={toggleDuo}
 +                        >
-+                            <span className={styles.duoSpark}>{'\u2726'}</span>
-+                            <span>{'Duo'}</span>
++                            <img
++                                alt=""
++                                draggable={false}
++                                height={18}
++                                src={hanoverIcon}
++                                style={{verticalAlign: 'middle', marginRight: 4, borderRadius: 4}}
++                                width={18}
++                            />
++                            <span>{'Hanover Coder'}</span>
 +                        </button>
 +                        <button
 +                            className={classNames(styles.menuBarItem, styles.hoverable, styles.duoButton, styles.publishButton)}
@@ -535,7 +550,7 @@ index 6caddb5..57de650 100644
                          {this.props.errors.length > 0 && <div>
                              <MenuLabel
                                  open={this.props.errorsMenuOpen}
-@@ -841,6 +904,48 @@ class MenuBar extends React.Component {
+@@ -841,6 +912,48 @@ class MenuBar extends React.Component {
                                  </MenuSection>
                              </MenuBarMenu>
                          </MenuLabel>
@@ -584,7 +599,7 @@ index 6caddb5..57de650 100644
                          {this.props.isTotallyNormal && (
                              <MenuLabel
                                  open={this.props.modeMenuOpen}
-@@ -1015,7 +1120,7 @@ class MenuBar extends React.Component {
+@@ -1015,7 +1128,7 @@ class MenuBar extends React.Component {
                      <div className={styles.menuBarItem}>
                          <a
                              className={styles.feedbackLink}
@@ -593,7 +608,7 @@ index 6caddb5..57de650 100644
                              rel="noopener noreferrer"
                              target="_blank"
                          >
-@@ -1133,6 +1238,9 @@ MenuBar.propTypes = {
+@@ -1133,6 +1246,9 @@ MenuBar.propTypes = {
      onRequestCloseAbout: PropTypes.func,
      onRequestCloseAccount: PropTypes.func,
      onRequestCloseEdit: PropTypes.func,
@@ -603,7 +618,7 @@ index 6caddb5..57de650 100644
      onRequestCloseFile: PropTypes.func,
      onRequestCloseLogin: PropTypes.func,
      onRequestCloseMode: PropTypes.func,
-@@ -1172,6 +1280,7 @@ const mapStateToProps = (state, ownProps) => {
+@@ -1172,6 +1288,7 @@ const mapStateToProps = (state, ownProps) => {
          currentLocale: state.locales.locale,
          fileMenuOpen: fileMenuOpen(state),
          editMenuOpen: editMenuOpen(state),
@@ -611,7 +626,7 @@ index 6caddb5..57de650 100644
          errors: state.scratchGui.tw.compileErrors,
          errorsMenuOpen: errorsMenuOpen(state),
          isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
-@@ -1206,6 +1315,8 @@ const mapDispatchToProps = dispatch => ({
+@@ -1206,6 +1323,8 @@ const mapDispatchToProps = dispatch => ({
      onRequestCloseFile: () => dispatch(closeFileMenu()),
      onClickEdit: () => dispatch(openEditMenu()),
      onRequestCloseEdit: () => dispatch(closeEditMenu()),
@@ -3004,23 +3019,39 @@ index 0000000..0fff8a3
 +.message { color: #1b4f8f; }
 diff --git a/src/components/sl-duo/duo-panel.jsx b/src/components/sl-duo/duo-panel.jsx
 new file mode 100644
-index 0000000..71b6e57
+index 0000000..9a9d68d
 --- /dev/null
 +++ b/src/components/sl-duo/duo-panel.jsx
-@@ -0,0 +1,583 @@
+@@ -0,0 +1,619 @@
 +import React from 'react';
 +import PropTypes from 'prop-types';
 +import {connect} from 'react-redux';
 +import classNames from 'classnames';
 +import {isDuoOpen, setDuoOpen, onDuoChange} from './duo-store';
 +import {loadSettings, saveSettings, loadConfig, duoServerOn, sendToDuo} from '../../lib/sl-duo/duo-client';
++import hanoverIcon from './hanover-icon.png';
 +import {getWorkspace} from '../../lib/sl-workspace-registry';
 +import {workspaceToText} from '../../lib/sl-text-code/printer';
 +import {applyText, commandList} from '../../lib/sl-text-code/apply';
 +import {buildGame} from '../../lib/sl-duo/game-builder';
 +import styles from './duo.css';
++import {getHsVersion} from '../../lib/sl-language';
++import {Run32Bridge} from '../../lib/sl-run32/index';
 +
-+const WELCOME = 'Hi! I\'m **BluePixel Duo**. I can explain your scripts, find and fix bugs, write scripts, ' +
++// What Hanover Coder needs to know to help with Helvetic Script code
++const HS_GUIDE = {
++    1: 'Helvetic Script 1 (like a typed JavaScript, no semicolons): let score = 0, fn add(a: int, b: int) -> int { return a + b }, ' +
++        'on start { self.say("Hi", 2) }, on frame { if key("right") { self.x += 5 } }, on key("space") { self.jump(12) }, ' +
++        'text with values: "Score: {score}", lists [1, 2, 3].filter(n => n > 1), for i in 1..=5 { }, divide with /.',
++    2: 'Helvetic Script 2: the same as version 1, but / means "inside": self/x += 5, self/say("Hi", 2), list/length, ' +
++        '[1, 2, 3]/filter(n => n > 1), pet?/name. Divide with div (10 div 2, x div= 2), never with /. ' +
++        'A line that starts with / is a command: /print "Hi", score   /cls   /wait 2   /color yellow. ' +
++        'Modules: use /std/math (math/round, math/sqrt…), /std/random, /std/text, /std/time. ' +
++        'Example: on start { self/say("Hello!", 2) }  on frame { if key("right") { self/x += 5 } }. ' +
++        'Never write self.x or a.b in Helvetic Script 2: always self/x and a/b. To carry a long line on, end it with /.'
++};
++
++const WELCOME = 'Hi! I\'m **Hanover Coder**. I can explain your scripts, find and fix bugs, write scripts, ' +
 +    'and even build a whole small game. Use the buttons below, or just ask!';
 +
 +const ACTIONS = [
@@ -3028,7 +3059,7 @@ index 0000000..71b6e57
 +        prompt: 'Explain what the scripts of the sprite I\'m editing do, step by step, in simple words.'},
 +    {kind: 'fix', label: 'Fix bugs', title: 'Find bugs in this sprite\'s scripts and fix them',
 +        prompt: 'Find the bugs in the scripts of the sprite I\'m editing and fix them.'},
-+    {kind: 'build', label: 'Build a game', title: 'Describe a game and Duo makes the sprites and scripts', prompt: null}
++    {kind: 'build', label: 'Build a game', title: 'Describe a game and Hanover Coder makes the sprites and scripts', prompt: null}
 +];
 +
 +const BUILD_PREFIX = 'Build a game: ';
@@ -3192,7 +3223,7 @@ index 0000000..71b6e57
 +    }
 +    buildSystem (kind) {
 +        const lines = [
-+            'You are BluePixel Duo, the friendly coding helper inside BluePixel, a block coding app by Cloud Software, the company behind Stick Hubs, ' +
++            'You are Hanover Coder, the friendly coding helper inside BluePixel, a block coding app by Cloud Software, the company behind Stick Hubs, ' +
 +            '(based on Scratch 3 and TurboWarp). Many users are kids and beginners: use simple words, be encouraging, ' +
 +            'keep answers short (a few sentences or a short list), and keep everything suitable for children.',
 +            'BluePixel has Block coding and Text coding (a switch under the block categories), a Script tab, a Costumes ' +
@@ -3234,6 +3265,19 @@ index 0000000..71b6e57
 +                } catch (e) {
 +                    // ignore
 +                }
++            }
++        }
++        // Helvetic Script, the text language of BluePixel 2.0
++        const hs = getHsVersion();
++        lines.push('', `BluePixel 2.0 sprites are usually coded in Helvetic Script, the Stick Hubs language, in the Code area. This project uses Helvetic Script ${hs}. ` +
++            'When the user asks about their Helvetic Script code, answer with Helvetic Script in a ```helvetic code block (not a ```stick block), so they can copy it into the Code area.',
++        HS_GUIDE[hs]);
++        if (target && (this.state.settings.seeCode || kind === 'explain' || kind === 'fix') && kind !== 'build') {
++            try {
++                const c = Run32Bridge.getCode(target);
++                if (c.lang === 'run32' && c.code.trim()) lines.push('', `The Helvetic Script code of this sprite:\n\`\`\`helvetic\n${c.code.trim().slice(0, 6000)}\n\`\`\``);
++            } catch (e) {
++                // ignore
 +            }
 +        }
 +        if (kind === 'fix') lines.push('', FIX_RULES);
@@ -3306,7 +3350,7 @@ index 0000000..71b6e57
 +            });
 +            this.setState(s => ({applied: {...s.applied, [id]: true}, error: null}));
 +        } catch (e) {
-+            this.setState({error: `That code didn't fit: ${e.message}. Ask Duo to fix it.`});
++            this.setState({error: `That code didn't fit: ${e.message}. Ask Hanover Coder to fix it.`});
 +        }
 +    }
 +    handleReplaceCode (code, id) {
@@ -3316,7 +3360,7 @@ index 0000000..71b6e57
 +            return;
 +        }
 +        // eslint-disable-next-line no-alert
-+        if (!window.confirm('Replace all the scripts of this sprite with Duo\'s fixed scripts?')) return;
++        if (!window.confirm('Replace all the scripts of this sprite with Hanover Coder\'s fixed scripts?')) return;
 +        try {
 +            applyText(`${code}\n`, {
 +                ScratchBlocks: ws.ScratchBlocks,
@@ -3326,7 +3370,7 @@ index 0000000..71b6e57
 +            });
 +            this.setState(s => ({applied: {...s.applied, [`${id}r`]: true}, error: null}));
 +        } catch (e) {
-+            this.setState({error: `That code didn't fit: ${e.message}. Ask Duo to fix it.`});
++            this.setState({error: `That code didn't fit: ${e.message}. Ask Hanover Coder to fix it.`});
 +        }
 +    }
 +    async handleBuild (parts, id) {
@@ -3417,15 +3461,22 @@ index 0000000..71b6e57
 +        const {messages, input, busy, error, remaining, showSettings, settings, serverReady} = this.state;
 +        return (
 +            <div
-+                aria-label="BluePixel Duo"
++                aria-label="Hanover Coder"
 +                className={styles.panel}
 +                role="dialog"
 +            >
 +                <div className={styles.header}>
-+                    <span className={styles.logo}>{'✦'}</span>
++                    <img
++                        alt=""
++                        draggable={false}
++                        height={28}
++                        src={hanoverIcon}
++                        style={{borderRadius: 7, flex: '0 0 auto', marginRight: 2}}
++                        width={28}
++                    />
 +                    <span className={styles.titles}>
-+                        <span className={styles.title}>{'BluePixel Duo'}</span>
-+                        <span className={styles.subtitle}>{'Claude Opus 5.5'}</span>
++                        <span className={styles.title}>{'Hanover Coder'}</span>
++                        <span className={styles.subtitle}>{settings.mode === 'server' ? 'Llama 3.3 · free' : 'Claude Opus 5.5'}</span>
 +                    </span>
 +                    <button
 +                        className={styles.headerButton}
@@ -3434,7 +3485,7 @@ index 0000000..71b6e57
 +                    >{'New'}</button>
 +                    <button
 +                        className={classNames(styles.headerButton, {[styles.headerButtonActive]: showSettings})}
-+                        title="Duo settings"
++                        title="Hanover Coder settings"
 +                        onClick={this.toggleSettings}
 +                    >{'⚙'}</button>
 +                    <button
@@ -3445,7 +3496,7 @@ index 0000000..71b6e57
 +                </div>
 +                {showSettings ? (
 +                    <div className={styles.settings}>
-+                        <div className={styles.settingsTitle}>{'How Duo connects'}</div>
++                        <div className={styles.settingsTitle}>{'How Hanover Coder connects'}</div>
 +                        <label className={styles.radio}>
 +                            <input
 +                                checked={settings.mode === 'server'}
@@ -3455,7 +3506,7 @@ index 0000000..71b6e57
 +                            />
 +                            <span>
 +                                <b>{'Stick Hubs server'}</b>
-+                                {serverReady === false ? ' (not switched on yet)' : ' · free daily messages'}
++                                {serverReady === false ? ' (not switched on yet)' : ' · free, powered by Llama 3.3'}
 +                            </span>
 +                        </label>
 +                        <label className={styles.radio}>
@@ -3492,7 +3543,7 @@ index 0000000..71b6e57
 +                                type="checkbox"
 +                                onChange={e => this.updateSetting('seeCode', e.target.checked)} // eslint-disable-line react/jsx-no-bind
 +                            />
-+                            <span>{'Let Duo see the scripts of the sprite I\'m editing'}</span>
++                            <span>{'Let Hanover Coder see the scripts of the sprite I\'m editing'}</span>
 +                        </label>
 +                        <div className={styles.note}>
 +                            {'Keys and passes are saved only in this browser on this device.'}
@@ -3547,7 +3598,7 @@ index 0000000..71b6e57
 +                <div className={styles.composer}>
 +                    <textarea
 +                        className={styles.input}
-+                        placeholder="Ask Duo anything about your project..."
++                        placeholder="Ask Hanover Coder anything about your project..."
 +                        ref={this.inputRef}
 +                        rows={2}
 +                        value={input}
@@ -3571,7 +3622,7 @@ index 0000000..71b6e57
 +                    {settings.mode === 'key' ? 'Using your own API key' :
 +                        remaining === 'unlimited' ? 'Owner device: unlimited messages' :
 +                            remaining !== null ? `${remaining} free message${remaining === '1' ? '' : 's'} left today` :
-+                                'Duo can make mistakes. Check its code before you use it.'}
++                                'Hanover Coder can make mistakes. Check its code before you use it.'}
 +                </div>
 +            </div>
 +        );
@@ -4015,6 +4066,156 @@ index 0000000..59c94c5
 +    flex: 1;
 +    white-space: nowrap;
 +}
+diff --git a/src/components/sl-duo/hanover-icon.png b/src/components/sl-duo/hanover-icon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..aae5b2120efbfd8b998a9fcf64518c77455e2d03
+GIT binary patch
+literal 7294
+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
+Y1^DV&E+F1@?f?J)07*qoM6N<$f}VQj8~^|S
+
+literal 0
+HcmV?d00001
+
 diff --git a/src/components/sl-level/level-editor.jsx b/src/components/sl-level/level-editor.jsx
 new file mode 100644
 index 0000000..035ae49
@@ -8870,7 +9071,7 @@ index 0000000..64d13cb
 +};
 diff --git a/src/lib/sl-duo/duo-client.js b/src/lib/sl-duo/duo-client.js
 new file mode 100644
-index 0000000..7fd4ec0
+index 0000000..cf6f9bd
 --- /dev/null
 +++ b/src/lib/sl-duo/duo-client.js
 @@ -0,0 +1,131 @@
@@ -8961,7 +9162,7 @@ index 0000000..7fd4ec0
 + */
 +const sendToDuo = async ({system, messages, settings, onText, signal}) => {
 +    if (settings.mode === 'key') {
-+        if (!settings.apiKey) throw new Error('Add your Anthropic API key in Duo settings first.');
++        if (!settings.apiKey) throw new Error('Add your Anthropic API key in Hanover Coder settings first.');
 +        const response = await fetch('https://api.anthropic.com/v1/messages', {
 +            method: 'POST',
 +            signal,
@@ -8978,7 +9179,7 @@ index 0000000..7fd4ec0
 +    }
 +    const config = await loadConfig();
 +    if (!duoServerOn(config)) {
-+        throw new Error('Duo uses your own Anthropic API key. Click the gear above, choose \"My own Anthropic API key\" and paste your key.');
++        throw new Error('Hanover Coder uses your own Anthropic API key. Click the gear above, choose \"My own Anthropic API key\" and paste your key.');
 +    }
 +    const headers = {'content-type': 'application/json'};
 +    if (settings.ownerPass) headers['x-duo-owner'] = settings.ownerPass;
@@ -9007,7 +9208,7 @@ index 0000000..7fd4ec0
 +};
 diff --git a/src/lib/sl-duo/game-builder.js b/src/lib/sl-duo/game-builder.js
 new file mode 100644
-index 0000000..a682e9d
+index 0000000..6adb2fe
 --- /dev/null
 +++ b/src/lib/sl-duo/game-builder.js
 @@ -0,0 +1,141 @@
@@ -9071,7 +9272,7 @@ index 0000000..a682e9d
 +const buildGame = async (parts, {vm, getToolbox}) => {
 +    const sections = parts.map(p => ({attrs: parseAttrs(p.info), code: p.text}))
 +        .filter(s => s.attrs.sprite);
-+    if (!sections.length) throw new Error('Duo\'s answer has no sprites to build.');
++    if (!sections.length) throw new Error('Hanover Coder\'s answer has no sprites to build.');
 +    const stage = vm.runtime.getTargetForStage();
 +
 +    // Variables and lists are made for all sprites, so every sprite and the Stage share them.

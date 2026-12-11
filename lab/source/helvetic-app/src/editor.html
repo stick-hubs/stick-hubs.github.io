@@ -70,6 +70,7 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
   <button id="bStop" class="stop" title="Stop (Esc)" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
   <select id="bEx" title="Example programs"><option value="">Examples...</option></select>
   <div class="spacer"></div>
+  <button id="bUpgrade" class="gold" hidden title="Change this code to Helvetic Script 2">Upgrade to Helvetic Script 2</button>
   <span class="file" id="fileName"><b>Untitled</b></span>
   <button id="bInstall" class="gold" hidden title="Add Helvetic Script to this computer">Install</button>
   <button id="bHelp" title="Help (F1)">Help</button>
@@ -86,7 +87,8 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
 
 <dialog id="dHelp">
   <h2>Helvetic Script</h2>
-  <p>Write your program, then press <b>Run</b> (F5 or Ctrl+Enter). <code>print()</code> shows text below, and <code>ask("Your name?")</code> waits for an answer. Mistakes are found before your code runs: the line number turns red.</p>
+  <p>Write your program, then press <b>Run</b> (F5 or Ctrl+Enter). <code>/print "Hi"</code> shows text below, <code>/cls</code> clears it, <code>/color yellow</code> colours it, and <code>ask("Your name?")</code> waits for an answer. Mistakes are found before your code runs: the line number turns red.</p>
+  <p><b>Helvetic Script 2</b> files start with <code>#helvetic 2</code>: <code>/</code> means inside (<code>player/x</code>) and <code>div</code> divides. Files without it are Helvetic Script 1: press <b>Upgrade to Helvetic Script 2</b> to change them for you.</p>
   <p><b>From the Command Prompt</b>, like Python:<br><code>helvetic game.hel</code> runs a program<br><code>helvetic check game.hel</code> looks for mistakes<br><code>helvetic edit game.hel</code> opens it here</p>
   <p>Games with sprites are made in <b>BluePixel</b> on Stick Hubs. This app is for plain programs.</p>
   <p>Learn the language: <code>stick-hubs.github.io/helvetic-docs.html</code></p>
@@ -115,8 +117,9 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
   };
 
   // ------------------------------------------------ console
-  function line(text, cls) {
-    var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; con.appendChild(d); con.scrollTop = con.scrollHeight; return d;
+  var COLORS = { white: '#ffffff', black: '#9aa0a6', red: '#ff6b6b', green: '#5fd35f', blue: '#6ea8ff', yellow: '#ffd84a', cyan: '#4fe0f0', magenta: '#ff6bff', gray: '#a0a4ab', orange: '#ffa24a', pink: '#ff8fc8', purple: '#b98cff' };
+  function line(text, cls, color) {
+    var d = document.createElement('div'); if (cls) d.className = cls; if (color && COLORS[color]) d.style.color = COLORS[color]; d.textContent = text; con.appendChild(d); con.scrollTop = con.scrollHeight; return d;
   }
   function lineLink(prefix, ln, msg, cls) {
     var d = document.createElement('div'); d.className = cls;
@@ -186,6 +189,8 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
       var e0 = res.errors[0];
       $('check').innerHTML = '<span class="no">' + ne + ' mistake' + (ne > 1 ? 's' : '') + '</span> · Line ' + e0.line + ': ' + esc(e0.message);
     } else $('check').innerHTML = '<span class="ok">No mistakes</span>' + (nw ? ' · ' + nw + ' warning' + (nw > 1 ? 's' : '') : '');
+    $('check').innerHTML = 'Helvetic Script ' + (res.version || 1) + ' · ' + $('check').innerHTML;
+    $('bUpgrade').hidden = (res.version || 1) !== 1 || !code.value.trim() || /^\s*#helvetic/.test(code.value);
     return res;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -226,9 +231,11 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
     }
     var me = { rt: null };
     running = me; setRunning(true);
-    var t0 = Date.now(), failed = false;
+    var t0 = Date.now(), failed = false, colour = null;
     var r = Run32.run(code.value, {
-      print: function (s) { if (running === me) line(s); },
+      print: function (s) { if (running === me) line(s, null, colour); },
+      cls: function () { if (running === me) con.textContent = ''; },
+      color: function (c) { colour = c === 'default' ? null : c; },
       ask: function (q) { return running === me ? ask(q) : Promise.resolve(''); },
       onError: function (e) { if (running !== me) return; failed = true; lineLink('', e.line, e.message, 'err'); }
     });
@@ -282,7 +289,12 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
       doc.path = r.path; doc.name = r.name; doc.saved = body.text; title(); line('Saved ' + r.path, 'sys'); return true;
     }).catch(function (e) { msg('Can\'t save', e.message); return false; });
   }
-  $('bNew').onclick = function () { if (okToLeave()) setDoc({}, ''); };
+  $('bNew').onclick = function () { if (okToLeave()) setDoc({}, '#helvetic 2\n'); };
+  $('bUpgrade').onclick = function () {
+    var u = Run32.upgrade(code.value, { header: true });
+    if (!u.ok) { msg('Can\'t upgrade yet', 'Fix the mistakes first: ' + (u.errors && u.errors[0] ? u.errors[0].message : '')); return; }
+    code.value = u.code; changed(); check(); line('Upgraded to Helvetic Script 2: ' + u.changes + ' change' + (u.changes === 1 ? '' : 's') + '. Save to keep it.', 'sys');
+  };
   $('bOpen').onclick = openFile;
   $('bSave').onclick = function () { saveFile(false); };
   $('bSaveAs').onclick = function () { saveFile(true); };
@@ -294,7 +306,7 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
   EX.forEach(function (x, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = x.name; $('bEx').appendChild(o); });
   $('bEx').onchange = function () {
     var x = EX[+this.value]; this.value = '';
-    if (x && okToLeave()) setDoc({ name: x.name + '.hel' }, x.code);
+    if (x && okToLeave()) setDoc({ name: x.name + '.hel' }, Run32.upgrade(x.code, { header: true }).code);
   };
 
   // ------------------------------------------------ install and help
@@ -336,7 +348,7 @@ dialog input { width: 100%; font: 14px var(--mono); padding: 6px 8px; color: var
     info = s;
     $('bInstall').hidden = !s.windows || s.installed;
     if (s.file) setDoc(s.file, s.file.text);
-    else setDoc({ name: 'Hello.hel' }, EX[0] ? EX[0].code : 'print("Hello!")\n');
+    else setDoc({ name: 'Hello.hel' }, EX[0] ? Run32.upgrade(EX[0].code, { header: true }).code : '#helvetic 2\n/print "Hello!"\n');
     code.focus();
   }).catch(function () { setDoc({}, 'print("Hello!")\n'); });
 })();
