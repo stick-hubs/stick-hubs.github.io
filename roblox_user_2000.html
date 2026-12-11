@@ -51,9 +51,9 @@ p { margin: 0; color: var(--muted); }
 
 <main class="card">
   <span class="who">Roblox_User_2000 · akami</span>
-  <h1>Taking you to <span>Stick Legions</span></h1>
+  <h1>Taking you to <span>Stick Hubs</span></h1>
   <p id="msg">Opening the game site in <span id="count">3</span>…</p>
-  <a class="go" id="go" href="index.html">Go to Stick Legions</a>
+  <a class="go" id="go" href="index.html">Go to Stick Hubs</a>
   <p>If nothing happens, tap the button.</p>
 </main>
 
@@ -65,7 +65,7 @@ const t = setInterval(() => {
   n -= 1;
   if (n > 0) { el.textContent = n; return; }
   clearInterval(t);
-  document.getElementById('msg').textContent = 'Opening Stick Legions…';
+  document.getElementById('msg').textContent = 'Opening Stick Hubs…';
   window.location.href = url;
 }, 1000);
 </script>

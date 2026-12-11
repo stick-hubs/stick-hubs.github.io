@@ -1,27 +1,19 @@
 {
  "games": [
   {
-   "id": "stick-legions-2",
-   "title": "Stick Legions II: Age of Wars",
-   "about": "Build an army and destroy the enemy statue. Upgrades, armour, abilities, factions and four campaigns.",
-   "cover": "hero2.jpg",
-   "file": "versions/Stick_Legions_II_V2.6.sl2",
-   "version": "2.6"
+   "id": "stick-physics",
+   "title": "Stick Physics",
+   "about": "A ragdoll sandbox: drop in stickmen, crates, melons, swords, cannons and TNT, then drag, throw, slice and blow things up.",
+   "cover": "games/physics.jpg",
+   "file": "games/Stick_Physics.sl2",
+   "version": "2.0"
   },
   {
-   "id": "league-of-nations",
-   "title": "League of Nations",
-   "about": "Lead a nation in Europe in 1918. Beat a nation and draw its new border, but its allies can say NO.",
-   "cover": "games/league.jpg",
-   "file": "versions/League_of_Nations_V1.0.sl2",
-   "version": "1.0"
-  },
-  {
-   "id": "hollow-manor",
-   "title": "Hollow Manor",
-   "about": "A spooky (not too scary) point and click mystery. Find Pumpkin the cat and help Lily the ghost.",
-   "cover": "games/hollow.jpg",
-   "file": "versions/Hollow_Manor_V1.0.sl2",
+   "id": "age-of-war",
+   "title": "Age of War Mobile",
+   "about": "Train units through the Stone Age, Medieval and Modern ages, and call down a meteor.",
+   "cover": "games/ageofwar.jpg",
+   "file": "games/Age_of_War_Mobile.sl2",
    "version": "1.0"
   }
  ]
