@@ -17,7 +17,7 @@
   };
   var MUSIC = { none: 'No music', aero: 'Aero Beat (happy)', chill: 'Chill (calm)', hype: 'Hype (fast)', mine: 'My own music' };
   var PICS = {
-    'cicd': ['Ci/Cd cloud', 'silesia/pic-cicd.svg'], 'skycloud': ['Skycloud mail', 'silesia/pic-skycloud.svg'], 'silesia': ['Silesia', 'silesia/logo.svg'],
+    'cicd': ['Ci/Cd cloud', 'silesia/pic-cicd.svg'], 'skycloud': ['Skycloud mail', 'silesia/pic-skycloud.svg'], 'silesia': ['Silesia', 'silesia/logo.png'],
     'stickhubs': ['Stick Hubs', 'favicon.svg'], 'bohemia': ['Bohemia', 'bohemia-logo.svg'], 'helvetic': ['Helvetic Script', 'helvetic-logo.svg'], 'behemoth': ['Behemoth', 'behemoth-icon.svg']
   };
   // field list per scene type: [key, label, kind, placeholder]
@@ -60,6 +60,7 @@
     entry.img.onerror = function () { entry.ready = true; entry.failed = true; };
     if (ref.indexOf('preset:') === 0) {
       var p = PICS[ref.slice(7)]; if (!p) return null;
+      if (!/\.svg$/.test(p[1])) { entry.img.onload = done; entry.img.src = p[1]; return null; }
       // give SVGs a real size so every browser draws them sharp and the right shape
       fetch(p[1]).then(function (r) { return r.text(); }).then(function (svg) {
         var vb = /viewBox="([\d.\s-]+)"/.exec(svg), w = 512, h = 512;
