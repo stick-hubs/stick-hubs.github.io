@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitFlare Bot · Stick Hubs</title>
+<meta name="description" content="Helvetic Script code checked by GitFlare Bot. Press Run to try it.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="helvetic-logo.png">
+<style>
+html { min-height: 100%; background: #1560b3; }
+body { margin: 0; font: 14px/1.5 "Segoe UI", "Segoe UI Web", Tahoma, system-ui, Arial, sans-serif; color: #1e1e1e; min-height: 100vh; padding: 28px 14px 40px; box-sizing: border-box;
+  background:
+    radial-gradient(ellipse 60% 45% at 72% 18%, rgba(160,225,255,.85), rgba(160,225,255,0) 70%),
+    radial-gradient(ellipse 55% 50% at 18% 85%, rgba(40,150,230,.75), rgba(40,150,230,0) 70%),
+    linear-gradient(118deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.16) 44%, rgba(255,255,255,0) 52%),
+    linear-gradient(160deg, #0a3f7f 0%, #1a6fc4 42%, #3d9fe4 66%, #0c55a3 100%);
+  background-attachment: fixed; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.win { position: relative; width: min(1040px, 100%); margin: 0 auto; padding: 0 8px 8px; border-radius: 9px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.62), rgba(214,234,252,.42) 34px, rgba(185,215,245,.38));
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,.75);
+  box-shadow: 0 0 0 1px rgba(0,20,60,.55), 0 14px 44px rgba(0,10,40,.55), inset 0 1px 0 rgba(255,255,255,.9); }
+.tb { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 2px 0 4px; }
+.tb .tt { flex: 1; font-size: 13px; color: #000; text-shadow: 0 0 9px #fff, 0 0 4px #fff, 0 0 2px #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb a { font-size: 12px; color: #003399; text-shadow: 0 0 6px #fff; }
+.pane { background: #fff; border: 1px solid rgba(0,30,80,.45); border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.6); }
+.head { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-bottom: 1px solid #d5dfe9;
+  background: linear-gradient(to bottom, #fafcff, #e9f1fa); }
+.head h1 { margin: 0; font-size: 22px; font-weight: 400; color: #1e3287; }
+.head p { margin: 2px 0 0; color: #555; font-size: 13px; overflow-wrap: anywhere; }
+.badge { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 8px; border-radius: 3px; font-size: 13px; color: #14532d; white-space: nowrap;
+  background: linear-gradient(to bottom, #f3fbf3, #d6efd6); border: 1px solid #7bb87b; box-shadow: inset 0 1px 0 #fff; }
+.body { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 460px; }
+.files { border-right: 1px solid #d5dfe9; background: linear-gradient(to right, #f4f8fc, #eaf1f8); padding: 8px 6px; }
+.files h2 { font-size: 12px; font-weight: 400; color: #1e3287; margin: 4px 8px 6px; }
+.fi { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; padding: 5px 8px; border: 1px solid transparent; border-radius: 3px; background: none; cursor: pointer; font: inherit; color: inherit; overflow: hidden; }
+.fi span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi:hover { background: linear-gradient(to bottom, #f2f8fe, #dcebfc); border-color: #b8d6fb; }
+.fi.on { background: linear-gradient(to bottom, #dcebfc, #c1dcfc); border-color: #7da2ce; }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #d5dfe9; background: linear-gradient(to bottom, #fdfeff, #eef4fa); flex-wrap: wrap; }
+.bar b { font-weight: 600; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; padding: 4px 14px; border-radius: 3px; cursor: pointer; color: #111;
+  border: 1px solid #707070; background: linear-gradient(to bottom, #f2f2f2 0%, #ebebeb 45%, #dddddd 50%, #cfcfcf 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
+.btn:hover { border-color: #3c7fb1; background: linear-gradient(to bottom, #eaf6fd 0%, #d9f0fc 45%, #bee6fd 50%, #a7d9f5 100%); }
+.btn.go { border-color: #2c628b; color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.3); background: linear-gradient(to bottom, #6cb3f0, #3d8fd8 48%, #2a78c4 50%, #3a8ad0); }
+.btn.go:hover { background: linear-gradient(to bottom, #8bc6f6, #55a3e6 48%, #3889d6 50%, #4b9be0); }
+.btn:disabled { opacity: .5; cursor: default; }
+pre.code { margin: 0; padding: 10px 0; font: 13px/1.55 Consolas, "Courier New", monospace; overflow: auto; max-height: 340px; counter-reset: ln; flex: none; }
+pre.code .l { display: block; padding-right: 12px; white-space: pre; }
+pre.code .l::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 38px; margin-right: 12px; text-align: right; color: #9aa7b4; border-right: 1px solid #e3e9ef; padding-right: 8px; }
+.k { color: #0000c8; } .s { color: #a31515; } .c { color: #3d8b3d; font-style: italic; } .n { color: #098658; } .f { color: #795e26; } .p { color: #af00db; font-weight: 600; }
+.out { flex: 1; min-height: 170px; display: flex; flex-direction: column; border-top: 1px solid #b9c7d6; background: #0c0c0c; color: #ccc; }
+.out .oh { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; color: #ddd; background: linear-gradient(to bottom, #3a3a3a, #222); }
+.out .ol { flex: 1; padding: 8px 12px; font: 13px/1.5 Consolas, "Courier New", monospace; overflow: auto; max-height: 300px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.out .ol .e { color: #ff7b72; } .out .ol .dim { color: #888; }
+.ask { display: flex; gap: 6px; padding: 6px 10px; background: #1b1b1b; }
+.ask input { flex: 1; font: 13px Consolas, monospace; padding: 4px 8px; border: 1px solid #555; background: #000; color: #fff; border-radius: 2px; }
+.msg { padding: 60px 20px; text-align: center; color: #444; }
+.msg h2 { font-weight: 400; color: #1e3287; margin: 10px 0 6px; }
+.foot { text-align: center; color: rgba(255,255,255,.85); font-size: 12px; margin-top: 14px; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.foot a { color: #fff; }
+@media (max-width: 760px) { .body { grid-template-columns: 1fr; } .files { border-right: 0; border-bottom: 1px solid #d5dfe9; } .head { flex-wrap: wrap; } .badge { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="tb"><i data-w7="tools" data-size="18"></i><span class="tt" id="tt">GitFlare Bot</span><a href="index.html">Stick Hubs</a></div>
+  <div class="pane">
+    <div id="loading" class="msg"><i data-w7="refresh" data-size="40"></i><h2>Loading...</h2></div>
+    <div id="gone" class="msg" hidden><i data-w7="warning" data-size="48"></i><h2 id="gone-t">This page isn't published</h2><p id="gone-m">The person who made it may have taken it down.</p></div>
+    <div id="page" hidden>
+      <div class="head">
+        <img src="helvetic-logo.svg" alt="" width="48" height="48">
+        <div style="min-width:0"><h1 id="repo"></h1><p id="info"></p></div>
+        <span class="badge"><i data-w7="check" data-size="20"></i><span id="badge">Checked by GitFlare Bot</span></span>
+      </div>
+      <div class="body">
+        <nav class="files" aria-label="Files"><h2>Helvetic Script files</h2><div id="files"></div></nav>
+        <div class="main">
+          <div class="bar"><b id="fname"></b><button class="btn go" id="run" type="button"><i data-w7="play" data-size="16"></i>Run</button><button class="btn" id="stop" type="button" disabled>Stop</button></div>
+          <pre class="code" id="code"></pre>
+          <div class="out">
+            <div class="oh">Output</div>
+            <div class="ol" id="ol"><span class="dim">Press Run to start the program.</span></div>
+            <form class="ask" id="ask" hidden><input id="ans" autocomplete="off" aria-label="Your answer"><button class="btn" type="submit">OK</button></form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="foot">Checked and published with <a href="https://stick-hubs.github.io/webstore/#/app/gitflare">GitFlare</a> · Made with <a href="helvetic-docs.html">Helvetic Script</a></p>
+<script src="w7icons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SERVER = 'https://stick-hubs-server.stickmanx2015.workers.dev';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function icons() { if (window.W7 && W7.paint) W7.paint(document); }
+  var KW = {}; ('let const fn return if else while for in break continue match class extends self super true false null and or not on every after extern use as is try catch throw await div').split(' ').forEach(function (w) { KW[w] = 1; });
+  function color(text) {
+    var out = '', i = 0, n = text.length, start = true, m;
+    var w = function (c, t) { return t.split('\n').map(function (p) { return p ? '<span class="' + c + '">' + esc(p) + '</span>' : ''; }).join('\n'); };
+    while (i < n) {
+      var ch = text[i], rest = text.slice(i, i + 300);
+      if (ch === '\n') { out += '\n'; i++; start = true; continue; }
+      if (ch === ' ' || ch === '\t' || ch === '\r') { out += ch; i++; continue; }
+      if (start && (m = /^#helvetic\s+\d+/.exec(rest))) { out += w('p', m[0]); i += m[0].length; start = false; continue; }
+      if (ch === '/' && text[i + 1] === '/') { m = /^\/\/[^\n]*/.exec(rest); out += w('c', m[0]); i += m[0].length; continue; }
+      if (ch === '/' && text[i + 1] === '*') { var e = text.indexOf('*/', i + 2); e = e < 0 ? n : e + 2; out += w('c', text.slice(i, e)); i = e; continue; }
+      if (ch === '"' || ch === "'") { var j = i + 1; while (j < n && text[j] !== ch && text[j] !== '\n') { if (text[j] === '\\') j++; j++; } out += w('s', text.slice(i, j + 1)); i = j + 1; start = false; continue; }
+      if (start && ch === '/' && (m = /^\/[A-Za-z_]\w*/.exec(rest))) { out += w('f', m[0]); i += m[0].length; start = false; continue; }
+      if ((m = /^\d[\d_]*(\.\d+)?/.exec(rest)) && !/\w/.test(text[i - 1] || '')) { out += w('n', m[0]); i += m[0].length; start = false; continue; }
+      if ((m = /^[A-Za-z_]\w*/.exec(rest))) { out += KW[m[0]] ? w('k', m[0]) : /^\s*\(/.test(text.slice(i + m[0].length, i + m[0].length + 3)) ? w('f', m[0]) : esc(m[0]); i += m[0].length; start = false; continue; }
+      out += esc(ch); i++; start = false;
+    }
+    return out.split('\n').map(function (l) { return '<span class="l">' + l + ' </span>'; }).join('');
+  }
+
+  // ---- the program runs in a sealed box (a sandboxed frame with no access to this page or anyone's account)
+  var R32 = new URL('run32/run32.js', location.href).href, RT = new URL('run32/runtime.js', location.href).href;
+  var BOX = '<!doctype html><meta charset="utf-8"><script src="' + R32 + '"><\/script><script src="' + RT + '"><\/script><script>' +
+    'var P=function(m){parent.postMessage(m,"*")},ask=null;' +
+    'addEventListener("message",function(e){var d=e.data||{};if(d.t==="answer"&&ask){var a=ask;ask=null;a(d.v);return}if(d.t!=="run")return;' +
+    'if(!window.Run32||!Run32.run){P({t:"err",m:"Helvetic Script didn\'t load. Check your internet."});P({t:"done"});return}' +
+    'var col="";var r=Run32.run(d.code,{print:function(s){P({t:"print",m:String(s),c:col})},cls:function(){P({t:"cls"})},color:function(c){col=c},' +
+    'ask:function(q){P({t:"ask",m:String(q)});return new Promise(function(res){ask=res})},onError:function(x){P({t:"err",m:(x.line?"Line "+x.line+": ":"")+x.message})}});' +
+    'if(!r.ok){r.errors.forEach(function(x){P({t:"err",m:(x.line?"Line "+x.line+": ":"")+x.message+(x.hint?"  ("+x.hint+")":"")})});P({t:"done"});return}' +
+    'r.done.then(function(){P({t:"done"})})});P({t:"ready"});<\/script>';
+  var frame = null, running = false, queued = null;
+  var COLORS = { red: '#ff6b6b', green: '#5fd068', blue: '#6cb6ff', yellow: '#ffd93d', orange: '#ffa94d', purple: '#c77dff', pink: '#ff8fc7', white: '#fff', gray: '#999', black: '#555', cyan: '#5ce1e6', brown: '#c08457' };
+  function line(text, cls, c) { var d = document.createElement('div'); if (cls) d.className = cls; if (c && COLORS[c]) d.style.color = COLORS[c]; d.textContent = text; var ol = $('ol'); ol.appendChild(d); ol.scrollTop = ol.scrollHeight; }
+  function stop(quiet) {
+    if (frame) { frame.remove(); frame = null; }
+    $('ask').hidden = true;
+    if (running && !quiet) line('Stopped.', 'dim');
+    running = false; $('stop').disabled = true; $('run').disabled = false;
+  }
+  addEventListener('message', function (e) {
+    if (!frame || e.source !== frame.contentWindow) return;
+    var d = e.data || {};
+    if (d.t === 'ready' && queued != null) { frame.contentWindow.postMessage({ t: 'run', code: queued }, '*'); queued = null; }
+    else if (d.t === 'print') line(String(d.m).slice(0, 5000), '', d.c);
+    else if (d.t === 'cls') $('ol').textContent = '';
+    else if (d.t === 'err') line(String(d.m).slice(0, 2000), 'e');
+    else if (d.t === 'ask') { line(String(d.m).slice(0, 500)); $('ask').hidden = false; $('ans').value = ''; $('ans').focus(); }
+    else if (d.t === 'done') { line('Done.', 'dim'); running = false; $('stop').disabled = true; $('run').disabled = false; }
+  });
+  $('ask').onsubmit = function (e) {
+    e.preventDefault(); if (!frame) return;
+    var v = $('ans').value; line('> ' + v, 'dim'); $('ask').hidden = true;
+    frame.contentWindow.postMessage({ t: 'answer', v: v }, '*');
+  };
+  function run(code) {
+    stop(true); $('ol').textContent = '';
+    running = true; $('stop').disabled = false; $('run').disabled = true;
+    frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts'); frame.hidden = true; frame.title = 'Program';
+    queued = code; frame.srcdoc = BOX; document.body.appendChild(frame);
+  }
+  $('stop').onclick = function () { stop(); };
+
+  // ---- load the published code
+  var id = (location.hash.slice(1).match(/^[a-z0-9]{6,20}$/) || [])[0];
+  function gone(t, m) { $('loading').hidden = true; $('gone').hidden = false; if (t) $('gone-t').textContent = t; if (m) $('gone-m').textContent = m; }
+  if (!id) { gone('Nothing to show', 'Open the link that GitFlare Bot gave you.'); icons(); return; }
+  fetch(SERVER + '/bot/play?id=' + id).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
+    if (!x.ok) { gone(null, x.j.error || null); return; }
+    var j = x.j, files = j.code || [];
+    if (!files.length) { gone(); return; }
+    document.title = j.repo + ' · GitFlare Bot · Stick Hubs';
+    $('tt').textContent = j.repo + ' - GitFlare Bot';
+    $('repo').textContent = j.repo;
+    $('info').textContent = 'by ' + j.by + ' · commit ' + j.commit + ' “' + j.message + '” · ' + new Date(j.created).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    $('badge').textContent = 'Passed GitFlare Bot (' + j.checked + ' file' + (j.checked === 1 ? '' : 's') + ' checked)';
+    var list = $('files'), cur = 0;
+    function show(i) {
+      cur = i; stop(true); $('ol').innerHTML = '<span class="dim">Press Run to start the program.</span>';
+      $('fname').textContent = files[i].path; $('code').innerHTML = color(files[i].text);
+      list.querySelectorAll('.fi').forEach(function (b, k) { b.classList.toggle('on', k === i); });
+    }
+    files.forEach(function (f, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fi';
+      b.innerHTML = '<i data-w7="news" data-size="16"></i><span></span>'; b.querySelector('span').textContent = f.path; b.title = f.path;
+      b.onclick = function () { show(i); }; list.appendChild(b);
+    });
+    $('run').onclick = function () { run(files[cur].text); };
+    var main = files.findIndex(function (f) { return /(^|\/)(main|game|index)\.hel$/i.test(f.path); });
+    show(main >= 0 ? main : 0);
+    $('loading').hidden = true; $('page').hidden = false; icons();
+  }, function () { gone('Can\'t reach Stick Hubs', 'Check your internet and try again.'); });
+  icons();
+})();
+</script>
+</body>
+</html>
