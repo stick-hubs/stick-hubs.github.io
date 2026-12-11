@@ -147,6 +147,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   </div>
   <div class="acc-row acc-bottom" id="pf-actions" hidden>
     <button class="btn play" id="pf-friend" hidden>Add friend</button>
+    <a class="btn ghost" id="pf-gift" href="catalog.html#send" hidden>Send XP</a>
     <a class="btn ghost" href="webstore/#/community">Community games</a>
     <a class="btn ghost" id="pf-edit" href="account.html" hidden>Edit my profile</a>
     <button class="btn ghost" id="pf-report">Report this profile</button>
@@ -217,6 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var mine = SH.cached(); if (mine && mine.login.toLowerCase() === p.login.toLowerCase()) $('pf-edit').hidden = false;
       (SH.session() ? (mine ? Promise.resolve(mine) : SH.me()) : Promise.resolve(null)).then(function (me) {
         if (!me || me.login.toLowerCase() === p.login.toLowerCase()) return;
+        $('pf-gift').href = 'catalog.html?to=' + encodeURIComponent(p.login) + '#send'; $('pf-gift').hidden = false;
         // friends: show Add friend / Request sent / Chat
         return SH.api('/friends').then(function (f) {
           var lower = p.login.toLowerCase(), has = function (list) { return list.some(function (x) { return x.login.toLowerCase() === lower; }); };

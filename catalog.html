@@ -162,6 +162,24 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
 .pv-mx .t { font: 800 10px var(--body); color: #fff; padding: 3px 7px; }
 .pv-mx .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; }
 .pv-mx .g i { border-radius: 3px; background: rgba(255,255,255,.22); }
+.cat-send { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 18px; }
+.send-box { background: var(--panel); border-radius: 14px; padding: 16px 18px; }
+.send-box h3 { font-size: 20px; display: flex; align-items: center; gap: 8px; }
+.send-box p { color: var(--muted); font-size: 14px; margin: 4px 0 10px; }
+.send-box label { display: block; font-weight: 800; font-size: 14px; margin-top: 10px; }
+.send-box input { display: block; width: 100%; margin-top: 5px; font: 600 16px var(--body); padding: 9px 11px; border-radius: 9px; border: 2px solid rgba(127,127,127,.45); background: rgba(255,255,255,.92); color: #111; }
+.send-box input:focus { outline: none; border-color: var(--gold); }
+.send-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 14px; }
+.send-quick button { font: 800 14px var(--body); border-radius: 8px; border: 2px solid rgba(127,127,127,.45); background: none; color: var(--text); padding: 5px 12px; cursor: pointer; }
+.send-quick button:hover { border-color: var(--gold); color: var(--gold); }
+.send-ask { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--gold); }
+.send-ask .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.send-list { list-style: none; margin: 0; padding: 0; }
+.send-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid rgba(127,127,127,.25); font-size: 14px; }
+.send-list li:first-child { border-top: 0; }
+.send-list .amt { margin-left: auto; font-weight: 800; white-space: nowrap; }
+.send-list .in { color: #4cc35e; } .send-list .out { color: #ff8a6a; }
+@media (max-width: 760px) { .cat-send { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .cat-grid { grid-template-columns: 1fr 1fr; } .cat-prev { height: 100px; } .pv-win, .pv-store, .pv-mx { transform: scale(.85); } }
 </style>
 </head>
@@ -179,9 +197,33 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
     <button role="tab" data-tab="looks"><i data-w7="palette" data-size="20"></i> Stick Hubs looks</button>
     <button role="tab" data-tab="store"><i data-w7="bag" data-size="20"></i> Web Store looks</button>
     <button role="tab" data-tab="addons"><i data-w7="addon" data-size="20"></i> Add-ons</button>
+    <button role="tab" data-tab="send"><i data-w7="gift" data-size="20"></i> Send XP</button>
   </div>
   <p class="cat-msg" id="cat-msg" aria-live="polite"></p>
   <div class="cat-grid" id="cat-grid"></div>
+  <div class="cat-send" id="cat-send" hidden>
+    <div class="send-box">
+      <h3><i data-w7="gift" data-size="26"></i>Send XP to a friend</h3>
+      <p>Give some of your own XP to someone. It comes out of yours, so you'll have less. You can send up to 50 XP a day.</p>
+      <form id="send-f" autocomplete="off">
+        <label for="send-to">To</label>
+        <input id="send-to" maxlength="80" placeholder="Their Stick Hubs name or Skycloud address" spellcheck="false" autocapitalize="none">
+        <label for="send-n">How much XP</label>
+        <input id="send-n" type="number" min="1" max="50" step="1" value="5" inputmode="numeric">
+        <div class="send-quick" id="send-quick"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="25">25</button><button type="button" data-n="50">50</button></div>
+        <button class="cat-btn" id="send-go" type="submit"><i data-w7="gift" data-size="16"></i> Send XP</button>
+      </form>
+      <div class="send-ask" id="send-ask" hidden>
+        <div id="send-ask-text"></div>
+        <div class="row"><button class="cat-btn wear" id="send-yes" type="button">Yes, send it</button><button class="cat-btn off" id="send-no" type="button">Cancel</button></div>
+      </div>
+      <p id="send-left" style="margin-top:12px"></p>
+    </div>
+    <div class="send-box">
+      <h3><i data-w7="clock" data-size="24"></i>Recent</h3>
+      <ul class="send-list" id="send-list"><li>Nothing yet.</li></ul>
+    </div>
+  </div>
 </div></section></main>
 <footer><div class="wrap"><img src="helvetic-logo.png" alt="" width="18" height="18" style="vertical-align:-4px;margin-right:5px;border-radius:3px">© 2026 Helvetic Software · Stick Hubs · Powering imagination</div></footer></div><script>
 (function () {
@@ -219,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ['mx-blue', 'mx', 'MX Launcher: Blue', 35, 'Paints MX Launcher blue. Shows up when you sign in to MX.', MX('linear-gradient(180deg,#3b8cf5,#0047c2)', 'linear-gradient(180deg,#0b2a66,#0a1a3a)')],
     ['mx-black', 'mx', 'MX Launcher: Black', 35, 'Paints MX Launcher jet black.', MX('linear-gradient(180deg,#2b2b2b,#000)', '#0a0a0a')]
   ];
-  var TABS = { looks: ['look'], store: ['storelook'], addons: ['name', 'frame', 'mx'] };
+  var TABS = { looks: ['look'], store: ['storelook'], addons: ['name', 'frame', 'mx'], send: [] };
   var tab = (location.hash || '').slice(1);
   if (!TABS[tab]) tab = 'looks';
   var state = SH.xpCached() || { xp: 0, owned: [], equipped: {} };
@@ -234,6 +276,8 @@ document.addEventListener('DOMContentLoaded', function () {
     $('cat-xp').innerHTML = state.infinite ? '&infin;' : (state.xp || 0);
     Array.prototype.forEach.call(document.querySelectorAll('#cat-tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
     var signed = !!SH.session();
+    $('cat-grid').hidden = tab === 'send'; $('cat-send').hidden = tab !== 'send';
+    if (tab === 'send') { drawSend(); return; }
     $('cat-grid').innerHTML = ITEMS.filter(function (it) { return TABS[tab].indexOf(it[1]) >= 0; }).map(function (it) {
       var owned = (state.owned || []).indexOf(it[0]) >= 0;
       var on = owned && state.equipped && state.equipped[it[1]] === it[0];
@@ -246,6 +290,55 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="row"><span class="cat-price">' + (owned ? W7.svg('check', 15) + ' Yours' : W7.svg('star', 15) + ' ' + it[3] + ' XP') + '</span>' + btn + '</div></div></div>';
     }).join('');
   }
+  // ---- send XP
+  var gifts = null, pending = null;
+  var qTo = /[?&]to=([^&#]+)/.exec(location.search);
+  if (qTo) { try { $('send-to').value = decodeURIComponent(qTo[1]).slice(0, 80); } catch (e) {} }
+  function sendLeft() { return gifts ? Math.max(0, gifts.sendPerDay - gifts.sentToday) : 50; }
+  function drawSend() {
+    var signed = !!SH.session();
+    $('send-go').disabled = !signed;
+    if (!signed) { $('send-left').textContent = 'Sign in to send XP.'; return; }
+    if (!gifts) { loadGifts(); return; }
+    $('send-left').textContent = 'You can still send ' + sendLeft() + ' XP today.';
+    var ul = $('send-list'); ul.textContent = '';
+    if (!gifts.recent.length) { var e = document.createElement('li'); e.textContent = 'Nothing yet.'; ul.appendChild(e); }
+    gifts.recent.forEach(function (g) {
+      var li = document.createElement('li');
+      li.innerHTML = W7.svg(g.mine ? 'gift' : 'star', 18) + '<span></span><span class="amt"></span>';
+      li.children[1].textContent = g.mine ? 'To @' + g.to : 'From @' + g.from;
+      li.children[2].textContent = (g.mine ? '-' : '+') + g.amount + ' XP';
+      li.children[2].className = 'amt ' + (g.mine ? 'out' : 'in');
+      li.title = new Date(g.created).toLocaleString();
+      ul.appendChild(li);
+    });
+  }
+  function loadGifts() { SH.api('/xp/gifts').then(function (g) { gifts = g; if (tab === 'send') drawSend(); }).catch(function (err) { say(err.message, true); }); }
+  $('send-quick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) $('send-n').value = b.getAttribute('data-n'); });
+  $('send-f').onsubmit = function (e) {
+    e.preventDefault(); say('');
+    var to = $('send-to').value.trim().replace(/^@/, ''), n = Math.floor(+$('send-n').value);
+    if (!to) { say('Type who you want to send XP to.', true); $('send-to').focus(); return; }
+    if (!(n >= 1 && n <= 50)) { say('You can send 1 to 50 XP at a time.', true); $('send-n').focus(); return; }
+    if (!state.infinite && n > (state.xp || 0)) { say('You only have ' + (state.xp || 0) + ' XP.', true); return; }
+    if (n > sendLeft()) { say('You can still send ' + sendLeft() + ' XP today.', true); return; }
+    pending = { to: to, n: n };
+    var t = $('send-ask-text'); t.innerHTML = 'Send <b></b> to <b></b>?<br><span></span>';
+    t.children[0].textContent = n + ' XP'; t.children[1].textContent = to;
+    t.lastChild.textContent = (state.infinite ? 'You have endless XP.' : 'You will have ' + ((state.xp || 0) - n) + ' XP left.') + ' You can\'t take it back.';
+    $('send-f').hidden = true; $('send-ask').hidden = false; $('send-yes').focus();
+  };
+  $('send-no').onclick = function () { pending = null; $('send-ask').hidden = true; $('send-f').hidden = false; };
+  $('send-yes').onclick = function () {
+    if (!pending || busy) return; busy = true; $('send-yes').disabled = true;
+    SH.api('/xp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to: pending.to, amount: pending.n }) }).then(function (st) {
+      gifts = st.gifts; state = st; SH.xp().catch(function () {});
+      say(st.message); $('send-to').value = '';
+    }).catch(function (err) { say(err.message, true); }).then(function () {
+      busy = false; pending = null; $('send-yes').disabled = false; $('send-ask').hidden = true; $('send-f').hidden = false; draw();
+    });
+  };
+
   function find(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i][0] === id) return ITEMS[i]; return null; }
   function wearLook(it) { if (it && it[1] === 'look' && window.StickTheme) StickTheme.set(it[0].replace('look-', '')); }
 
