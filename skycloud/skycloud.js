@@ -110,6 +110,14 @@
     document.title = 'Skycloud Mail';
   }
   $('signin').onclick = function () { location.href = SERVER + '/auth/login?return=' + encodeURIComponent(location.origin + location.pathname); };
+  // Security: passkeys and password for Skyclouds sign-in
+  (function () {
+    var so = $('signout');
+    if (!so || $('security')) return;
+    var sec = document.createElement('a'); sec.className = 'btn'; sec.id = 'security'; sec.href = SERVER + '/sky/security';
+    sec.textContent = 'Security'; sec.title = 'Add a passkey or a password'; sec.style.textDecoration = 'none';
+    so.parentNode.insertBefore(sec, so);
+  })();
   $('signout').onclick = function () {
     fetch(SERVER + '/auth/logout', {method: 'POST', headers: {authorization: 'Bearer ' + token}}).catch(function () {});
     signedOut();
