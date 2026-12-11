@@ -354,4 +354,65 @@
       }
     });
   });
+
+  // ---------------------------------------------------------------- For You menu: a dropdown with Ci/Cd cloud and Skycloud mail
+  function forYouMenu() {
+    var link = document.querySelector('.sm-nav a.sm-link[href="foryou.html"]');
+    if (!link || link.parentNode.classList.contains('sm-fy')) return;
+    var css = document.createElement('style');
+    css.textContent =
+      '.sm-fy{position:relative;display:inline-flex;align-items:stretch}' +
+      '.sm-fy .sm-fy-btn{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0 6px 0 2px;margin-left:-6px;line-height:1}' +
+      '.sm-fy .sm-fy-btn::after{content:"";display:inline-block;border:4px solid transparent;border-top-color:currentColor;border-bottom:0;vertical-align:middle}' +
+      '.sm-fy-menu{position:fixed;left:0;top:0;min-width:220px;max-width:calc(100vw - 16px);z-index:1002;padding:4px;border:1px solid #6f8db3;border-radius:5px;' +
+        'background:linear-gradient(#fdfeff,#edf3fa);box-shadow:0 6px 18px rgba(10,40,90,.3),inset 0 1px 0 #fff;display:none}' +
+      '.sm-fy-menu.open{display:block}' +
+      '.sm-fy-menu a{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid transparent;border-radius:3px;color:#1f3550!important;' +
+        'font:bold 13px/1.2 var(--body,Segoe UI,Tahoma,sans-serif);text-decoration:none!important;text-transform:none;letter-spacing:0;text-shadow:none;white-space:nowrap}' +
+      '.sm-fy-menu a:hover,.sm-fy-menu a:focus{background:linear-gradient(#f2f8fd,#dcecfc);border-color:#7da2ce;outline:none}' +
+      '.sm-fy-menu img{width:20px;height:20px;flex:none;object-fit:contain}' +
+      '.sm-fy-menu small{display:block;font-weight:normal;font-size:11.5px;color:#5a6b80}' +
+      '.sm-fy-menu hr{border:0;border-top:1px solid #c9d6e6;margin:4px 2px}';
+    document.head.appendChild(css);
+    var wrap = document.createElement('span'); wrap.className = 'sm-fy';
+    link.parentNode.insertBefore(wrap, link); wrap.appendChild(link);
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sm-fy-btn';
+    btn.setAttribute('aria-label', 'More in For You'); btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+    var menu = document.createElement('div'); menu.className = 'sm-fy-menu'; menu.setAttribute('role', 'menu');
+    var item = function (href, img, name, about, ext) {
+      return '<a role="menuitem" href="' + href + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><img src="' + img + '" alt=""><span>' + name + '<small>' + about + '</small></span></a>';
+    };
+    menu.innerHTML =
+      item('https://cicd-cloud.bitbucket.io/', 'https://cicd-cloud.bitbucket.io/logo.svg', 'Ci/Cd cloud', 'Free cloud storage for your files', true) +
+      item('https://skyclouds.bitbucket.io/', 'https://skyclouds.bitbucket.io/favicon.svg', 'Skycloud mail', 'Email for your Stick Hubs account', true) +
+      '<hr>' + item('foryou.html', 'favicon.svg', 'Everything in For You', 'GitFlare, Bohemia, Swiss and more');
+    wrap.appendChild(btn); document.body.appendChild(menu);
+    var plain = document.querySelector('.sm-nav a.sm-link:not([aria-current])');
+    if (plain) btn.style.color = getComputedStyle(plain).color;
+    var timer = null;
+    var place = function () {
+      var r = wrap.getBoundingClientRect(), w = menu.offsetWidth || 240;
+      menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+      menu.style.top = (r.bottom + 6) + 'px';
+    };
+    var openedAt = 0;
+    var set = function (open) {
+      clearTimeout(timer);
+      if (open && !wrap.classList.contains('open')) openedAt = Date.now();
+      wrap.classList.toggle('open', open); menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) place();
+    };
+    window.addEventListener('resize', function () { set(false); });
+    window.addEventListener('scroll', function () { if (wrap.classList.contains('open')) place(); }, true);
+    btn.addEventListener('click', function (e) { e.stopPropagation(); set(!wrap.classList.contains('open') || Date.now() - openedAt < 500); if (wrap.classList.contains('open')) menu.querySelector('a').focus(); });
+    if (window.matchMedia && matchMedia('(hover: hover)').matches) {
+      [wrap, menu].forEach(function (el) {
+        el.addEventListener('mouseenter', function () { set(true); });
+        el.addEventListener('mouseleave', function () { timer = setTimeout(function () { set(false); }, 250); });
+      });
+    }
+    document.addEventListener('click', function (e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && wrap.classList.contains('open')) { set(false); btn.focus(); } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', forYouMenu); else forYouMenu();
 })();
