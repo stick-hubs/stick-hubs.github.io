@@ -7,6 +7,7 @@
     ['Games', 'webstore/#/games', 'All the games in the Web Store. Play right in your browser.', 'games play hub arcade store'],
     ['For You', 'foryou.html', 'Tools the Stick Hubs owner recommends, like OpenClaw and Claude.', 'for you recommended picks openclaw claude tools'],
     ['Behemoth', 'behemoth.html', 'Make your own servers with channels and chat with friends.', 'behemoth servers chat channels discord community social'],
+    ['GitFlare', 'https://stick-hubs.github.io/webstore/#/app/gitflare', 'A file explorer with Git superpowers: history, branches and time travel.', 'gitflare git file explorer windows app github bitbucket history branches'],
     ['Ci/Cd cloud', 'https://cicd-cloud.bitbucket.io/', 'Free cloud storage for Stick Hubs: 100 MB free, 1 GB for 15 XP.', 'cicd cloud storage drive files upload backup skyclouds'],
     ['Bohemia', 'bohemia.html', 'Chat with Bohemia 1.1, the Stick Hubs AI.', 'bohemia ai chat bot assistant ask questions'],
     ['Battle Chess', 'battle-chess.html', 'A chess game with stickman armies.', 'chess board strategy'],
