@@ -22,7 +22,8 @@
 
   function eq(a, b) {
     if (a === b) return true;
-    if (a == null || b == null) return false;
+    // Helvetic Script has only null: a missing JavaScript value (undefined) counts as null too
+    if (a == null || b == null) return a == null && b == null;
     if (Array.isArray(a) && Array.isArray(b)) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (!eq(a[i], b[i])) return false; return true; }
     if (typeof a === 'object' && typeof b === 'object' && a.constructor === Object && b.constructor === Object) {
       var ka = Object.keys(a), kb = Object.keys(b);
@@ -31,6 +32,23 @@
     }
     return false;
   }
+
+  var COLORS = ['default', 'white', 'black', 'red', 'green', 'blue', 'yellow', 'cyan', 'magenta', 'gray', 'grey', 'orange', 'pink', 'purple'];
+  // the built-in modules for "use /std/..." in Helvetic Script 2
+  var STD = {
+    'std/math': { PI: Math.PI, E: Math.E, floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sin: Math.sin, cos: Math.cos, tan: Math.tan, atan2: Math.atan2,
+      min: Math.min, max: Math.max, clamp: function (v, a, b) { return v < a ? a : v > b ? b : v; }, lerp: function (a, b, t) { return a + (b - a) * t; } },
+    'std/random': { float: function (a, b) { if (a === undefined) return Math.random(); if (b === undefined) { b = a; a = 0; } return a + Math.random() * (b - a); },
+      int: function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }, pick: function (l) { return l.length ? l[Math.floor(Math.random() * l.length)] : null; },
+      shuffle: function (l) { var a = l.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; },
+      chance: function (p) { return Math.random() < p; } },
+    'std/text': { upper: function (s) { return String(s).toUpperCase(); }, lower: function (s) { return String(s).toLowerCase(); }, trim: function (s) { return String(s).trim(); },
+      repeat: function (s, n) { return String(s).repeat(n); }, split: function (s, sep) { return String(s).split(sep === undefined ? ' ' : sep); }, join: function (l, sep) { return l.join(sep === undefined ? ' ' : sep); },
+      reverse: function (s) { return Array.from(String(s)).reverse().join(''); }, has: function (s, part) { return String(s).indexOf(part) >= 0; } },
+    'std/time': { now: function () { return (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000; }, today: function () { return new Date().toLocaleDateString(); },
+      clock: function () { return new Date().toLocaleTimeString(); }, year: function () { return new Date().getFullYear(); } }
+  };
+  Object.keys(STD).forEach(function (k) { Object.freeze(STD[k]); });
 
   function makeRuntime(opts) {
     opts = opts || {};
@@ -95,7 +113,10 @@
       },
       entries: function (x) { if (Array.isArray(x) || typeof x === 'string') return Array.from(x).map(function (v, i) { return [i, v]; }); return Object.keys(x).map(function (k) { return [k, x[k]]; }); },
       make: function (Cls, args) { return new Cls(...args); },
-      use: function (url) { return import(url).then(function (m) { return m && m.default !== undefined && Object.keys(m).length === 1 ? m.default : m; }); },
+      use: function (url) { if (/^hs:/.test(url)) return Promise.resolve(STD[url.slice(3)]); return import(url).then(function (m) { return m && m.default !== undefined && Object.keys(m).length === 1 ? m.default : m; }); },
+      // Helvetic Script 2 commands: /cls and /color
+      cls: function () { if (opts.cls) opts.cls(); },
+      color: function (c) { var name = String(c).toLowerCase().trim(); if (COLORS.indexOf(name) < 0) throw new RunError('/color doesn\'t know "' + c + '". Try: ' + COLORS.join(', ')); if (opts.color) opts.color(name === 'grey' ? 'gray' : name); },
       // list and text helpers with nicer names
       remove: function (list, v) { var i = list.findIndex(function (x) { return eq(x, v); }); if (i < 0) return false; list.splice(i, 1); return true; },
       first: function (list) { return list.length ? list[0] : null; },
@@ -162,17 +183,17 @@
 
   function run(source, opts) {
     opts = opts || {};
-    var res = Run32.compile(source, { globals: opts.globals, selfType: opts.selfType });
-    if (!res.ok) return { ok: false, errors: res.errors, warnings: res.warnings, done: Promise.resolve() };
+    var res = Run32.compile(source, { globals: opts.globals, selfType: opts.selfType, version: opts.version });
+    if (!res.ok) return { ok: false, errors: res.errors, warnings: res.warnings, done: Promise.resolve(), version: res.version };
     var rt = makeRuntime({
-      print: opts.print, api: opts.api, self: opts.self, ask: opts.ask, onHandler: opts.onHandler,
+      print: opts.print, api: opts.api, self: opts.self, ask: opts.ask, onHandler: opts.onHandler, cls: opts.cls, color: opts.color,
       onError: function (e) { if (opts.onError) opts.onError({ message: friendly(e), line: errorLine(e, res.lineMap, 2) }); }
     });
     var program;
     try { program = new Function(res.js + '\n//# sourceURL=run32-program.js')(); }
     catch (e) { return { ok: false, errors: [{ line: 0, col: 0, message: 'Internal error: ' + e.message, hint: '' }], warnings: [], done: Promise.resolve() }; }
     var done = program(rt).catch(function (e) { rt.report(e); });
-    return { ok: true, errors: [], warnings: res.warnings, rt: rt, done: done, js: res.js };
+    return { ok: true, errors: [], warnings: res.warnings, rt: rt, done: done, js: res.js, version: res.version };
   }
 
   Run32.makeRuntime = makeRuntime;

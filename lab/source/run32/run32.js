@@ -33,10 +33,11 @@
     '=': 1, '+=': 1, '-=': 1, '*=': 1, '/=': 1, '%=': 1, '=>': 1, '->': 1, ',': 1, '.': 1, '?.': 1, ':': 1, '?': 1, '..': 1, '..=': 1, '|': 1, and: 1, or: 1, not: 1, '(': 1, '[': 1, '{': 1 };
 
   function lex(src) {
-    var toks = [], i = 0, line = 1, col = 1, depth = [];
+    var toks = [], i = 0, line = 1, col = 1, depth = [], seen = 0;
     function push(type, value, l, c, extra) { var t = { type: type, value: value, line: l, col: c }; if (extra) for (var k in extra) t[k] = extra[k]; toks.push(t); return t; }
     function adv(n) { for (var k = 0; k < n; k++) { if (src[i] === '\n') { line++; col = 1; } else col++; i++; } }
     while (i < src.length) {
+      if (toks.length > seen) { toks[toks.length - 1].end = i; seen = toks.length; }
       var ch = src[i], l = line, c = col;
       if (ch === '\n') {
         adv(1);
@@ -112,9 +113,144 @@
       push('op', p, l, c);
       adv(p.length);
     }
+    if (toks.length > seen) toks[toks.length - 1].end = i;
     push('nl', '\n', line, col);
     push('eof', '', line, col);
     return toks;
+  }
+
+  // ================================================================ Helvetic Script 2
+  // Version 2 is written differently but means the same things, so it is turned into version 1 tokens here:
+  //   player/x  -> player.x        a div b  -> a / b        x div= 2 -> x /= 2       a?/b -> a?.b
+  //   /print "hi"  -> print("hi")   (a / at the start of a line is a command)
+  //   use /std/math  -> use "hs:std/math" as math
+  var V2_COMMANDS = { print: 'print', wait: 'wait', cls: '__cls', color: '__color' };
+  var V2_MODULES = ['std/math', 'std/random', 'std/text', 'std/time'];
+  function isValueEnd(t) {
+    if (!t) return false;
+    if (t.type === 'id' || t.type === 'num' || t.type === 'str') return true;
+    if (t.type === 'kw') return ['self', 'super', 'true', 'false', 'null'].indexOf(t.value) >= 0;
+    return t.type === 'op' && (t.value === ')' || t.value === ']');
+  }
+  function v2err(msg, tok, hint) { var e = new R32Error(msg, tok, hint); e.v2 = true; return e; }
+  function toV2(toks, mode) {
+    var out = [], i, t;
+    function mk(type, value, at) { return { type: type, value: value, line: at.line, col: at.col }; }
+    function lineStart(prev) { return !prev || prev.type === 'nl' || (prev.type === 'op' && (prev.value === '{' || prev.value === ';')); }
+    for (i = 0; i < toks.length; i++) {
+      t = toks[i];
+      var prev = out[out.length - 1], nx = toks[i + 1];
+      if (t.type === 'op' && t.value === '.') {
+        var a = prev && prev.type !== 'op' ? prev.value : 'thing', b = nx && (nx.type === 'id' || nx.type === 'kw') ? nx.value : 'name';
+        throw v2err('In Helvetic Script 2, use / instead of .', t, 'Write ' + a + '/' + b + ' instead of ' + a + '.' + b);
+      }
+      if (t.type === 'op' && t.value === '?.') throw v2err('In Helvetic Script 2, use ?/ instead of ?.', t);
+      if (t.type === 'op' && t.value === '/=') throw v2err('Helvetic Script 2 divides with div', t, 'Write: x div= 2   (or x = x div 2)');
+      if (t.type === 'id' && t.value === 'div') {
+        if (prev && prev.type === 'kw' && (prev.value === 'let' || prev.value === 'const' || prev.value === 'fn' || prev.value === 'for')) throw v2err('"div" means divide in Helvetic Script 2, so it can\'t be a name', t, 'Pick another name, like "parts"');
+        if (nx && nx.type === 'op' && nx.value === '=') { out.push(mk('op', '/=', t)); i++; continue; }
+        out.push(mk('op', '/', t)); continue;
+      }
+      if (t.type === 'op' && t.value === '?' && nx && nx.type === 'op' && nx.value === '/' && nx.line === t.line && nx.col === t.col + 1 && isValueEnd(prev)) {
+        var nm = toks[i + 2];
+        if (!nm || (nm.type !== 'id' && nm.type !== 'kw')) throw v2err('Expected a field or method name after "?/"', nm || t);
+        out.push(mk('op', '?.', t)); i++; continue;
+      }
+      if (t.type === 'op' && t.value === '/') {
+        if (isValueEnd(prev)) {
+          if (nx && (nx.type === 'id' || nx.type === 'kw') && nx.value !== 'div') { out.push(mk('op', '.', t)); continue; }
+          throw v2err('Helvetic Script 2 divides with div, because / means "inside"', t, 'Write: ' + (prev.type === 'op' ? 'a' : prev.value) + ' div ' + (nx && nx.type !== 'op' && nx.type !== 'nl' ? (nx.type === 'str' ? '…' : nx.value) : 'b'));
+        }
+        if (prev && prev.type === 'kw' && prev.value === 'use' && mode !== 'expr') {
+          // use /std/math [as name]
+          var path = [], j = i, last = null;
+          while (toks[j] && toks[j].type === 'op' && toks[j].value === '/') {
+            var seg = toks[j + 1];
+            if (!seg || seg.type !== 'id') throw v2err('Expected a module name after /', seg || toks[j], 'Example: use /std/math');
+            path.push(seg.value); last = seg; j += 2;
+          }
+          var p = path.join('/');
+          if (V2_MODULES.indexOf(p) < 0) throw v2err('There is no module /' + p, t, 'Modules: ' + V2_MODULES.map(function (m) { return '/' + m; }).join(', '));
+          out.push(mk('str', ['hs:' + p], t));
+          if (!(toks[j] && toks[j].type === 'kw' && toks[j].value === 'as')) { out.push(mk('kw', 'as', last)); out.push(mk('id', path[path.length - 1], last)); }
+          i = j - 1; continue;
+        }
+        if (mode !== 'expr' && lineStart(prev)) {
+          var cmd = nx;
+          if (!cmd || cmd.type !== 'id' || !V2_COMMANDS[cmd.value]) {
+            throw v2err(cmd && (cmd.type === 'id' || cmd.type === 'kw') ? 'Helvetic Script 2 has no command /' + cmd.value : 'A / at the start of a line is a command, like /print', t,
+              'Commands: /print, /cls, /wait, /color. To carry on from the line above, put the / at the end of that line');
+          }
+          out.push(mk('id', V2_COMMANDS[cmd.value], cmd)); out.push(mk('op', '(', cmd));
+          // everything up to the end of the line goes inside the ( )
+          var depth = 0, k = i + 2;
+          for (; k < toks.length; k++) {
+            var u = toks[k];
+            if (u.type === 'op' && (u.value === '(' || u.value === '[' || u.value === '{')) depth++;
+            else if (u.type === 'op' && (u.value === ')' || u.value === ']' || u.value === '}')) { if (depth === 0) break; depth--; }
+            else if (depth === 0 && (u.type === 'nl' || u.type === 'eof' || (u.type === 'op' && u.value === ';'))) break;
+          }
+          var argToks = toks.slice(i + 2, k);
+          // /color yellow: a single plain word is a colour name, no quotes needed
+          if (cmd.value === 'color' && argToks.length === 1 && argToks[0].type === 'id') argToks = [mk('str', [argToks[0].value], argToks[0])];
+          var inner = toV2(argToks, 'expr');
+          for (var q = 0; q < inner.length; q++) out.push(inner[q]);
+          out.push(mk('op', ')', toks[k] || cmd));
+          i = k - 1; continue;
+        }
+        throw v2err('A / can\'t go here', t, 'In Helvetic Script 2, / means "inside" (player/x) or starts a command (/print). To divide, use div');
+      }
+      out.push(t);
+    }
+    return out;
+  }
+  // Turn Helvetic Script 1 code into Helvetic Script 2 code, keeping the spacing and comments.
+  function upgrade(src, opts) {
+    opts = opts || {};
+    src = String(src || '').replace(/\r\n?/g, '\n');
+    var d = detectVersion(src);
+    if (d.version === 2) return { ok: true, code: src, changes: 0 };
+    var edits = [];
+    function lineStarts(text) { var a = [0]; for (var k = 0; k < text.length; k++) if (text[k] === '\n') a.push(k + 1); return a; }
+    function work(text, base) {
+      var toks, ls = lineStarts(text);
+      try { toks = lex(text); } catch (e) { throw e; }
+      var off = function (t) { return ls[t.line - 1] + t.col - 1; };
+      for (var k = 0; k < toks.length; k++) {
+        var t = toks[k], at = base + off(t), prev = toks[k - 1];
+        if (t.type === 'op' && (t.value === '.' || t.value === '?.')) {
+          var lineHead = /^[ \t]*$/.test(text.slice(ls[t.line - 1], off(t)));
+          if (lineHead && prev && prev.type !== 'nl' && prev.end != null) {
+            // a line starting with .method() carries on the line above: move the / to the end of that line
+            edits.push({ at: at, len: t.value.length, text: '' });
+            edits.push({ at: base + prev.end, len: 0, text: t.value === '?.' ? '?/' : '/' });
+          } else edits.push({ at: at, len: t.value.length, text: t.value === '?.' ? '?/' : '/' });
+        } else if (t.type === 'op' && t.value === '/') {
+          var before = text[off(t) - 1], after = text[off(t) + 1];
+          edits.push({ at: at, len: 1, text: (before === ' ' ? '' : ' ') + 'div' + (after === ' ' ? '' : ' ') });
+        } else if (t.type === 'op' && t.value === '/=') {
+          edits.push({ at: at, len: 2, text: (text[off(t) - 1] === ' ' ? '' : ' ') + 'div=' });
+        } else if (t.type === 'id' && t.value === 'div' && !(prev && prev.type === 'op' && (prev.value === '.' || prev.value === '?.'))) {
+          edits.push({ at: at, len: 3, text: 'div_' });
+        } else if (t.type === 'str') {
+          t.value.forEach(function (p) { if (typeof p !== 'string') work(p.code, base + ls[p.line - 1] + p.col - 1); });
+        }
+      }
+    }
+    try { work(d.src, 0); } catch (e) {
+      if (e instanceof R32Error) return { ok: false, code: src, changes: 0, errors: [e] };
+      throw e;
+    }
+    var out = d.src;
+    edits.sort(function (a, b) { return b.at - a.at; }).forEach(function (e) { out = out.slice(0, e.at) + e.text + out.slice(e.at + e.len); });
+    if (opts.header) out = '#helvetic 2\n' + out;
+    return { ok: true, code: out, changes: edits.length };
+  }
+  // "#helvetic 2" on the first line picks the version. It is blanked out so the line numbers stay the same.
+  function detectVersion(src) {
+    var m = /^((?:[ \t]*(?:\/\/[^\n]*)?\n)*)[ \t]*#helvetic[ \t]+(\d+)[ \t]*(?:\/\/[^\n]*)?(?=\n|$)/.exec(src);
+    if (!m) return { version: 0, src: src };
+    return { version: +m[2], src: src.slice(0, m[1].length) + src.slice(m[0].length) };
   }
 
   // ================================================================ parser
@@ -372,10 +508,11 @@
       if (t.type === 'num') { this.next(); return { k: 'Num', tok: t, value: t.value, float: t.float }; }
       if (t.type === 'str') {
         this.next();
-        var parts = t.value.map(function (p) {
+        var me = this, parts = t.value.map(function (p) {
           if (typeof p === 'string') return p;
           if (!p.code.trim()) throw new R32Error('Empty {} inside text', { line: p.line, col: p.col }, 'Write {{}} for real braces');
-          var sub = new Parser(lex(p.code).map(function (tk) { if (tk.line === 1) tk.col += p.col - 1; tk.line += p.line - 1; return tk; }));
+          var subToks = lex(p.code).map(function (tk) { if (tk.line === 1) tk.col += p.col - 1; tk.line += p.line - 1; return tk; });
+          var sub = new Parser(me.v2 ? toV2(subToks, 'expr') : subToks); sub.v2 = me.v2;
           var ex = sub.expr();
           return ex;
         });
@@ -555,7 +692,7 @@
     len: { fn: ['any'], ret: 'int' }, str: { fn: ['any'], ret: 'str' }, int: { fn: ['any'], ret: 'int' }, float: { fn: ['any'], ret: 'float' }, bool: { fn: ['any'], ret: 'bool' },
     range: { fn: ['int', 'int', 'int'], ret: { arr: 'int' }, opt: 1 }, now: { fn: [], ret: 'float' }, keys: { fn: ['any'], ret: { arr: 'str' } }, values: { fn: ['any'], ret: { arr: 'any' } },
     typeOf: { fn: ['any'], ret: 'str' }, wait: { fn: ['num'], ret: 'any' }, toJson: { fn: ['any'], ret: 'str' }, fromJson: { fn: ['str'], ret: 'any' }, ask: { fn: ['str'], ret: 'any' },
-    PI: 'float', E: 'float', INF: 'float',
+    PI: 'float', E: 'float', INF: 'float', __cls: { fn: [], ret: 'void' }, __color: { fn: ['str'], ret: 'void' },
     // JavaScript things you can use straight away
     Math: 'any', JSON: 'any', console: 'any', document: 'any', window: 'any', localStorage: 'any', fetch: 'any', Date: 'any', Promise: 'any', Object: 'any', Array: 'any',
     Number: 'any', String: 'any', Map: 'any', Set: 'any', setTimeout: 'any', setInterval: 'any', clearTimeout: 'any', clearInterval: 'any', navigator: 'any', location: 'any',
@@ -563,7 +700,7 @@
   };
   var GLOBAL_JS = { random: '__rt.random', randint: '__rt.randint', floor: 'Math.floor', ceil: 'Math.ceil', round: 'Math.round', abs: 'Math.abs', sqrt: 'Math.sqrt', sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan',
     atan2: 'Math.atan2', min: 'Math.min', max: 'Math.max', clamp: '__rt.clamp', lerp: '__rt.lerp', len: '__rt.len', str: '__rt.str', int: '__rt.int', float: '__rt.float', bool: 'Boolean', range: '__rt.range',
-    now: '__rt.now', keys: 'Object.keys', values: 'Object.values', typeOf: '__rt.typeOf', wait: '__rt.wait', toJson: 'JSON.stringify', fromJson: 'JSON.parse', print: '__rt.print', ask: '__rt.ask', PI: 'Math.PI', E: 'Math.E', INF: 'Infinity' };
+    now: '__rt.now', keys: 'Object.keys', values: 'Object.values', typeOf: '__rt.typeOf', wait: '__rt.wait', toJson: 'JSON.stringify', fromJson: 'JSON.parse', print: '__rt.print', ask: '__rt.ask', __cls: '__rt.cls', __color: '__rt.color', PI: 'Math.PI', E: 'Math.E', INF: 'Infinity' };
 
   Compiler.prototype.err = function (msg, tok, hint) { this.errors.push(new R32Error(msg, tok, hint)); };
   Compiler.prototype.warn = function (msg, tok, hint) { this.warnings.push(new R32Error(msg, tok, hint)); };
@@ -1223,18 +1360,31 @@
   // ================================================================ public
   function compile(src, opts) {
     opts = opts || {};
-    var ast;
-    try { ast = new Parser(lex(String(src).replace(/\r\n?/g, '\n'))).program(); }
-    catch (e) {
-      if (e instanceof R32Error) return { ok: false, errors: [e], warnings: [], js: '' };
+    var ast, d = detectVersion(String(src).replace(/\r\n?/g, '\n')), version = d.version || opts.version || 1;
+    if (version !== 1 && version !== 2) return { ok: false, errors: [new R32Error('There is no Helvetic Script ' + version + ' yet', { line: 1, col: 1 }, 'Use #helvetic 1 or #helvetic 2')], warnings: [], js: '', version: version };
+    var v2fix = function (e) {
+      if (version === 2 && !e.v2) { e.message = String(e.message).replace(/\?\./g, '?/'); e.hint = String(e.hint || '').replace(/\?\./g, '?/').replace(/ \.fixed/, ' /fixed'); }
+      return e;
+    };
+    try {
+      var toks = lex(d.src);
+      if (version === 2) toks = toV2(toks, 'program');
+      var parser = new Parser(toks); parser.v2 = version === 2;
+      ast = parser.program();
+    } catch (e) {
+      if (e instanceof R32Error) {
+        if (version === 1 && /doesn't know the character "#"/.test(e.message)) e.hint = '#helvetic 2 must be on the very first line';
+        return { ok: false, errors: [v2fix(e)], warnings: [], js: '', version: version };
+      }
       throw e;
     }
     var c = new Compiler(opts), js = c.compile(ast);
-    var errors = c.errors.sort(function (a, b) { return a.line - b.line || a.col - b.col; });
-    return { ok: errors.length === 0, errors: errors, warnings: c.warnings, js: js, lineMap: c.lineMap };
+    var errors = c.errors.sort(function (a, b) { return a.line - b.line || a.col - b.col; }).map(v2fix);
+    if (version === 2) errors.forEach(function (e) { if (/values have no "/.test(e.message) && /^(int|float|num)/.test(e.message)) e.hint = 'To divide, use div. Numbers have /fixed(digits)'; });
+    return { ok: errors.length === 0, errors: errors, warnings: c.warnings.map(v2fix), js: js, lineMap: c.lineMap, version: version };
   }
 
-  var Run32 = { compile: compile, lex: lex, version: '1.0.0' };
+  var Run32 = { compile: compile, lex: lex, version: '2.0.0', languages: [1, 2], upgrade: upgrade, detectVersion: function (src) { return detectVersion(String(src || '').replace(/\r\n?/g, '\n')).version || 0; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Run32;
   else root.Run32 = Run32;
 })(typeof window !== 'undefined' ? window : this);

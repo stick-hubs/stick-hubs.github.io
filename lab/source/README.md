@@ -35,3 +35,9 @@ text are shown as `locked_script("id")` lines and are kept as they are.
 
 
 BluePixel 1.4 also uses Matter.js 0.20.0 (MIT License, by Liam Brummitt) for the Physics blocks: `npm install matter-js@0.20.0`.
+
+## Helvetic Script 2 and .bpx files
+
+New projects use Helvetic Script 2 and save as `.bpx` files (format byte 3, same scrambled zip as `.sl2`).
+Old `.sl2`, `.sl` and `.sb3` projects that have code keep Helvetic Script 1 until you press
+**Upgrade to Helvetic Script 2** in the Code area (`src/lib/sl-language.js`, `run32/run32.js` `upgrade()`).

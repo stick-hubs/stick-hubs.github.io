@@ -15,6 +15,7 @@ const ATOMS = ['true', 'false', 'null'];
 const TYPES = ['int', 'float', 'num', 'str', 'bool', 'any', 'void', 'obj'];
 
 function codeToken(stream, st) {
+    if (stream.sol() && stream.match(/^\s*#helvetic\s+\d+/)) { stream.skipToEnd(); return 'meta'; }
     if (stream.eatSpace()) return null;
     if (stream.match('//')) { stream.skipToEnd(); return 'comment'; }
     if (stream.match('/*')) { st.inComment = true; if (stream.skipTo('*/')) { stream.next(); stream.next(); st.inComment = false; } else stream.skipToEnd(); return 'comment'; }
@@ -23,7 +24,7 @@ function codeToken(stream, st) {
     if (/\d/.test(ch)) { stream.match(/^(0x[\da-f_]+|\d[\d_]*(\.\d[\d_]*)?(e[+-]?\d+)?)/i); return 'number'; }
     if (/[A-Za-z_]/.test(ch)) {
       const w = stream.match(/^[A-Za-z_]\w*/)[0];
-      if (KEYWORDS.includes(w)) return 'keyword';
+      if (KEYWORDS.includes(w) || w === 'div') return 'keyword';
       if (ATOMS.includes(w)) return 'atom';
       if (TYPES.includes(w) || /^[A-Z]/.test(w)) return 'typeName';
       if (stream.match(/^\s*\(/, false)) return 'function(variableName)';
@@ -73,7 +74,8 @@ const highlight = HighlightStyle.define([
   { tag: t.typeName, color: '#e5c07b' },
   { tag: t.function(t.variableName), color: '#61afef' },
   { tag: t.variableName, color: '#e06c75' },
-  { tag: t.operator, color: '#56b6c2' }
+  { tag: t.operator, color: '#56b6c2' },
+  { tag: t.meta, color: '#56b6c2', fontWeight: '700' }
 ]);
 
 const theme = EditorView.theme({
@@ -114,6 +116,9 @@ function completions(extra) {
     { label: 'on click', type: 'keyword', apply: 'on click {\n  \n}' },
     { label: 'for in range', type: 'keyword', apply: 'for i in 0..10 {\n  \n}' },
     { label: 'class', type: 'keyword', apply: 'class Name {\n  fn new() {\n    \n  }\n}' },
+    { label: 'div', type: 'keyword', detail: 'divide (Helvetic Script 2)' },
+    { label: '#helvetic 2', type: 'keyword', detail: 'use Helvetic Script 2' },
+    ...['print', 'cls', 'wait', 'color'].map(c => ({ label: '/' + c, type: 'keyword', detail: 'command (Helvetic Script 2)', apply: '/' + c + (c === 'cls' ? '' : ' ') })),
     ...(extra || [])
   ];
   return completeFromList(base);

@@ -511,7 +511,7 @@ def after(secs, fn=None):
     var c = getCode(target);
     if (c.lang === 'js') { try { new Function('return (async function(){\n' + c.code + '\n})'); return { ok: true, errors: [], warnings: [] }; } catch (e) { return { ok: false, errors: [{ line: 0, col: 0, message: e.message, hint: '' }], warnings: [] }; } }
     if (c.lang === 'py' || c.lang === 'html') return { ok: true, errors: [], warnings: [] };
-    return Run32.compile(c.code, { globals: Bridge.globals, selfType: 'any' });
+    return Run32.compile(c.code, { globals: Bridge.globals, selfType: 'any', version: Bridge.hsVersion || 1 });
   };
 
   Bridge.prototype.startTarget = function (target, isClone) {
@@ -536,9 +536,12 @@ def after(secs, fn=None):
       } catch (e) { onError({ message: e.message, line: 0 }); return null; }
       run = { ok: true, rt: rt32 };
     } else {
+      var color = null;
       run = Run32.run(c.code, {
-        globals: Bridge.globals, selfType: 'any', self: me, api: api,
-        print: function (s) { self.log({ kind: 'print', target: name, message: s }); },
+        globals: Bridge.globals, selfType: 'any', self: me, api: api, version: Bridge.hsVersion || 1,
+        print: function (s) { self.log({ kind: 'print', target: name, message: s, color: color }); },
+        cls: function () { self.log({ kind: 'cls', target: name }); },
+        color: function (c) { color = c === 'default' ? null : c; },
         ask: function (q) { return self.ask(target, q); },
         onError: onError
       });
@@ -776,7 +779,10 @@ def after(secs, fn=None):
     loadPython: loadPython,
     pyCheck: pyCheck,
     COMMENT_ID: COMMENT_ID,
-    globals: Bridge.globals
+    globals: Bridge.globals,
+    // which Helvetic Script the project uses (1 or 2)
+    get hsVersion() { return Bridge.hsVersion || 1; },
+    set hsVersion(v) { Bridge.hsVersion = v === 2 ? 2 : 1; }
   };
   root.Run32Bridge = Run32Bridge;
   if (typeof module !== 'undefined' && module.exports) module.exports = Run32Bridge;

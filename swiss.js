@@ -7,6 +7,7 @@
     ['Games', 'webstore/#/games', 'All the games in the Web Store. Play right in your browser.', 'games play hub arcade store'],
     ['For You', 'foryou.html', 'Tools the Stick Hubs owner recommends, like OpenClaw and Claude.', 'for you recommended picks openclaw claude tools'],
     ['Behemoth', 'behemoth.html', 'Make your own servers with channels and chat with friends.', 'behemoth servers chat channels discord community social'],
+    ['Helvetic Script 2', 'https://stick-hubs.github.io/helvetic-docs.html#v2', 'The new Helvetic Script: / means inside (player/x), div divides, and /print, /cls, /wait and /color commands. BluePixel saves it as .bpx files.', 'helvetic script 2 hs2 bpx slash commands div print cls color std math lessons learn code bluepixel upgrade'],
     ['Silesia', 'https://stick-hubs.github.io/silesia.html', 'The Stick Hubs video maker: make your own Shorts with captions, styles and music, right in your browser.', 'silesia video maker shorts editor make videos captions music mp4 youtube tiktok reels'],
     ['GitFlare', 'https://stick-hubs.github.io/webstore/#/app/gitflare', 'A file explorer with Git superpowers: history, branches and time travel.', 'gitflare git file explorer windows app github bitbucket history branches'],
     ['Ci/Cd cloud', 'https://cicd-cloud.bitbucket.io/', 'Free cloud storage for Stick Hubs: 100 MB free, 1 GB for 15 XP.', 'cicd cloud storage drive files upload backup skyclouds'],
