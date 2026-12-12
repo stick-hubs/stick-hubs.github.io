@@ -10,6 +10,9 @@
   var LOOKS = ['light', 'dark'].concat(SKINS);
   var root = document.documentElement;
   function signedIn() { try { return !!localStorage.getItem('stick-hubs-session'); } catch (e) { return false; } }
+  // Dec 2026: Modern Orange became the default. A look saved as the old default (Aero, "light") moves to it once;
+  // anyone who wants Aero back picks it again in Your account → Appearance, and it stays.
+  try { if (!localStorage.getItem('stick-hubs-look-v2')) { if (localStorage.getItem(KEY) === 'light') localStorage.removeItem(KEY); localStorage.setItem('stick-hubs-look-v2', '1'); } } catch (e) { /* private mode */ }
   function saved() { try { var v = localStorage.getItem(KEY); return LOOKS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   // XP looks (everything but Light and Dark) come from the Catalog: only show the ones you own
   function xp() { try { return JSON.parse(localStorage.getItem('stick-hubs-xp') || 'null'); } catch (e) { return null; } }
