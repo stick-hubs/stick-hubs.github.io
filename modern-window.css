@@ -1,0 +1,14 @@
+/* Modern looks (Modern Orange, Minimalist) for Stick Hubs pages that look like an Aero window (GitFlare Bot, Silesia) */
+html:is([data-skin="orange"],[data-skin="github"]) { background: #f6f7f9 !important; }
+html:is([data-skin="orange"],[data-skin="github"]) body { background: #f6f7f9 !important; color: #1f2328; font-family: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+html:is([data-skin="orange"],[data-skin="github"]) * { text-shadow: none !important; }
+html:is([data-skin="orange"],[data-skin="github"]) .win { background: #ffffff !important; border: 1px solid #d0d7de !important; border-radius: 12px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 0 0 0; overflow: hidden; }
+html:is([data-skin="orange"],[data-skin="github"]) .tb { background: #ffffff; border-bottom: 1px solid #d0d7de; padding: 0 12px; height: 40px; }
+html:is([data-skin="orange"],[data-skin="github"]) .tb .tt { color: #1f2328; font-weight: 600; }
+html:is([data-skin="orange"],[data-skin="github"]) .tb a { color: #59636e; }
+html:is([data-skin="orange"],[data-skin="github"]) .pane, html:is([data-skin="orange"],[data-skin="github"]) .panel, html:is([data-skin="orange"],[data-skin="github"]) .toolbar { border-color: #d0d7de !important; box-shadow: none !important; border-radius: 0; }
+html:is([data-skin="orange"],[data-skin="github"]) h1, html:is([data-skin="orange"],[data-skin="github"]) h2, html:is([data-skin="orange"],[data-skin="github"]) h3 { color: #1f2328 !important; }
+html:is([data-skin="orange"],[data-skin="github"]) input:focus, html:is([data-skin="orange"],[data-skin="github"]) select:focus, html:is([data-skin="orange"],[data-skin="github"]) textarea:focus { outline: 2px solid #f97316; outline-offset: -1px; }
+html[data-skin="orange"] a { color: #c2410c; }
+html:is([data-skin="orange"],[data-skin="github"]) body > p, html:is([data-skin="orange"],[data-skin="github"]) .foot { color: #59636e !important; }
+html:is([data-skin="orange"],[data-skin="github"]) body > p a, html:is([data-skin="orange"],[data-skin="github"]) .foot a { color: #c2410c !important; }
