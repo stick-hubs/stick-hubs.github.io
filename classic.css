@@ -596,6 +596,67 @@ html[data-skin] .tile svg { color: var(--sk-accent); }
 html[data-skin] .band { background: var(--sk-soft); border-color: var(--sk-line); }
 html[data-skin] footer { background: var(--sk-frame); border-color: var(--sk-line); color: #444; }
 html[data-skin] .eyebrow, html[data-skin] .tag { background: var(--sk-go); border-color: var(--sk-go-line); color: #fff; }
+/* Minimalist: clean and flat, GitHub style. Free for everyone who is signed in. */
+html[data-skin="github"] {
+  --sk-desktop: #f6f8fa; --sk-bar: #ffffff; --sk-bar-line: #d0d7de; --sk-frame: #ffffff; --sk-accent: #1f2328; --sk-link: #0969da; --sk-line: #d0d7de; --sk-soft: #f6f8fa;
+  --sk-btn: #f6f8fa; --sk-btn-line: #d0d7de; --sk-btn-hover: #eef1f4;
+  --sk-go: #1f883d; --sk-go-line: rgba(31,35,40,.15);
+  --sk-cur: transparent; --sk-cur-text: #1f2328; --sk-bar-text: #1f2328;
+  --sk-hero: #ffffff; --sk-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; --sk-radius: 6px 6px 0 0;
+  --gh-text: #1f2328; --gh-muted: #59636e; --gh-border: #d0d7de; --gh-muted-border: #d8dee4; --gh-hover: rgba(208,215,222,.32);
+}
+html[data-skin="github"], html[data-skin="github"] body { color: var(--gh-text); font-size: 14px; line-height: 1.5; }
+html[data-skin="github"] *, html[data-skin="github"] *::before, html[data-skin="github"] *::after { text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-skin="github"] a { color: var(--sk-link); text-decoration: none; }
+html[data-skin="github"] a:hover { text-decoration: underline; color: var(--sk-link); }
+html[data-skin="github"] .sm-side { border: 1px solid var(--gh-border); border-bottom: 0; box-shadow: none; }
+html[data-skin="github"] .sm-page { border: 1px solid var(--gh-border); border-radius: 0 0 6px 6px; box-shadow: 0 1px 0 rgba(31,35,40,.04); }
+html[data-skin="github"] .sm-brand b { font-weight: 600; color: var(--gh-text); }
+html[data-skin="github"] .sm-brand small { color: var(--gh-muted); font-style: normal; }
+html[data-skin="github"] .sm-side .sm-nav { background: #ffffff; box-shadow: none; border-top: 0; border-bottom: 1px solid var(--gh-border); padding: 0 14px; gap: 2px; }
+html[data-skin="github"] .sm-link { color: var(--gh-text); border-left: 0; border-radius: 6px; padding: 6px 10px; margin: 6px 0; font: 400 14px/1.5 var(--sk-font); letter-spacing: 0; text-transform: none; position: relative; }
+html[data-skin="github"] .sm-link:hover { background: var(--gh-hover); color: var(--gh-text); text-decoration: none; }
+html[data-skin="github"] .sm-link[aria-current="page"] { background: none; box-shadow: none; font-weight: 600; color: var(--gh-text); }
+html[data-skin="github"] .sm-link[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -7px; height: 2px; border-radius: 6px; background: #fd8c73; }
+html[data-skin="github"] .btn, html[data-skin="github"] a.btn, html[data-skin="github"] .vbtn, html[data-skin="github"] .watch, html[data-skin="github"] .copy button,
+html[data-skin="github"] button.btn, html[data-skin="github"] .ev-go { color: var(--gh-text); background: #f6f8fa; background-image: none; border: 1px solid var(--gh-border); border-radius: 6px; box-shadow: 0 1px 0 rgba(31,35,40,.04); font-weight: 500; text-decoration: none; }
+html[data-skin="github"] .btn:hover, html[data-skin="github"] .vbtn:hover, html[data-skin="github"] .watch:hover, html[data-skin="github"] .ev-go:hover { color: var(--gh-text); background: #eef1f4; background-image: none; border-color: var(--gh-border); box-shadow: 0 1px 0 rgba(31,35,40,.04); text-decoration: none; filter: none; }
+html[data-skin="github"] .btn.play, html[data-skin="github"] .card .btn.play, html[data-skin="github"] .sm-side .sm-cta, html[data-skin="github"] .btn.green, html[data-skin="github"] .btn.primary { color: #ffffff; background: #1f883d; background-image: none; border-color: rgba(31,35,40,.15); border-radius: 6px; box-shadow: 0 1px 0 rgba(31,35,40,.1); font-weight: 600; }
+html[data-skin="github"] .btn.play:hover, html[data-skin="github"] .sm-side .sm-cta:hover, html[data-skin="github"] .btn.green:hover, html[data-skin="github"] .btn.primary:hover { background: #1c8139; filter: none; color: #ffffff; }
+html[data-skin="github"] h1, html[data-skin="github"] h2, html[data-skin="github"] h3, html[data-skin="github"] .hero h1, html[data-skin="github"] section h2 { color: var(--gh-text); font-family: var(--sk-font); font-weight: 600; letter-spacing: 0; }
+html[data-skin="github"] section h2, html[data-skin="github"] .hero h2 { border-bottom: 1px solid var(--gh-muted-border); padding-bottom: .3em; }
+html[data-skin="github"] p, html[data-skin="github"] .intro, html[data-skin="github"] small { color: inherit; }
+html[data-skin="github"] .intro, html[data-skin="github"] .muted, html[data-skin="github"] .note, html[data-skin="github"] .ev-date { color: var(--gh-muted); }
+html[data-skin="github"] .hero, html[data-skin="github"] .band { background: #ffffff; background-image: none; border-color: var(--gh-border); box-shadow: none; }
+html[data-skin="github"] .card, html[data-skin="github"] .tile, html[data-skin="github"] .topic, html[data-skin="github"] .unit, html[data-skin="github"] .chapter, html[data-skin="github"] .ver,
+html[data-skin="github"] .ctrl, html[data-skin="github"] .steps li, html[data-skin="github"] .tv-card, html[data-skin="github"] .ev-hero, html[data-skin="github"] .ev-list li {
+  background: #ffffff; background-image: none; border: 1px solid var(--gh-border); border-radius: 6px; box-shadow: none; }
+html[data-skin="github"] .tile:hover, html[data-skin="github"] .card:hover { background: #f6f8fa; border-color: var(--gh-border); box-shadow: none; transform: none; }
+html[data-skin="github"] .tile svg { color: var(--gh-muted); }
+html[data-skin="github"] .eyebrow, html[data-skin="github"] .tag, html[data-skin="github"] .ev-badge { background: transparent; background-image: none; color: var(--gh-muted); border: 1px solid var(--gh-border); border-radius: 2em; font-weight: 500; box-shadow: none; }
+html[data-skin="github"] footer { background: transparent; border-top: 1px solid var(--gh-muted-border); color: var(--gh-muted); }
+html[data-skin="github"] input, html[data-skin="github"] select, html[data-skin="github"] textarea { border: 1px solid var(--gh-border); border-radius: 6px; background: #ffffff; box-shadow: inset 0 1px 0 rgba(208,215,222,.2); }
+html[data-skin="github"] input:focus, html[data-skin="github"] select:focus, html[data-skin="github"] textarea:focus { outline: 2px solid #0969da; outline-offset: -1px; border-color: #0969da; box-shadow: none; }
+html[data-skin="github"] code, html[data-skin="github"] kbd { background: rgba(129,139,152,.12); border-radius: 6px; padding: .2em .4em; font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 85%; }
+html[data-skin="github"] pre { background: #f6f8fa; border: 1px solid var(--gh-border); border-radius: 6px; }
+html[data-skin="github"] pre code { background: none; padding: 0; }
+html[data-skin="github"] table th { background: #f6f8fa; }
+html[data-skin="github"] table th, html[data-skin="github"] table td { border-color: var(--gh-border); }
+html[data-skin="github"] .sm-side .sm-account, html[data-skin="github"] .sm-lang > button, html[data-skin="github"] .sm-side .sm-bell .sm-bell-btn { background: #f6f8fa !important; background-image: none !important; border: 1px solid var(--gh-border) !important; border-radius: 6px !important; color: var(--gh-text) !important; box-shadow: 0 1px 0 rgba(31,35,40,.04) !important; font-weight: 500; }
+html[data-skin="github"] .sm-side .sm-account:hover, html[data-skin="github"] .sm-lang > button:hover { background: #eef1f4 !important; }
+html[data-skin="github"] .sm-lang ul { background: #ffffff !important; border: 1px solid var(--gh-border) !important; border-radius: 6px !important; box-shadow: 0 8px 24px rgba(140,149,159,.2) !important; }
+html[data-skin="github"] .sm-side .sm-social { background: #ffffff; background-image: none; border-top: 0; border-bottom: 1px solid var(--gh-border); box-shadow: none; }
+html[data-skin="github"] .sm-social-h { color: var(--gh-muted); font-family: var(--sk-font); font-weight: 600; }
+html[data-skin="github"] .sm-soc { color: var(--gh-text); }
+html[data-skin="github"] .ek-home { background: #f6f8fa; border-bottom: 1px solid var(--gh-border); }
+html[data-skin="github"] .ek-btn, html[data-skin="github"] .ek-l, html[data-skin="github"] .ek-r { background: #ffffff; border: 1px solid var(--gh-border); border-radius: 6px; box-shadow: 0 1px 0 rgba(31,35,40,.04); transform: none; min-height: 64px; font: 600 18px/1.2 var(--sk-font); letter-spacing: 0; filter: none; }
+html[data-skin="github"] .ek-btn:hover, html[data-skin="github"] .ek-l:hover, html[data-skin="github"] .ek-r:hover { background: #f6f8fa; border-color: #0969da; box-shadow: 0 1px 0 rgba(31,35,40,.04); transform: none; filter: none; }
+html[data-skin="github"] .ek-btn:active { transform: none; }
+html[data-skin="github"] .ek-btn i { filter: none; }
+html[data-skin="github"] .ek-btn b, html[data-skin="github"] .ek-home a.ek-btn { color: var(--gh-text); font-weight: 600; }
+html[data-skin="github"] .ek-home a.ek-logo { color: var(--gh-text); }
+html[data-skin="github"] .ek-word { color: #cf222e; background-image: none; -webkit-text-stroke: 0; filter: none; font-weight: 700; letter-spacing: -2px; }
+html[data-skin="github"] .ek-sub { color: var(--gh-muted); font-family: var(--sk-font); font-weight: 400; }
 /* Classic: flat grey, sharp corners and raised 3D edges */
 html[data-skin="classic"] .sm-side, html[data-skin="classic"] .sm-page { box-shadow: inset -1px -1px 0 #404040, inset 1px 1px 0 #ffffff, 0 0 0 1px #000; border-radius: 0; }
 html[data-skin="classic"] .sm-page { background: #c0c0c0; }

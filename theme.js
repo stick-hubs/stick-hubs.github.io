@@ -1,16 +1,17 @@
 // Looks for Stick Hubs. Signed-out visitors always see the normal light Aero look.
-// Signed-in people can pick a look in Your account → Appearance: Light and Dark are free; Windows XP style looks
+// Signed-in people can pick a look in Your account → Appearance: Light, Dark and Minimalist (GitHub style) are free; Windows XP style looks
 // (Luna Blue, Olive Green, Silver), Royale and Classic are bought with XP in the Catalog. Loads early (in <head>) so pages don't flash.
 (function () {
   var KEY = 'stick-hubs-theme';
-  var SKINS = ['luna', 'olive', 'silver', 'royale', 'classic'];
+  var SKINS = ['github', 'luna', 'olive', 'silver', 'royale', 'classic'];
+  var FREE = ['github']; // free for everyone who is signed in
   var LOOKS = ['light', 'dark'].concat(SKINS);
   var root = document.documentElement;
   function signedIn() { try { return !!localStorage.getItem('stick-hubs-session'); } catch (e) { return false; } }
   function saved() { try { var v = localStorage.getItem(KEY); return LOOKS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   // XP looks (everything but Light and Dark) come from the Catalog: only show the ones you own
   function xp() { try { return JSON.parse(localStorage.getItem('stick-hubs-xp') || 'null'); } catch (e) { return null; } }
-  function owns(look) { var c = xp(); return !!(c && c.owned && c.owned.indexOf('look-' + look) >= 0); }
+  function owns(look) { if (FREE.indexOf(look) >= 0) return true; var c = xp(); return !!(c && c.owned && c.owned.indexOf('look-' + look) >= 0); }
   function current() {
     if (!signedIn()) return 'light';
     var c = xp(), look = saved() || (c && c.equipped && c.equipped.look ? c.equipped.look.replace('look-', '') : 'light');

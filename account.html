@@ -150,7 +150,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
     <button class="btn play acc-gh" id="acc-signin-btn"><i data-w7="cloud" data-size="24"></i>Sign in</button>
     <p class="acc-note">Type your Skyclouds email (like <b>yourname@skyclouds.bitbucket.io</b>) and your password or passkey, or press <b>Sign in with GitHub</b>. Your profile is public, so use a nickname and never share your real name, school or address.</p>
     <p class="acc-note">New to Stick Hubs? The first time, you sign in with GitHub (ages 13 and up). No GitHub account? <a href="https://github.com/signup" rel="noopener">Make one free on GitHub</a>. Then open Skycloud mail and add a password or passkey in Security, so next time you can use your Skyclouds email.</p>
-    <p class="acc-note"><b><i data-w7="palette" data-size="18"></i> Sign in to unlock Appearance:</b> Dark mode and extra looks like Luna Blue, Olive Green, Silver, Royale and Classic.</p>
+    <p class="acc-note"><b><i data-w7="palette" data-size="18"></i> Sign in to unlock Appearance:</b> Dark mode, the clean Minimalist look (GitHub style) and extra looks like Luna Blue, Olive Green, Silver, Royale and Classic.</p>
   </div>
 
   <p class="acc-error" id="acc-error" hidden></p>
@@ -158,7 +158,7 @@ footer a.v16 { display: inline-block; margin-left: 10px; padding: 5px 12px; bord
   <div id="acc-editor" hidden>
     <div class="acc-panel acc-looks" id="appearance">
       <h2>Appearance</h2>
-      <p class="acc-note">Pick how Stick Hubs looks for you. Only you see it, on this computer or phone. Light and Dark are free; get more looks with XP in the <a href="catalog.html">Catalog</a>.</p>
+      <p class="acc-note">Pick how Stick Hubs looks for you. Only you see it, on this computer or phone. Light, Dark and Minimalist are free; get more looks with XP in the <a href="catalog.html">Catalog</a>.</p>
       <div class="look-grid" id="acc-looks"></div>
     </div>
     <div class="profile-card" id="acc-preview">
@@ -320,6 +320,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var LOOKS = [
     ['light', 'Light', 'Windows 7 Aero', 'linear-gradient(180deg,#a3d2f7,#2a6ab8 50%,#3283d6)', '#ffffff', '#dbe9f7', 'linear-gradient(180deg,#2b6cb5,#a9d2f3)'],
     ['dark', 'Dark', 'Aero dark glass', 'linear-gradient(180deg,#3a6aa8,#123661 50%,#1b4677)', '#1c2738', '#223047', 'linear-gradient(180deg,#08142a,#1d3f6c)'],
+    ['github', 'Minimalist', 'Clean, GitHub style', '#f6f8fa', '#ffffff', '#eaeef2', 'linear-gradient(180deg,#ffffff,#f6f8fa)'],
     ['luna', 'Luna Blue', 'Windows XP style', 'linear-gradient(180deg,#3b8cf5,#0055e5 45%,#003bb0)', '#ece9d8', '#ffffff', 'linear-gradient(180deg,#5d9cec,#9fcaf3 58%,#7cc05a 60%,#3a7f27)'],
     ['olive', 'Olive Green', 'Windows XP style', 'linear-gradient(180deg,#c9d8a6,#94b062 48%,#758f45)', '#ece9d8', '#ffffff', 'linear-gradient(180deg,#b4c88f,#cdd9b0 58%,#8aa356 60%,#5a7330)'],
     ['silver', 'Silver', 'Windows XP style', 'linear-gradient(180deg,#ffffff,#d3d3df 48%,#a8a8be)', '#e0dfe3', '#ffffff', 'linear-gradient(180deg,#8f92ad,#d9dae6)'],
