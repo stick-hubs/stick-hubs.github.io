@@ -723,3 +723,9 @@ html[data-skin="orange"] .cat-btn { background: #c2410c; color: #ffffff; border-
 html[data-skin="orange"] .cat-btn:hover { background: #9a3412; }
 html:is([data-skin="github"],[data-skin="orange"]) .cat-btn.wear { background: #1f883d; color: #ffffff; border-color: rgba(31,35,40,.15); }
 html[data-skin="orange"] .cat-xp svg.w7line { color: #f97316; }
+
+/* Modern looks on the Events page */
+html:is([data-skin="github"],[data-skin="orange"]) .ev-hero h3, html:is([data-skin="github"],[data-skin="orange"]) .ev-list b { color: var(--gh-text); }
+html:is([data-skin="github"],[data-skin="orange"]) a.ev-go, html:is([data-skin="github"],[data-skin="orange"]) a.ev-go:visited { color: var(--gh-text) !important; }
+html[data-skin="orange"] a.ev-go, html[data-skin="orange"] a.ev-go:visited { background: #c2410c !important; border-color: #9a3412 !important; color: #ffffff !important; }
+html[data-skin="orange"] a.ev-go:hover { background: #9a3412 !important; }

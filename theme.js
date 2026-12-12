@@ -80,6 +80,72 @@
       startScanning.mo.observe(document.body, { childList: true, subtree: true });
     }
   }
+
+  // Modern looks (Modern Orange, Minimalist): pages have their own glossy buttons and panels. Find the ones still drawn
+  // with a gradient and make them flat: light panels turn white, coloured buttons get one solid colour (blue ones
+  // turn orange in Modern Orange). Big pictures and game screens are left alone.
+  function flatten(rootEl) {
+    var skin = root.getAttribute('data-skin');
+    if (!/^(orange|github)$/.test(skin || '') || !rootEl || !rootEl.querySelectorAll) return;
+    var list = [rootEl].concat(Array.prototype.slice.call(rootEl.querySelectorAll('*')));
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.classList && el.classList.contains('mo-flat')) continue;
+      if (SKIP.test(el.nodeName) || el.closest('svg, .no-flat, .look, .lv-card .scr, [class*="swatch"], .cat-card .pv, .ek-home')) continue;
+      var cs = getComputedStyle(el), img = cs.backgroundImage;
+      if (!img || img.indexOf('linear-gradient') < 0 || img.indexOf('url(') >= 0) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 420 && r.height > 160) continue; // big decorative areas stay
+      var stops = (img.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter(function (c) { return c && c[3] > 0.15; });
+      if (!stops.length) continue;
+      var light = stops.every(function (c) { return lum(c) > 0.78; });
+      var mid = stops[Math.floor(stops.length / 2)];
+      var col;
+      if (light) col = '#ffffff';
+      else {
+        var blue = mid[2] > mid[0] + 40 && mid[2] > mid[1];
+        col = skin === 'orange' && blue ? '#c2410c' : skin === 'github' && blue ? '#1f883d' : 'rgb(' + Math.round(mid[0]) + ',' + Math.round(mid[1]) + ',' + Math.round(mid[2]) + ')';
+      }
+      el.classList.add('mo-flat');
+      el.style.setProperty('background-image', 'none', 'important');
+      el.style.setProperty('background-color', col, 'important');
+      el.style.setProperty('box-shadow', 'none', 'important');
+      if (light) {
+        el.style.setProperty('border-color', '#d0d7de', 'important');
+        var tc = rgb(cs.color);
+        if (tc && lum(tc) > 0.6) el.style.setProperty('color', '#1f2328', 'important');
+      }
+    }
+  }
+  var fpending = [], ftimer = null;
+  function startFlatten() {
+    if (!/^(orange|github)$/.test(root.getAttribute('data-skin') || '')) return;
+    var page = document.querySelectorAll('.sm-page, main, body > section, body > div');
+    if (!page.length) page = [document.body];
+    Array.prototype.forEach.call(page, function (el) { flatten(el); });
+    if (window.MutationObserver && !startFlatten.mo) {
+      startFlatten.mo = new MutationObserver(function (muts) {
+        muts.forEach(function (m) {
+          if (m.type === 'attributes') {
+            // a button changed state (like a tab becoming active): draw it again from its new style
+            var el = m.target;
+            var strip = function (s) { return String(s || '').replace(/\bmo-flat\b/g, '').replace(/\s+/g, ' ').trim(); };
+            if (strip(m.oldValue) === strip(el.getAttribute('class'))) return; // only our own mark changed
+            if (el.classList && el.classList.contains('mo-flat')) {
+              el.classList.remove('mo-flat');
+              ['background-image', 'background-color', 'box-shadow', 'border-color', 'color'].forEach(function (p) { el.style.removeProperty(p); });
+              fpending.push(el);
+            } else if (el.nodeType === 1) fpending.push(el);
+            return;
+          }
+          Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) fpending.push(n); });
+        });
+        if (ftimer) return;
+        ftimer = setTimeout(function () { ftimer = null; var p = fpending; fpending = []; p.forEach(flatten); }, 80);
+      });
+      startFlatten.mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
+    }
+  }
   window.StickTheme = {
     looks: LOOKS,
     skins: SKINS,
@@ -101,8 +167,8 @@
   };
   // signing in or out in another tab changes the look here too
   window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === 'stick-hubs-session') StickTheme.refresh(); });
-  function ready() { apply(current()); startScanning(); }
+  function ready() { apply(current()); startScanning(); startFlatten(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
   else ready();
-  window.addEventListener('load', function () { if (root.getAttribute('data-theme') === 'dark') startScanning(); });
+  window.addEventListener('load', function () { if (root.getAttribute('data-theme') === 'dark') startScanning(); startFlatten(); });
 })();
