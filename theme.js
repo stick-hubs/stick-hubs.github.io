@@ -1,10 +1,12 @@
-// Looks for Stick Hubs. Signed-out visitors always see the normal light Aero look.
+// Looks for Stick Hubs. Everyone sees Modern Orange (clean, Forgejo style) unless they pick another look.
+// Signed-out visitors always see Modern Orange.
 // Signed-in people can pick a look in Your account → Appearance: Light, Dark and Minimalist (GitHub style) are free; Windows XP style looks
 // (Luna Blue, Olive Green, Silver), Royale and Classic are bought with XP in the Catalog. Loads early (in <head>) so pages don't flash.
 (function () {
   var KEY = 'stick-hubs-theme';
-  var SKINS = ['github', 'luna', 'olive', 'silver', 'royale', 'classic'];
-  var FREE = ['github']; // free for everyone who is signed in
+  var SKINS = ['orange', 'github', 'luna', 'olive', 'silver', 'royale', 'classic'];
+  var FREE = ['orange', 'github']; // free for everyone (Modern Orange is the default)
+  var LINE = ['orange', 'github']; // looks that use simple line icons
   var LOOKS = ['light', 'dark'].concat(SKINS);
   var root = document.documentElement;
   function signedIn() { try { return !!localStorage.getItem('stick-hubs-session'); } catch (e) { return false; } }
@@ -13,9 +15,9 @@
   function xp() { try { return JSON.parse(localStorage.getItem('stick-hubs-xp') || 'null'); } catch (e) { return null; } }
   function owns(look) { if (FREE.indexOf(look) >= 0) return true; var c = xp(); return !!(c && c.owned && c.owned.indexOf('look-' + look) >= 0); }
   function current() {
-    if (!signedIn()) return 'light';
-    var c = xp(), look = saved() || (c && c.equipped && c.equipped.look ? c.equipped.look.replace('look-', '') : 'light');
-    return SKINS.indexOf(look) >= 0 && !owns(look) ? 'light' : look;
+    if (!signedIn()) return 'orange';
+    var c = xp(), look = saved() || (c && c.equipped && c.equipped.look ? c.equipped.look.replace('look-', '') : 'orange');
+    return SKINS.indexOf(look) >= 0 && !owns(look) ? 'orange' : look;
   }
   function apply(look) {
     var t = look === 'dark' ? 'dark' : 'light';
@@ -85,7 +87,10 @@
       if (LOOKS.indexOf(look) < 0) return;
       try { localStorage.setItem(KEY, look); } catch (e) { /* private mode */ }
       root.classList.add('theme-anim');
+      var lineBefore = LINE.indexOf(root.getAttribute('data-skin')) >= 0;
       apply(current());
+      // icons are drawn once per page: switching between glossy and line icons needs a fresh page
+      if (lineBefore !== (LINE.indexOf(root.getAttribute('data-skin')) >= 0)) { setTimeout(function () { location.reload(); }, 150); return; }
       if (look === 'dark') { startScanning(); if (window.SH && SH.claimBadge) SH.claimBadge('dark-side'); }
       setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
     },
