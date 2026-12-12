@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 250">
+<title>Connexion</title>
+<rect x="95" y="35" width="110" height="110" rx="21" fill="#f97316" transform="rotate(45 150 90)"/>
+<g transform="translate(150 90) rotate(45) scale(1.122) translate(-220 -121)">
+<path d="M199 106 V 72" fill="none" stroke="#fff" stroke-width="10"/>
+<path d="M199 147 V 106 H 233 Q 241 106 241 114 V 147" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#fff"><circle cx="199" cy="106" r="8"/><circle cx="199" cy="152" r="8"/><circle cx="241" cy="152" r="8"/></g>
+</g>
+<text x="150" y="226" text-anchor="middle" fill="#f97316" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="40" letter-spacing="-0.4"><tspan font-size="45">C</tspan>onne<tspan fill="#9a3412" font-size="56">x</tspan>ion</text>
+</svg>

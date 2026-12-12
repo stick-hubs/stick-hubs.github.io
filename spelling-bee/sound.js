@@ -1,6 +1,6 @@
 
 /* Sound it out: guess the real word from how a child writes it by ear (seezer -> Caesar),
- * show what is different, and give tips about the tricky letters. By Helvetic Software. */
+ * show what is different, and give tips about the tricky letters. By Connexion. */
 /* double-metaphone 2.0.1 by Titus Wormer, https://github.com/words/double-metaphone
 (The MIT License)
 

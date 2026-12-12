@@ -1,5 +1,5 @@
 /* Word list for the Sound it out helper: SCOWL english-words-10, -20 and -35 (via the wordlist-english package),
- * plus a few names of days, months and places added by Helvetic Software.
+ * plus a few names of days, months and places added by Connexion.
  * The SCOWL copyright and permission notice follows.
 
 The collective work is Copyright 2000-2016 by Kevin Atkinson as well
