@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play Sector Siege · Stick Hubs</title>
+<meta name="description" content="Play Sector Siege in your browser: Multics Security against the Militian, with bots. Made with Open Tech 2 Beta.">
+<style>
+:root { --orange: #ff8a1f; --orange-dk: #b85a08; --text: #ecebe8; --muted: #a8a59f; --bg: #121416; --panel: #1c1f23; --panel2: #24282d; --blue: #3f6fb0; --olive: #6f7a3a;
+  --head: "Arial Black", "Segoe UI", system-ui, sans-serif; --body: "Segoe UI", system-ui, -apple-system, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--orange); }
+header { background: linear-gradient(160deg, #1a2433 0%, #2a2f24 55%, #4a2a10 100%); border-bottom: 3px solid var(--orange); }
+header .wrap { padding-block: 28px 22px; display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.tag { display: inline-block; font-weight: 800; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #121416; background: var(--orange); padding: 2px 9px; border-radius: 3px; }
+h1 { font-family: var(--head); font-size: clamp(34px, 6vw, 56px); line-height: 1; margin: 10px 0 0; letter-spacing: 1px; }
+.sub { color: #d9d3c8; margin: 8px 0 0; max-width: 60ch; }
+.me { margin-left: auto; font-size: 14px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.me b { color: #ffd84a; }
+.btn { font: 700 15px var(--body); color: #fff; background: var(--orange-dk); border: 2px solid var(--orange); border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+.btn:hover { background: #d06a0e; }
+.btn.ghost { background: transparent; border-color: #555b63; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+main { padding-block: 24px 40px; }
+/* the game screen */
+.screen { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 2px solid #2d3238; border-radius: 6px; overflow: hidden; }
+.screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.screen:fullscreen { border: 0; border-radius: 0; }
+.layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.start { background: radial-gradient(circle at 50% 40%, #26303c 0%, #101215 75%); gap: 14px; }
+.start .big { font: 900 22px var(--head); letter-spacing: 1px; padding: 14px 34px; border-radius: 8px; }
+.start p { color: var(--muted); margin: 0; max-width: 52ch; font-size: 14px; }
+.or { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.note { font-size: 13px; color: var(--muted); }
+.note.err { color: #ff8f7a; }
+/* the ad */
+.ad { background: #0d0f12; }
+.ad .label { position: absolute; top: 10px; left: 12px; font: 700 11px var(--body); letter-spacing: 1px; color: #121416; background: #ffd84a; padding: 2px 7px; border-radius: 3px; }
+.ad .count { position: absolute; top: 10px; right: 12px; font: 700 13px var(--body); color: #fff; background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 12px; }
+.slide { max-width: 640px; }
+.slide h2 { font: 900 clamp(22px, 4vw, 38px) var(--head); margin: 0 0 8px; }
+.slide p { color: #d7d4cf; margin: 0 0 14px; }
+.slide .from { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #24282d; }
+.bar i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .25s linear; }
+.ad .skipxp { position: absolute; bottom: 16px; right: 14px; }
+.loading { position: absolute; left: 12px; bottom: 14px; font-size: 12px; color: var(--muted); }
+/* below the screen */
+.tools { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.tools .note { margin-left: auto; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.card { background: var(--panel); border: 1px solid #2a2e34; border-radius: 6px; padding: 16px 18px; }
+.card h3 { margin: 0 0 8px; font: 900 18px var(--head); letter-spacing: .5px; color: var(--orange); }
+.card ul { margin: 0; padding-left: 18px; }
+.card li { margin: 2px 0; }
+kbd { font: 12px ui-monospace, monospace; background: var(--panel2); border: 1px solid #3a4048; border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; }
+footer { color: var(--muted); font-size: 13px; padding: 20px 0 30px; border-top: 1px solid #23272c; }
+@media (max-width: 720px) { .cols { grid-template-columns: 1fr; } .me { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div>
+    <span class="tag">Beta 2 · Update 2</span>
+    <h1>SECTOR SIEGE</h1>
+    <p class="sub">Multics Security against the Militian. Plant or defuse the bomb, or rescue the hostages, against bots. Made with Open Tech 2 Beta.</p>
+  </div>
+  <div class="me" id="me"></div>
+</div></header>
+
+<main><div class="wrap">
+  <div class="screen" id="screen">
+    <canvas id="canvas" width="960" height="540" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+
+    <div class="layer start" id="start">
+      <button class="btn big" id="play">PLAY</button>
+      <p id="start-why">A short ad plays first, then the game starts.</p>
+      <div class="or" id="start-skip">
+        <button class="btn ghost" id="buy">Skip ads forever: 150 XP</button>
+      </div>
+      <div class="note" id="start-msg"></div>
+    </div>
+
+    <div class="layer ad" id="ad" hidden>
+      <span class="label">AD</span>
+      <span class="count" id="ad-count">15</span>
+      <div class="slide" id="ad-slide"></div>
+      <button class="btn ghost skipxp" id="ad-buy">Skip ads forever: 150 XP</button>
+      <div class="loading" id="ad-loading"></div>
+      <div class="bar"><i id="ad-bar"></i></div>
+    </div>
+
+    <div class="layer start" id="loading" hidden>
+      <p id="load-msg" style="font-size:16px;color:#ddd">Loading the game...</p>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button class="btn ghost" id="full">Fullscreen</button>
+    <span class="note" id="status">Works best on a computer with a keyboard and mouse (Chrome, Edge or Firefox). The first start downloads about 30 MB.</span>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h3>Keys</h3>
+      <ul>
+        <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Space</kbd> jump, mouse to look</li>
+        <li>Left click fire, right click extra (silencer)</li>
+        <li><kbd>B</kbd> buy menu: a number for the page, then for the gun, <kbd>0</kbd> back</li>
+        <li><kbd>R</kbd> reload, <kbd>F</kbd> flashlight, <kbd>E</kbd> plant, defuse, hostages</li>
+        <li><kbd>1</kbd>-<kbd>6</kbd> weapons, <kbd>Tab</kbd> scores, <kbd>M</kbd> team</li>
+        <li>Click the game to use the mouse. <kbd>Esc</kbd> gives the mouse back.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>In the browser</h3>
+      <ul>
+        <li>Play with bots: <b>Play With Bots</b> in the menu.</li>
+        <li>Multiplayer only works in the download (browsers can't do LAN games).</li>
+        <li>Your settings are saved in this browser.</li>
+        <li>More games: the <a href="https://stickhubs-webstore.github.io/">Web Store</a>.</li>
+      </ul>
+    </div>
+  </div>
+</div></main>
+
+<footer><div class="wrap">Sector Siege by Albrecht Richter (Connexion). Open Tech 2 Beta is free software under the GNU GPL. · <a href="catalog.html#addons">Catalog</a> · <a href="index.html">Stick Hubs</a></div></footer>
+
+<script src="account.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PASS = 'siege-noads', PRICE = 150, AD_SECONDS = 15;
+  var started = false, loaded = false, adDone = false, wantStart = false;
+
+  // ---------- who you are, and your XP ----------
+  function signedIn() { return !!(window.SH && SH.session()); }
+  function hasPass() { var c = window.SH && SH.xpCached(); return !!(c && (c.infinite || (c.owned || []).indexOf(PASS) >= 0)); }
+  function drawMe() {
+    var me = $('me');
+    if (!signedIn()) {
+      me.innerHTML = '<span>Sign in to use your XP</span> <button class="btn ghost" id="signin">Sign in</button>';
+      $('signin').onclick = function () { SH.signIn(); };
+    } else {
+      var c = SH.xpCached() || {};
+      me.innerHTML = '<span>Your XP: <b>' + (c.infinite ? '&infin;' : (c.xp || 0)) + '</b></span>';
+    }
+    var pass = hasPass();
+    $('start-why').textContent = pass ? 'You have the no-ads pass: the game starts right away.' : 'A short ad plays first, then the game starts.';
+    $('start-skip').hidden = pass;
+    $('ad-buy').hidden = pass;
+  }
+  if (signedIn()) SH.xp().then(drawMe, drawMe);
+  drawMe();
+
+  // ---------- buying the no-ads pass with XP ----------
+  function buyPass() {
+    if (!signedIn()) { SH.signIn(); return; }
+    var c = SH.xpCached() || {};
+    if (!c.infinite && (c.xp || 0) < PRICE) {
+      say('You have ' + (c.xp || 0) + ' XP. You need ' + PRICE + '. Win games and sign in every day to get more.', true);
+      return;
+    }
+    $('buy').disabled = true; $('ad-buy').disabled = true;
+    SH.buy(PASS).then(function () {
+      drawMe();
+      say('No more ads in Sector Siege. Enjoy!');
+      if (!$('ad').hidden) finishAd();          // in the middle of the ad: stop it now
+    }, function (e) {
+      say((e && e.message) || 'That didn\'t work. Try again.', true);
+    }).then(function () { $('buy').disabled = false; $('ad-buy').disabled = false; });
+  }
+  function say(text, err) { var m = $('start-msg'); m.textContent = text; m.className = 'note' + (err ? ' err' : ''); if (window.SH && SH.toast && !err) SH.toast(text, 'check'); }
+  $('buy').onclick = buyPass;
+  $('ad-buy').onclick = buyPass;
+
+  // ---------- the ad (for now: Stick Hubs' own ads) ----------
+  var SLIDES = [
+    '<div class="from">Stick Hubs Web Store</div><h2>MULTICS FACILITY</h2><p>The story game made with Open Tech. Ten chapters, co-op with a friend. Free.</p><a class="btn" href="https://stickhubs-webstore.github.io/" target="_blank" rel="noopener">See it</a>',
+    '<div class="from">Stick Hubs Catalog</div><h2>SPEND YOUR XP</h2><p>Win games and sign in every day for XP. Get new looks, name colors and frames for your profile.</p><a class="btn" href="catalog.html" target="_blank" rel="noopener">Open the Catalog</a>',
+    '<div class="from">Stick Hubs Web Store</div><h2>GITFLARE 2.1</h2><p>Now with Program Manager: groups, power options and an optional Start menu.</p><a class="btn" href="https://stickhubs-webstore.github.io/" target="_blank" rel="noopener">See it</a>'
+  ];
+  var adTimer = null;
+  function runAd() {
+    $('start').hidden = true; $('ad').hidden = false;
+    var left = AD_SECONDS, n = 0;
+    $('ad-slide').innerHTML = SLIDES[0];
+    tick();
+    adTimer = setInterval(tick, 1000);
+    function tick() {
+      $('ad-count').textContent = left > 0 ? 'Game in ' + left : 'Ready';
+      $('ad-bar').style.width = (100 * (AD_SECONDS - left) / AD_SECONDS) + '%';
+      var s = Math.min(SLIDES.length - 1, Math.floor((AD_SECONDS - left) / (AD_SECONDS / SLIDES.length)));
+      if (s !== n) { n = s; $('ad-slide').innerHTML = SLIDES[n]; }
+      if (left <= 0) finishAd();
+      left--;
+    }
+  }
+  function finishAd() {
+    clearInterval(adTimer);
+    adDone = true;
+    $('ad').hidden = true;
+    tryStart();
+  }
+
+  // ---------- the game ----------
+  $('play').onclick = function () {
+    $('play').disabled = true;
+    wantStart = true;
+    loadGame();                           // the download starts now, during the ad
+    if (hasPass()) adDone = true, tryStart();
+    else runAd();
+  };
+  function tryStart() {
+    if (!adDone || !wantStart || started) return;
+    if (!loaded) { $('loading').hidden = false; return; }
+    started = true;
+    $('loading').hidden = true; $('start').hidden = true;
+    $('canvas').focus();
+    Module.callMain(['-noudp', '-width', '960', '-height', '540', '-window']);
+  }
+
+  var Module = window.Module = {
+    canvas: $('canvas'),
+    locateFile: function (path) { return 'sector-siege/' + path; },
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); },
+    setStatus: function (t) {
+      var m = /\((\d+(?:\.\d+)?)\/(\d+)\)/.exec(t || '');
+      var text = m ? 'Downloading the game: ' + Math.round(100 * m[1] / m[2]) + '%' : '';
+      $('ad-loading').textContent = text;
+      $('load-msg').textContent = text || 'Starting...';
+    },
+    preRun: [function () {
+      // your settings stay in this browser
+      try {
+        FS.mkdir('/home/web_user/.opentech2');
+        FS.mount(IDBFS, {}, '/home/web_user/.opentech2');
+        Module.addRunDependency('idbfs');
+        FS.syncfs(true, function () { Module.removeRunDependency('idbfs'); });
+      } catch (e) {}
+    }],
+    onRuntimeInitialized: function () { loaded = true; tryStart(); },
+    onAbort: function () { $('status').textContent = 'The game stopped. Reload the page to try again.'; $('status').className = 'note err'; }
+  };
+  var loadingStarted = false;
+  function loadGame() {
+    if (loadingStarted) return;
+    loadingStarted = true;
+    var s = document.createElement('script');
+    s.src = 'sector-siege/opentech2.js';
+    s.onerror = function () { $('status').textContent = 'The game couldn\'t download. Check your internet and reload.'; $('status').className = 'note err'; };
+    document.body.appendChild(s);
+  }
+
+  $('full').onclick = function () {
+    var el = $('screen');
+    (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el);
+    $('canvas').focus();
+  };
+})();
+</script>
+</body>
+</html>

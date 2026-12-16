@@ -259,9 +259,10 @@ document.addEventListener('DOMContentLoaded', function () {
     ['frame-silver', 'frame', 'Silver frame', 60, 'A silver ring around your profile picture.', '<span class="xf-silver"><span class="pv-ava">' + W7.svg('user', 46) + '</span></span>'],
     ['frame-gold', 'frame', 'Gold frame', 120, 'A glowing gold ring. Only real champions have this.', '<span class="xf-gold"><span class="pv-ava">' + W7.svg('user', 46) + '</span></span>'],
     ['mx-blue', 'mx', 'MX Launcher: Blue', 35, 'Paints MX Launcher blue. Shows up when you sign in to MX.', MX('linear-gradient(180deg,#3b8cf5,#0047c2)', 'linear-gradient(180deg,#0b2a66,#0a1a3a)')],
-    ['mx-black', 'mx', 'MX Launcher: Black', 35, 'Paints MX Launcher jet black.', MX('linear-gradient(180deg,#2b2b2b,#000)', '#0a0a0a')]
+    ['mx-black', 'mx', 'MX Launcher: Black', 35, 'Paints MX Launcher jet black.', MX('linear-gradient(180deg,#2b2b2b,#000)', '#0a0a0a')],
+    ['siege-noads', 'pass', 'Sector Siege: no ads', 150, 'Play Sector Siege in your browser with no ads before it. Yours forever.', '<span class="pv-name" style="background:linear-gradient(160deg,#1a2433,#4a2a10);color:#ff8a1f;font-family:Arial Black,sans-serif">SECTOR SIEGE</span>']
   ];
-  var TABS = { looks: ['look'], store: ['storelook'], addons: ['name', 'frame', 'mx'], send: [] };
+  var TABS = { looks: ['look'], store: ['storelook'], addons: ['name', 'frame', 'mx', 'pass'], send: [] };
   var tab = (location.hash || '').slice(1);
   if (!TABS[tab]) tab = 'looks';
   var state = SH.xpCached() || { xp: 0, owned: [], equipped: {} };
@@ -283,6 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var on = owned && state.equipped && state.equipped[it[1]] === it[0];
       var btn;
       if (!signed) btn = '<button class="cat-btn" data-act="signin">Sign in</button>';
+      else if (owned && it[1] === 'pass') btn = '<a class="cat-btn wear" href="sector-siege.html">Play</a>';
       else if (on) btn = '<button class="cat-btn off" data-act="off" data-id="' + it[0] + '" title="Take it off">' + W7.svg('check', 14) + ' Wearing</button>';
       else if (owned) btn = '<button class="cat-btn wear" data-act="wear" data-id="' + it[0] + '">Wear</button>';
       else btn = '<button class="cat-btn" data-act="buy" data-id="' + it[0] + '"' + ((state.xp || 0) < it[3] ? ' title="You need ' + it[3] + ' XP"' : '') + '>Get</button>';
